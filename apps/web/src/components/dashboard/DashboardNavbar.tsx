@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { BrandLogo } from "@/components/HeroPanel";
 import { Spinner } from "@/components/Spinner";
+import { MARCA } from "@/lib/marca";
 import { createClient } from "@/lib/supabase/client";
 import { AlternarTema } from "./AlternarTema";
 import { SinoDeNotificacoes } from "./SinoDeNotificacoes";
@@ -80,6 +81,9 @@ export function DashboardNavbar({
       <Link
         href="/dashboard/inspecoes/coletas-importadas"
         title="Ir para Coletas Importadas"
+        // O leitor de tela lia so o `alt` do logo ("Up Servicos"), sem dizer
+        // para onde o link leva (acessibilidade, 30/11/2026).
+        aria-label={`${MARCA.nome}: ir para Coletas Importadas`}
         className="hidden shrink-0 rounded-lg transition-opacity duration-200 hover:opacity-80 focus:outline-none focus:ring-2 focus:ring-brand-green focus:ring-offset-2 focus:ring-offset-brand-surface sm:block"
       >
         <BrandLogo size="sm" framed />
