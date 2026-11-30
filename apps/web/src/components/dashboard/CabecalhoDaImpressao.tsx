@@ -1,3 +1,4 @@
+import { MARCA } from "@/lib/marca";
 /**
  * O cabecalho de toda folha impressa do portal: o logo da Up no canto e o
  * titulo em negrito no centro, com uma linha de apoio opcional (periodo,
@@ -24,8 +25,8 @@ export function CabecalhoDaImpressao({
     <header className="relative mb-4 flex min-h-12 flex-col items-center justify-center px-24 text-center">
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
-        src="/logo-up-servicos.png"
-        alt="Up Serviços"
+        src={MARCA.logo}
+        alt={MARCA.nome}
         className="absolute left-0 top-0 h-10 w-auto"
         style={{ filter: "invert(1) hue-rotate(180deg)" }}
       />

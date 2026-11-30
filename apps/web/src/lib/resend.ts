@@ -1,5 +1,6 @@
 import "server-only";
 import { Resend } from "resend";
+import { MARCA, PORTAL_DA_MARCA } from "@/lib/marca";
 
 // Server-only por definicao: nunca importado por componente "use client",
 // entao process.env.RESEND_API_KEY nao precisa (nem pode) ser NEXT_PUBLIC_.
@@ -25,7 +26,7 @@ function getResendClient(): Resend {
  * enquanto `EMAIL_REMETENTE` (endereco do dominio verificado em Resend >
  * Domains) nao estiver configurada -- ver `configuracaoDoRemetente`.
  */
-const REMETENTE_DE_TESTE = "Up Serviços <onboarding@resend.dev>";
+const REMETENTE_DE_TESTE = `${MARCA.nome} <onboarding@resend.dev>`;
 
 /** Todos os e-mails do portal saem daqui: um remetente so, o do dominio quando houver. */
 function remetente(): string {
@@ -82,7 +83,7 @@ export async function enviarAvisoSenhaAlterada(destinatario: string) {
     to: destinatario,
     subject: "Sua senha foi alterada",
     text:
-      "A senha da sua conta no Portal Operacional Up Serviços foi alterada agora.\n\n" +
+      `A senha da sua conta no ${PORTAL_DA_MARCA} foi alterada agora.\n\n` +
       "Se foi você, pode ignorar este e-mail.\n\n" +
       "Se não foi você, procure o administrador do sistema imediatamente -- alguém " +
       "com acesso à sua sessão trocou sua senha.",

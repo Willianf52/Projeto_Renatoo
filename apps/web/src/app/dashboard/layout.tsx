@@ -8,6 +8,7 @@ import {
 } from "@/components/dashboard/IdentidadeDoUsuario";
 import { RegistroDeTelaAberta } from "@/components/dashboard/RegistroDeTelaAberta";
 import { RodapeDoDashboard } from "@/components/dashboard/RodapeDoDashboard";
+import { MARCA } from "@/lib/marca";
 
 /**
  * Sincrono de proposito: qualquer `await` aqui em cima tira do prerender toda
@@ -33,7 +34,7 @@ export default function DashboardLayout({
       }
       rodape={<RodapeDoDashboard />}
       // TODO: substituir por dados reais quando existir tabela de organizacoes
-      organization="UP SERVIÇOS (SUPERVISÃO) - Nova (1876)"
+      organization={MARCA.organizacaoNoTopo}
     >
       {children}
       {/* Telemetria de uso (P2-4). Fronteira propria: ver o componente. */}

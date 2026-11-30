@@ -1,4 +1,5 @@
 import { cacheLife } from "next/cache";
+import { MARCA } from "@/lib/marca";
 
 /**
  * Vive fora do `DashboardChrome` porque `new Date()` num Client Component e
@@ -16,7 +17,7 @@ export async function RodapeDoDashboard() {
 
   return (
     <footer className="mt-8 text-center text-xs text-brand-muted print:hidden">
-      © {new Date().getFullYear()} Up Serviços
+      © {new Date().getFullYear()} {MARCA.nome}
     </footer>
   );
 }

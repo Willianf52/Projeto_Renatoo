@@ -12,6 +12,7 @@ import {
 import { formatarDataEHoraSeparadas, formatarEmissao } from "@/lib/data-hora";
 import { lerConfiguracaoDoCliente } from "@/lib/configuracao-do-cliente";
 import { LOGO_PARA_PAPEL_PNG_BASE64 } from "@/lib/logo-para-papel";
+import { PORTAL_DA_MARCA } from "@/lib/marca";
 
 /**
  * PDF de um checklist, para ir anexado ao aviso de inspecao (0080).
@@ -518,7 +519,7 @@ export async function gerarPdfDoChecklist(
   const config = await lerConfiguracaoDoCliente(admin);
   const doc = await PDFDocument.create();
   doc.setTitle(paraWinAnsi(`${dadosDaVisita?.sites?.nome ?? linha.site} ${linha.numeroAno || linha.id}`));
-  doc.setProducer("Portal Operacional Up Serviços");
+  doc.setProducer(PORTAL_DA_MARCA);
   const fontes = {
     normal: await doc.embedFont(StandardFonts.Helvetica),
     negrito: await doc.embedFont(StandardFonts.HelveticaBold),
@@ -715,7 +716,7 @@ export async function gerarPdfUnificado(
 ): Promise<Uint8Array> {
   const unificado = await PDFDocument.create();
   unificado.setTitle("PDF Unificado - Histórico de Checklist");
-  unificado.setProducer("Portal Operacional Up Serviços");
+  unificado.setProducer(PORTAL_DA_MARCA);
 
   const arquivos: (Uint8Array | null)[] = new Array(ids.length).fill(null);
   for (let i = 0; i < ids.length; i += 3) {

@@ -1,5 +1,6 @@
 import { LOGO_PARA_PAPEL_PNG_BASE64 } from "@/lib/logo-para-papel";
 import { ImprimirAoAbrir } from "./ImprimirAoAbrir";
+import { MARCA } from "@/lib/marca";
 
 export type Etiqueta = {
   codigo: string;
@@ -89,7 +90,7 @@ export function FolhaDeEtiquetas({
               // eslint-disable-next-line @next/next/no-img-element -- data URL embutida, next/image não ajuda aqui
               <img
                 src={`data:image/png;base64,${LOGO_PARA_PAPEL_PNG_BASE64}`}
-                alt="Up Serviços"
+                alt={MARCA.nome}
                 className={layout.porFolha ? "mb-4 h-24" : "h-8"}
               />
             )}

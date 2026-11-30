@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BrandLogo } from "@/components/HeroPanel";
 import { LinksLegais } from "@/components/legal/PaginaLegal";
+import { MARCA, tituloDaPagina } from "@/lib/marca";
 
 /**
  * Politica de privacidade do portal e do app de campo, publica (sem login).
@@ -22,8 +23,8 @@ import { LinksLegais } from "@/components/legal/PaginaLegal";
  * ate alguem preencher aqui.
  */
 const RESPONSAVEL: { razaoSocial: string; cnpj: string | null } = {
-  razaoSocial: "Up Serviços Especializados",
-  cnpj: null,
+  razaoSocial: MARCA.razaoSocial,
+  cnpj: MARCA.cnpj,
 };
 
 const ATUALIZADA_EM = "25/11/2026";
@@ -31,8 +32,8 @@ const ATUALIZADA_EM = "25/11/2026";
 const URL_SUPORTE = process.env.NEXT_PUBLIC_URL_SUPORTE?.trim();
 
 export const metadata: Metadata = {
-  title: "Política de Privacidade - Up Serviços",
-  description: "Como o Portal Up Serviços e o app Up Serviços Inspeção tratam os dados pessoais.",
+  title: tituloDaPagina("Política de Privacidade"),
+  description: `Como o Portal ${MARCA.nome} e o app ${MARCA.nomeDoApp} tratam os dados pessoais.`,
 };
 
 function Secao({ titulo, children }: { titulo: string; children: React.ReactNode }) {
@@ -58,14 +59,14 @@ export default function PrivacidadePage() {
         <Secao titulo="Quem somos">
           <p>
             Esta política explica como {RESPONSAVEL.razaoSocial}
-            {RESPONSAVEL.cnpj ? `, CNPJ ${RESPONSAVEL.cnpj},` : ""} (&quot;Up Serviços&quot;) trata
-            os dados pessoais no Portal Up Serviços (portalupservicos.com.br) e
-            no aplicativo Up Serviços Inspeção. A Up Serviços é a responsável (controladora) por esses
+            {RESPONSAVEL.cnpj ? `, CNPJ ${RESPONSAVEL.cnpj},` : ""} (&quot;{MARCA.nome}&quot;) trata
+            os dados pessoais no Portal {MARCA.nome} ({MARCA.dominio}) e
+            no aplicativo {MARCA.nomeDoApp}. A {MARCA.nome} é a responsável (controladora) por esses
             dados, nos termos da Lei Geral de Proteção de Dados (Lei 13.709/2018).
           </p>
           <p>
             O portal e o aplicativo são ferramentas de trabalho. Não há cadastro aberto ao público: as
-            contas são criadas pela Up Serviços para seus funcionários e para os clientes que contratam
+            contas são criadas pela {MARCA.nome} para seus funcionários e para os clientes que contratam
             os serviços.
           </p>
         </Secao>
@@ -114,7 +115,7 @@ export default function PrivacidadePage() {
         <Secao titulo="Para que usamos os dados">
           <ul className="list-disc space-y-2 pl-5">
             <li>Registrar e comprovar as inspeções feitas nos locais atendidos.</li>
-            <li>Gerar os relatórios e indicadores para a Up Serviços e para os clientes contratantes.</li>
+            <li>Gerar os relatórios e indicadores para a {MARCA.nome} e para os clientes contratantes.</li>
             <li>
               Enviar avisos por e-mail e no celular, como a inspeção realizada, a abertura de uma ocorrência,
               a revisão do veículo e a recuperação de senha.
@@ -123,7 +124,7 @@ export default function PrivacidadePage() {
           </ul>
           <p>
             O tratamento se apoia na execução do contrato de trabalho ou de prestação de serviços e no
-            legítimo interesse da Up Serviços em comprovar o serviço prestado.
+            legítimo interesse da {MARCA.nome} em comprovar o serviço prestado.
           </p>
         </Secao>
 
@@ -133,7 +134,7 @@ export default function PrivacidadePage() {
             pessoais e não os usamos para publicidade.
           </p>
           <p>
-            Para funcionar, o sistema usa fornecedores que tratam os dados em nome da Up Serviços:
+            Para funcionar, o sistema usa fornecedores que tratam os dados em nome da {MARCA.nome}:
             Supabase (banco de dados e login), Vercel (hospedagem do portal), Resend (envio de
             e-mails), Sentry (registro de erros), Cloudflare (cópias de segurança), Expo (atualizações
             do aplicativo e envio de notificações) e Google Firebase (entrega das notificações no
@@ -173,12 +174,12 @@ export default function PrivacidadePage() {
                   rel="noopener noreferrer"
                   className="font-semibold text-brand-green underline underline-offset-2"
                 >
-                  suporte da Up Serviços
+                  suporte da {MARCA.nome}
                 </a>
                 .
               </>
             ) : (
-              <>Para fazer um pedido, fale com o suporte da Up Serviços.</>
+              <>Para fazer um pedido, fale com o suporte da {MARCA.nome}.</>
             )}{" "}
             Respondemos em até 15 dias.
           </p>

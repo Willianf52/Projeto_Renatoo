@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { BrandLogo, FundoDaEntrada, HeroPanel } from "@/components/HeroPanel";
 import { LinksLegais } from "@/components/legal/PaginaLegal";
 import { LoginForm } from "@/components/LoginForm";
+import { MARCA } from "@/lib/marca";
 
 // Server Component: HeroPanel e a logo sao estaticos e nao precisam ir para o
 // bundle do cliente. So o LoginForm (estado, submit, throttle) precisa de JS
@@ -30,7 +31,7 @@ export default function Home() {
 
           <p className="mt-8 flex items-center justify-center gap-2 border-t border-white/10 pt-5 text-xs text-brand-muted">
             <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-brand-green" />
-            Conexão segura · Up Serviços
+            Conexão segura · {MARCA.nome}
           </p>
           <LinksLegais className="mt-3 justify-center" />
         </div>

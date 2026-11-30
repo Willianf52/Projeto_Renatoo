@@ -28,9 +28,13 @@ Dois caminhos, a decidir antes de vender:
 | Custo | Um plano por cliente | Um plano só, maior |
 
 Com poucos clientes, uma instalação por empresa é o caminho mais seguro. Em
-qualquer caso, **a marca precisa sair do código** (hoje "Up Serviços" está
-escrito no login, no título das páginas, no PDF e nos e-mails) e virar
-configuração.
+qualquer caso, a marca precisa ser configuração, e não texto espalhado pelo
+código. **Feito no portal em 30/11/2026:** nome, razão social, CNPJ, nome do
+portal e do app, domínio, texto da organização no topo e caminho do logo ficam
+em `apps/web/src/lib/marca.ts`, e um teste (`marca.test.ts`) falha se alguém
+voltar a escrever a marca direto em outro arquivo. Ainda fora: as imagens do
+logo (`public/` e o logo embutido para papel e PDF), as cores do tema e o app
+de campo (nome e ícone vão no APK).
 
 ## 2. O que o antigo tem e o novo não
 
@@ -86,3 +90,4 @@ ponta a cada mudança.
 ## Já feito
 
 - Alterar E-mails em Massa (#350, 25/11/2026).
+- Marca do portal num lugar só (`apps/web/src/lib/marca.ts`, 30/11/2026).

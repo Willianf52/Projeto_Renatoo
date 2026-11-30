@@ -1,3 +1,4 @@
+import { PORTAL_DA_MARCA } from "@/lib/marca";
 /**
  * Texto dos e-mails das ocorrencias (item 4 da #164). Puro e sem I/O: quem
  * busca os dados e envia e `fila-de-emails-de-ocorrencia.ts`; quem decide QUEM
@@ -113,7 +114,7 @@ export function montarEmailDeOcorrencia(d: DadosDaMensagem): { assunto: string; 
     // deixa de receber por um caminho diferente (o cadastro do site, o do
     // evento, ou a caixa "Evento" no cadastro do usuario) -- o gestor do
     // contrato sabe qual.
-    "Mensagem automática do Portal Operacional Up Serviços. Para deixar de receber, fale com o gestor do contrato.",
+    `Mensagem automática do ${PORTAL_DA_MARCA}. Para deixar de receber, fale com o gestor do contrato.`,
   );
 
   return { assunto, texto: linhas.join("\n") };

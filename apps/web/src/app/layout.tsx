@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { Inter, Outfit } from "next/font/google";
 import { SCRIPT_DO_TEMA, TEMA_PADRAO } from "@/lib/tema";
 import "./globals.css";
+import { TITULO_DO_PORTAL } from "@/lib/marca";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -15,7 +16,7 @@ const outfit = Outfit({
 });
 
 export const metadata: Metadata = {
-  title: "Up Serviços - Portal Operacional",
+  title: TITULO_DO_PORTAL,
   description:
     "Especialistas em terceirização de serviços. As melhores soluções em terceirização, capazes de ajustar com perfeição às suas necessidades, sua cultura e sua gestão.",
 };

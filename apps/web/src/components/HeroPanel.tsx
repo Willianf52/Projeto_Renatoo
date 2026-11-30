@@ -1,4 +1,5 @@
 import Image from "next/image";
+import { MARCA } from "@/lib/marca";
 
 /** Proporcao do arquivo original: 126 x 71px. */
 const LOGO_RATIO = 126 / 71;
@@ -24,8 +25,8 @@ export function BrandLogo({
 
   const marca = (
     <Image
-      src="/logo-up-servicos.png"
-      alt="Up Serviços"
+      src={MARCA.logo}
+      alt={MARCA.nome}
       width={Math.round(altura * LOGO_RATIO)}
       height={altura}
       // A logo aparece acima da dobra no login; carregar com prioridade evita
