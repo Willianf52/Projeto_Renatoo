@@ -152,7 +152,20 @@ export function coletarLayout(page: Page): Promise<LayoutMedido> {
       if (caixa.right <= 0) return false;
       if (el.closest('[aria-hidden="true"], [inert]')) return false;
       const estilo = getComputedStyle(el);
-      return estilo.visibility !== "hidden" && Number(estilo.opacity) > 0;
+      if (estilo.visibility === "hidden" || Number(estilo.opacity) === 0) return false;
+      // Recortado por um ancestral (30/11/2026): os submenus fechados do menu
+      // lateral ficam dentro de uma caixa de altura zero com overflow
+      // escondido. O item mantem o proprio tamanho, mas nao aparece -- e a
+      // varredura acusava 150 "sobreposicoes" que ninguem ve na tela.
+      for (let pai = el.parentElement; pai && pai !== document.body; pai = pai.parentElement) {
+        const ov = getComputedStyle(pai);
+        if (ov.overflowX === "visible" && ov.overflowY === "visible") continue;
+        const recorte = pai.getBoundingClientRect();
+        const largura = Math.min(caixa.right, recorte.right) - Math.max(caixa.left, recorte.left);
+        const altura = Math.min(caixa.bottom, recorte.bottom) - Math.max(caixa.top, recorte.top);
+        if (largura <= 1 || altura <= 1) return false;
+      }
+      return true;
     };
 
     const emContainerRolavel = (el: Element) => {
@@ -179,8 +192,13 @@ export function coletarLayout(page: Page): Promise<LayoutMedido> {
 
     const nos = Array.from(document.querySelectorAll(SELETOR)).filter(visivel);
 
+    // O campo de data (`FilterDatePicker`) e um <button> com respiro a direita
+    // para o "Limpar" (30/11/2026): sem medir o respiro dele, o X por cima --
+    // irmao posterior, o toque cai nele -- era acusado como sobreposicao.
     const ehCampoDeTexto = (el: Element) =>
-      el.tagName === "TEXTAREA" || (el.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "file"].includes((el as HTMLInputElement).type));
+      el.tagName === "TEXTAREA" ||
+      (el.tagName === "BUTTON" && el.getAttribute("aria-haspopup") === "dialog") ||
+      (el.tagName === "INPUT" && !["checkbox", "radio", "button", "submit", "file"].includes((el as HTMLInputElement).type));
 
     const elementos = nos.map((el) => {
       const caixa = el.getBoundingClientRect();
