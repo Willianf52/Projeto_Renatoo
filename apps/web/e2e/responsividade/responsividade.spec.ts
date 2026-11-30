@@ -25,6 +25,9 @@ const TELAS: Tela[] = [
   { nome: "tablet-retrato", largura: 800, altura: 1280, toque: true },
   { nome: "tablet-pequeno-paisagem", largura: 1024, altura: 768, toque: true },
   { nome: "tablet-pequeno-retrato", largura: 768, altura: 1024, toque: true },
+  // Celular (30/11/2026): a gestao tambem abre o portal pelo telefone.
+  { nome: "celular-iphone", largura: 390, altura: 844, toque: true },
+  { nome: "celular-android", largura: 360, altura: 800, toque: true },
 ];
 
 const PAGINAS_PUBLICAS = ["/", "/recuperar-senha"];
@@ -61,6 +64,12 @@ const PAGINAS_DO_PAINEL = [
   "/dashboard/cadastros/qr-code/novo",
   "/dashboard/cadastros/trocar-senha",
   "/dashboard/checklistlab/historico-de-checklist",
+  // Telas de novembro/2026.
+  "/dashboard/cadastros/metas-de-visita",
+  "/dashboard/cadastros/veiculos",
+  "/dashboard/cadastros/maquinas",
+  "/dashboard/cadastros/site-planta/emails-em-massa",
+  "/dashboard/inspecoes/relatorios/cumprimento-de-metas",
 ];
 
 const filtroDeTela = process.env.RESPONSIVIDADE_TELAS;
