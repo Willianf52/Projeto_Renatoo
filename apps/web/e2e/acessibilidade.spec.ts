@@ -78,17 +78,46 @@ const TELAS_COM_SESSAO: [nome: string, caminho: string][] = [
   ["site-planta", "/dashboard/cadastros/site-planta"],
   ["site-planta-novo", "/dashboard/cadastros/site-planta/novo"],
   ["historico-de-checklist", "/dashboard/checklistlab/historico-de-checklist"],
+  // Revisao de 30/11/2026: a tela que a gestao mais abre em Eventos.
+  ["painel-de-eventos", "/dashboard/eventos/painel-de-eventos"],
 ];
+
+/**
+ * Os dois temas (30/11/2026): ate aqui so o claro, que e o padrao, era
+ * conferido, e o escuro (escolha de cada pessoa no portal) podia perder
+ * contraste sem ninguem ver. O escuro e ligado como o botao do portal faz:
+ * a preferencia no `localStorage` (`lib/tema.ts`), lida antes do primeiro paint.
+ */
+const TEMAS = ["claro", "escuro"] as const;
 
 test.describe("Acessibilidade com sessao do GESTOR", () => {
   test.skip(!STACK_LOCAL, MOTIVO_SEM_STACK);
   test.use({ storageState: SESSAO_DO_GESTOR });
 
-  for (const [nome, caminho] of TELAS_COM_SESSAO) {
-    test(nome, async ({ page }) => {
-      await page.goto(caminho);
-      await expect(page).toHaveURL(caminho);
-      await conferirAcessibilidade(page, nome);
-    });
+  for (const tema of TEMAS) {
+    for (const [nome, caminho] of TELAS_COM_SESSAO) {
+      test(`${nome} (tema ${tema})`, async ({ page }) => {
+        if (tema === "escuro") {
+          await page.addInitScript(() => localStorage.setItem("tema", "escuro"));
+        }
+        await page.goto(caminho);
+        await expect(page).toHaveURL(caminho);
+        // Confere que o tema pedido e o que esta na tela (o padrao e "claro", `lib/tema.ts`).
+        await expect(page.locator("html")).toHaveAttribute("data-tema", tema);
+        await conferirAcessibilidade(page, `${nome}-${tema}`);
+      });
+    }
   }
+
+  // "Pular para o conteudo" (WCAG 2.4.1): e o primeiro Tab da tela e leva o
+  // foco para o conteudo, passando por cima do topo e do menu.
+  test("atalho Pular para o conteudo", async ({ page }) => {
+    await page.goto("/dashboard/principal");
+    await page.keyboard.press("Tab");
+    const atalho = page.getByRole("link", { name: "Pular para o conteúdo" });
+    await expect(atalho).toBeFocused();
+    await expect(atalho).toBeVisible();
+    await page.keyboard.press("Enter");
+    await expect(page.locator("main#conteudo")).toBeFocused();
+  });
 });

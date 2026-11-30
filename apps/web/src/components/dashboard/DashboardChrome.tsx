@@ -32,6 +32,15 @@ export function DashboardChrome({
   return (
     <ToastProvider>
       <div data-densidade="compacta" className="min-h-screen bg-brand-navy print:bg-branco">
+        {/* "Pular para o conteudo" (acessibilidade, 30/11/2026): invisivel ate
+            receber o foco do teclado. Sem ele, quem usa so o teclado passava
+            por ~16 itens do topo e do menu em cada tela (WCAG 2.4.1). */}
+        <a
+          href="#conteudo"
+          className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-brand-green focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-sobre-verde focus:shadow-lg print:hidden"
+        >
+          Pular para o conteúdo
+        </a>
         {/* print:hidden direto no <header>, nao num <div> em volta: um wrapper
             sem altura propria fica do tamanho exato do header (h-16) -- e um
             elemento sticky so tem folga pra "grudar" dentro dos limites do
@@ -55,7 +64,13 @@ export function DashboardChrome({
             />
           </div>
 
-          <main className="flex min-w-0 flex-1 flex-col p-4 sm:p-6 lg:p-8 print:p-0">
+          {/* `tabIndex={-1}`: o atalho acima leva o foco para ca, e o proximo Tab
+              segue para o primeiro controle da tela. */}
+          <main
+            id="conteudo"
+            tabIndex={-1}
+            className="flex min-w-0 flex-1 flex-col p-4 outline-none sm:p-6 lg:p-8 print:p-0"
+          >
             <div className="flex-1">{children}</div>
             {rodape}
           </main>
