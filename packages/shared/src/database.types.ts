@@ -2820,6 +2820,22 @@ export type Database = {
         }
         Returns: number
       }
+      relatorio_cumprimento_de_metas: {
+        Args: { p_fim: string; p_inicio: string }
+        Returns: {
+          cumpriu: boolean
+          feitas: number
+          inicio: string
+          lugar: string
+          meta_id: number
+          periodo: string
+          pessoa: string
+          quantidade: number
+          site_id: number
+          ultimo_dia: string
+          usuario_id: string
+        }[]
+      }
       relatorio_horas_por_usuario: {
         Args: { p_filtros?: Json; p_fim: string; p_inicio: string }
         Returns: {

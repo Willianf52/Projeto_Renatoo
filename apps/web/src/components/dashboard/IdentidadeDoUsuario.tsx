@@ -96,7 +96,11 @@ export async function SaudacaoSidebar() {
       </span>
       {/* Entrega o cargo ao menu, que esconde os itens de GESTOR dos demais (e o
           "Uso do Portal" de quem nao acompanha o uso, 0118). */}
-      <InformarCargoDoMenu ehGestor={cargo === "GESTOR"} veUsoDoPortal={veUsoDoPortal} />
+      <InformarCargoDoMenu
+        ehGestor={cargo === "GESTOR"}
+        veTodaAOperacao={cargo === "GESTOR" || cargo === "SUPERVISOR"}
+        veUsoDoPortal={veUsoDoPortal}
+      />
     </>
   );
 }

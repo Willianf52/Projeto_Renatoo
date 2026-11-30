@@ -276,7 +276,7 @@ export function DashboardSidebar({
   const [expanded, setExpanded] = useState<string | null>(null);
   const [expandedGroup, setExpandedGroup] = useState<string | null>(null);
   // Comeca sem os itens de GESTOR: o cargo chega pela saudacao (`CargoDoMenu.tsx`).
-  const [acessos, setAcessos] = useState<AcessosDoMenu>({ ehGestor: false, veUsoDoPortal: false });
+  const [acessos, setAcessos] = useState<AcessosDoMenu>({ ehGestor: false, veTodaAOperacao: false, veUsoDoPortal: false });
   const itens = useMemo(() => itensDoMenu(NAV_ITEMS, acessos), [acessos]);
 
   // O estado de abertura vive aqui, acima do <Suspense>: quando o boundary

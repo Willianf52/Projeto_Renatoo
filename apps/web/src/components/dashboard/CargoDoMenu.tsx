@@ -18,10 +18,10 @@ import type { AcessosDoMenu } from "./telas-do-menu";
  */
 export const DefinirCargoDoMenu = createContext<(acessos: AcessosDoMenu) => void>(() => {});
 
-export function InformarCargoDoMenu({ ehGestor, veUsoDoPortal }: AcessosDoMenu) {
+export function InformarCargoDoMenu({ ehGestor, veTodaAOperacao, veUsoDoPortal }: AcessosDoMenu) {
   const definir = useContext(DefinirCargoDoMenu);
   useEffect(() => {
-    definir({ ehGestor, veUsoDoPortal });
-  }, [definir, ehGestor, veUsoDoPortal]);
+    definir({ ehGestor, veTodaAOperacao, veUsoDoPortal });
+  }, [definir, ehGestor, veTodaAOperacao, veUsoDoPortal]);
   return null;
 }

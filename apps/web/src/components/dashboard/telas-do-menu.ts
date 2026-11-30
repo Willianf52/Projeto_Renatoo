@@ -44,10 +44,16 @@ export type NavLink = {
    * `layout.tsx` da tela e o RLS de `eventos_de_uso`.
    */
   somenteQuemAcompanhaOUso?: boolean;
+  /**
+   * So para a gestao (GESTOR e SUPERVISOR, `pode_ver_toda_operacao`): o
+   * "Cumprimento de Metas de Visita" (30/11/2026). Vitrine; o portao e o
+   * `layout.tsx` (`SomenteGestao`).
+   */
+  somenteGestao?: boolean;
 };
 
 /** O que decide os itens do menu de quem esta logado. */
-export type AcessosDoMenu = { ehGestor: boolean; veUsoDoPortal: boolean };
+export type AcessosDoMenu = { ehGestor: boolean; veTodaAOperacao: boolean; veUsoDoPortal: boolean };
 
 /** Sub-secao dentro de um item do menu, como "Relatorios" dentro de
  * "Inspecoes" -- um segundo nivel de agrupamento, com seu proprio toggle. */
@@ -173,6 +179,13 @@ export const NAV_ITEMS: NavItem[] = [
             label: "Inspeções com Início e Fim de Visita",
             href: "/dashboard/inspecoes/relatorios/inspecoes-inicio-fim-visita",
             icon: ClipboardListIcon,
+          },
+          // Pedido do dono (30/11/2026, 0119): quem nao cumpriu as metas de visita.
+          {
+            label: "Cumprimento de Metas de Visita",
+            href: "/dashboard/inspecoes/relatorios/cumprimento-de-metas",
+            icon: ClipboardListIcon,
+            somenteGestao: true,
           },
         ],
       },
@@ -383,7 +396,9 @@ export const TELAS_DO_MENU: TelaDoMenu[] = NAV_ITEMS.filter((item) => !item.exte
 ]);
 
 const visivel = (link: NavLink, acessos: AcessosDoMenu) =>
-  (acessos.ehGestor || !link.somenteGestor) && (acessos.veUsoDoPortal || !link.somenteQuemAcompanhaOUso);
+  (acessos.ehGestor || !link.somenteGestor) &&
+  (acessos.veTodaAOperacao || !link.somenteGestao) &&
+  (acessos.veUsoDoPortal || !link.somenteQuemAcompanhaOUso);
 
 /**
  * O menu de quem esta logado: sem os itens `somenteGestor` para quem nao e
@@ -392,7 +407,7 @@ const visivel = (link: NavLink, acessos: AcessosDoMenu) =>
  * itens de todos.
  */
 export function itensDoMenu(itens: NavItem[], acessos: AcessosDoMenu): NavItem[] {
-  if (acessos.ehGestor && acessos.veUsoDoPortal) return itens;
+  if (acessos.ehGestor && acessos.veTodaAOperacao && acessos.veUsoDoPortal) return itens;
   return itens.map((item) => ({
     ...item,
     children: item.children.flatMap((child): NavChild[] => {

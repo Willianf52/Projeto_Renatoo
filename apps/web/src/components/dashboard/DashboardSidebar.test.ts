@@ -61,7 +61,7 @@ const hrefsDo = (itens: typeof NAV_ITEMS) =>
     item.children.flatMap((child) => (isGroup(child) ? child.items : [child]).map((link) => link.href)),
   );
 
-const SEM_ACESSO = { ehGestor: false, veUsoDoPortal: false };
+const SEM_ACESSO = { ehGestor: false, veTodaAOperacao: false, veUsoDoPortal: false };
 
 const DO_GESTOR = TELAS_DO_MENU.filter((tela) => tela.somenteGestor).map((tela) => tela.href);
 
@@ -88,7 +88,7 @@ describe("telas so do GESTOR (issue #209)", () => {
   });
 
   it("o GESTOR ve o menu inteiro", () => {
-    const gestor = { ehGestor: true, veUsoDoPortal: false };
+    const gestor = { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: false };
     expect(hrefsDo(itensDoMenu(NAV_ITEMS, gestor))).toEqual(
       hrefsDo(NAV_ITEMS).filter((href) => href !== "/dashboard/cadastros/uso-do-portal"),
     );
@@ -135,14 +135,37 @@ describe("Uso do Portal so para quem acompanha o uso", () => {
   });
 
   it("aparece so para quem acompanha, seja ou nao GESTOR", () => {
-    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ehGestor: true, veUsoDoPortal: false }))).not.toContain(USO);
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: false }))).not.toContain(USO);
     expect(hrefsDo(itensDoMenu(NAV_ITEMS, SEM_ACESSO))).not.toContain(USO);
-    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ehGestor: true, veUsoDoPortal: true }))).toContain(USO);
-    expect(telasDoMenu({ ehGestor: false, veUsoDoPortal: true }).map((tela) => tela.href)).toContain(USO);
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: true }))).toContain(USO);
+    expect(telasDoMenu({ ehGestor: false, veTodaAOperacao: false, veUsoDoPortal: true }).map((tela) => tela.href)).toContain(USO);
   });
 
   it("o layout tem o portao proprio", () => {
     const layout = fileURLToPath(new URL(`../../app${USO}/layout.tsx`, import.meta.url));
     expect(readFileSync(layout, "utf8")).toContain("<SomenteQuemAcompanhaOUso>");
+  });
+});
+
+// Pedido do dono (30/11/2026, 0119): o relatorio de cumprimento das metas e da
+// gestao, GESTOR e SUPERVISOR; os demais nao veem.
+describe("Cumprimento de Metas de Visita so para a gestao", () => {
+  const METAS = "/dashboard/inspecoes/relatorios/cumprimento-de-metas";
+
+  it("e a unica tela com essa marca", () => {
+    expect(TELAS_DO_MENU.filter((tela) => tela.somenteGestao).map((tela) => tela.href)).toEqual([METAS]);
+  });
+
+  it("aparece para GESTOR e SUPERVISOR, e nao para os demais", () => {
+    const supervisor = { ehGestor: false, veTodaAOperacao: true, veUsoDoPortal: false };
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, supervisor))).toContain(METAS);
+    expect(telasDoMenu(supervisor).map((tela) => tela.href)).toContain(METAS);
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, SEM_ACESSO))).not.toContain(METAS);
+    expect(telasDoMenu(SEM_ACESSO).map((tela) => tela.href)).not.toContain(METAS);
+  });
+
+  it("o layout tem o portao da gestao", () => {
+    const layout = fileURLToPath(new URL(`../../app${METAS}/layout.tsx`, import.meta.url));
+    expect(readFileSync(layout, "utf8")).toContain("<SomenteGestao>");
   });
 });
