@@ -1,3 +1,5 @@
+import { MARCA } from "@/lib/marca";
+
 /**
  * Cadeia organizacao > grupo de sites > site.
  *
@@ -8,11 +10,11 @@
  */
 
 /**
- * Organizacao no topo da hierarquia. Fixa, como na barra superior
- * (`DashboardLayout`) -- quando existir tabela de organizacoes, as duas passam
- * a ler de la.
+ * Organizacao no topo da hierarquia. Vem da marca (`lib/marca.ts`, 30/11/2026),
+ * como o texto da barra superior -- quando existir tabela de organizacoes, as
+ * duas passam a ler de la.
  */
-export const ORGANIZACAO = "UP Serviços";
+export const ORGANIZACAO = MARCA.organizacaoNaHierarquia;
 
 /**
  * Niveis da cadeia, sem os vazios: site sem grupo vira "UP Serviços > Site",

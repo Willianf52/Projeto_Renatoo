@@ -2,9 +2,10 @@ import type { Metadata } from "next";
 import { BrandLogo, FundoDaEntrada } from "@/components/HeroPanel";
 import { LinksLegais } from "@/components/legal/PaginaLegal";
 import { ConteudoDo404 } from "@/components/nao-encontrada/ConteudoDo404";
+import { tituloDaPagina } from "@/lib/marca";
 
 export const metadata: Metadata = {
-  title: "Página não encontrada - Up Serviços",
+  title: tituloDaPagina("Página não encontrada"),
 };
 
 /**

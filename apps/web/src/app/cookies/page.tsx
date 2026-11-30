@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LinkDoSuporte, PaginaLegal, SecaoLegal } from "@/components/legal/PaginaLegal";
+import { MARCA, tituloDaPagina } from "@/lib/marca";
 
 /**
  * Politica de Cookies, publica (pedido do dono, 25/11/2026). Conferida no
@@ -17,8 +18,8 @@ import { LinkDoSuporte, PaginaLegal, SecaoLegal } from "@/components/legal/Pagin
 const ATUALIZADA_EM = "25/11/2026";
 
 export const metadata: Metadata = {
-  title: "Política de Cookies - Up Serviços",
-  description: "Quais cookies e dados no navegador o Portal Up Serviços usa, e para quê.",
+  title: tituloDaPagina("Política de Cookies"),
+  description: `Quais cookies e dados no navegador o Portal ${MARCA.nome} usa, e para quê.`,
 };
 
 const ITENS = [
@@ -56,7 +57,7 @@ export default function CookiesPage() {
       <SecaoLegal titulo="O que são cookies">
         <p>
           Cookies são pequenos arquivos que um site guarda no seu navegador. O navegador também tem outros espaços
-          parecidos, chamados de armazenamento local. Esta página explica tudo o que o Portal Up Serviços guarda no
+          parecidos, chamados de armazenamento local. Esta página explica tudo o que o Portal {MARCA.nome} guarda no
           seu navegador e para quê.
         </p>
       </SecaoLegal>
@@ -97,7 +98,7 @@ export default function CookiesPage() {
       <SecaoLegal titulo="Registro de uso do portal">
         <p>
           Para entender como o sistema é usado, o portal registra a entrada e as telas abertas. Esse registro fica
-          no banco de dados da Up Serviços, não em cookie, e é apagado depois de 12 meses, como explica a{" "}
+          no banco de dados da {MARCA.nome}, não em cookie, e é apagado depois de 12 meses, como explica a{" "}
           <Link href="/privacidade" className={link}>
             Política de Privacidade
           </Link>
@@ -107,7 +108,7 @@ export default function CookiesPage() {
 
       <SecaoLegal titulo="No aplicativo">
         <p>
-          O aplicativo Up Serviços Inspeção não usa cookies. Ele guarda a sua sessão de forma criptografada no
+          O aplicativo {MARCA.nomeDoApp} não usa cookies. Ele guarda a sua sessão de forma criptografada no
           aparelho e mantém no celular as inspeções feitas sem internet até conseguir enviá-las.
         </p>
       </SecaoLegal>

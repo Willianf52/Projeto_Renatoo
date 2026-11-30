@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { BrandLogo } from "@/components/HeroPanel";
+import { MARCA } from "@/lib/marca";
 
 /**
  * Moldura das paginas publicas de texto legal: Termos de Uso, Politica de
@@ -78,7 +79,7 @@ export function PaginaLegal({
 /** "Suporte da Up Serviços", com link quando a Vercel tem o endereco. */
 export function LinkDoSuporte() {
   const url = process.env.NEXT_PUBLIC_URL_SUPORTE?.trim();
-  if (!url || !/^https:\/\/\S+$/.test(url)) return <>suporte da Up Serviços</>;
+  if (!url || !/^https:\/\/\S+$/.test(url)) return <>suporte da {MARCA.nome}</>;
   return (
     <a
       href={url}
@@ -86,7 +87,7 @@ export function LinkDoSuporte() {
       rel="noopener noreferrer"
       className="font-semibold text-brand-green underline underline-offset-2"
     >
-      suporte da Up Serviços
+      suporte da {MARCA.nome}
     </a>
   );
 }

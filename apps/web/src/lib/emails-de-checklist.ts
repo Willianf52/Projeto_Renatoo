@@ -1,3 +1,4 @@
+import { PORTAL_DA_MARCA } from "@/lib/marca";
 /**
  * Texto do aviso de checklist enviado: ao superior de quem enviou ("Enviar
  * E-mail para o Superior?" > Checklist, migration 0068) e aos gestores (0080). Puro e sem I/O, como
@@ -68,7 +69,7 @@ export function montarEmailDeChecklist(d: DadosDoChecklist): { assunto: string; 
     "",
     `Ver no portal: ${d.link}`,
     "",
-    `Mensagem automática do Portal Operacional Up Serviços. Você recebe este aviso por ser gestor no portal ou superior de ${umaLinha(d.funcionario)}.`,
+    `Mensagem automática do ${PORTAL_DA_MARCA}. Você recebe este aviso por ser gestor no portal ou superior de ${umaLinha(d.funcionario)}.`,
   );
 
   return { assunto, texto: linhas.join("\n") };
