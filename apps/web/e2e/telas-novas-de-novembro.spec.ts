@@ -66,6 +66,21 @@ test.describe("Telas novas com sessao do GESTOR", () => {
     expect(planilha.status()).toBe(403);
   });
 
+  test("Cumprimento de Metas de Visita: abre para a gestao, filtrando quem nao cumpriu", async ({ page }) => {
+    await page.goto("/dashboard/inspecoes/relatorios/cumprimento-de-metas");
+
+    // Folga de 30s: no `next dev` frio da CI a primeira ida compila a rota.
+    await expect(page.getByRole("heading", { name: "Cumprimento de Metas de Visita" })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByLabel("Situação")).toHaveValue("nao_cumpriu");
+    await expect(page.getByText("Não cumpridos")).toBeVisible();
+
+    // A planilha confere a gestao por conta propria; o GESTOR passa.
+    const planilha = await page.request.get("/dashboard/inspecoes/relatorios/cumprimento-de-metas/export/excel");
+    expect(planilha.status()).toBe(200);
+  });
+
   test("Alterar E-mails em Massa: abre para quem administra e recusa o envio sem local", async ({ page }) => {
     await page.goto("/dashboard/cadastros/site-planta/emails-em-massa");
 
