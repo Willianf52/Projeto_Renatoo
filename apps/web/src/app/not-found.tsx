@@ -1,28 +1,35 @@
-import { Button } from "@/components/Button";
-import { BrandLogo } from "@/components/HeroPanel";
+import type { Metadata } from "next";
+import { BrandLogo, FundoDaEntrada } from "@/components/HeroPanel";
+import { LinksLegais } from "@/components/legal/PaginaLegal";
+import { ConteudoDo404 } from "@/components/nao-encontrada/ConteudoDo404";
+
+export const metadata: Metadata = {
+  title: "Página não encontrada - Up Serviços",
+};
 
 /**
- * Par do `app/dashboard/error.tsx`/`loading.tsx`, no nivel de `app/`: cobre
- * qualquer rota fora de `/dashboard` que nao exista, em vez da pagina 404
- * generica do Next. O link volta para o login porque nao ha sessao garantida
- * neste ponto -- `/dashboard` redirecionaria de novo para ca sem usuario
- * autenticado.
+ * 404 de fora do portal (personalizado em 30/11/2026): a mesma cena da tela de
+ * login (`FundoDaEntrada`, sempre no tema escuro) com o cartao no meio. Dentro
+ * de `/dashboard` quem responde e `app/dashboard/not-found.tsx`, que mantem o
+ * menu lateral.
  */
 export default function RootNotFound() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-brand-navy px-4 text-center">
-      <div className="animate-fade-in-up">
-        <BrandLogo size="sm" />
-      </div>
-      <div className="animate-fade-in-up" style={{ animationDelay: "80ms" }}>
-        <p className="text-lg font-semibold text-white">Página não encontrada</p>
-        <p className="mt-1 text-sm text-brand-muted">
-          O endereço acessado não existe ou foi movido.
-        </p>
-      </div>
-      <div className="animate-fade-in-up" style={{ animationDelay: "160ms" }}>
-        <Button href="/">Voltar para o início</Button>
-      </div>
+    <div
+      data-tema="escuro"
+      className="relative isolate flex min-h-screen flex-col items-center justify-center px-6 py-12 text-white"
+    >
+      <FundoDaEntrada />
+
+      <main className="w-full max-w-md rounded-2xl border border-white/10 bg-brand-surface/75 px-7 py-10 shadow-2xl shadow-black/40 backdrop-blur-md sm:px-10">
+        <div className="mb-8 flex justify-center animate-fade-in">
+          <BrandLogo size="sm" />
+        </div>
+
+        <ConteudoDo404 destino="/dashboard/principal" rotuloDoDestino="Ir para o portal" />
+
+        <LinksLegais className="mt-9 justify-center border-t border-white/10 pt-5" />
+      </main>
     </div>
   );
 }
