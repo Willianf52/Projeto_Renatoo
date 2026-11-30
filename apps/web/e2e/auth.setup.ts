@@ -80,7 +80,10 @@ setup("contas do stack local e sessao do gestor", async ({ page }) => {
   await page.getByLabel("Login", { exact: true }).fill(CONTAS.gestor.email);
   await page.getByRole("textbox", { name: "Senha" }).fill(CONTAS.gestor.senha);
   await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page).toHaveURL(/\/dashboard/);
+  // Folga de 30s: no `next dev` frio da CI a primeira ida ao painel compila a
+  // rota, e o endereco so troca depois. Com os 5s padrao o setup falhava de vez
+  // em quando e passava na segunda tentativa (30/11/2026), sem defeito no login.
+  await expect(page).toHaveURL(/\/dashboard/, { timeout: 30_000 });
 
   await page.context().storageState({ path: SESSAO_DO_GESTOR });
 });
