@@ -2,9 +2,9 @@ import { Suspense } from "react";
 import { Breadcrumbs } from "@/components/dashboard/Breadcrumbs";
 import { DataTable } from "@/components/dashboard/DataTable";
 import { TabelaEsqueleto } from "@/components/dashboard/EsqueletosDeListagem";
-import { ClipboardListIcon, TrashIcon } from "@/components/dashboard/icons";
+import { ClipboardListIcon, XIcon } from "@/components/dashboard/icons";
 import { podeAdministrarCadastros } from "@/lib/permissoes";
-import { excluirMeta } from "./actions";
+import { encerrarMeta } from "./actions";
 import { MetaForm } from "./MetaForm";
 import { dataNaTela, hojeEmSaoPaulo, intervaloNaTela, rotuloDoPeriodo } from "./periodos";
 import { getMetas, getOpcoesDoFormulario } from "./queries";
@@ -64,9 +64,11 @@ async function Tabela() {
       rotuloDoPeriodo(m.periodo),
       m.meta,
       dataNaTela(m.iniciaEm),
-      m.inicio && m.fim ? intervaloNaTela(m.inicio, m.fim) : "",
-      naoComecou ? "" : `${m.feitas} de ${m.meta}`,
-      !m.ativo ? (
+      m.inicio && m.fim && m.ativo ? intervaloNaTela(m.inicio, m.fim) : "",
+      naoComecou || !m.ativo ? "" : `${m.feitas} de ${m.meta}`,
+      m.encerradaEm ? (
+        <span key="s" className="text-brand-muted">Encerrada em {dataNaTela(m.encerradaEm)}</span>
+      ) : !m.ativo ? (
         <span key="s" className="text-brand-muted">Inativa</span>
       ) : naoComecou ? (
         <span key="s" className="text-brand-muted">Começa em {dataNaTela(m.iniciaEm)}</span>
@@ -77,16 +79,18 @@ async function Tabela() {
           {m.meta - m.feitas === 1 ? "Falta 1" : `Faltam ${m.meta - m.feitas}`}
         </span>
       ),
-      podeAdministrar ? (
-        <form key="a" action={excluirMeta}>
+      podeAdministrar && !m.encerradaEm ? (
+        // "Encerrar" (0120), no lugar do antigo excluir: o historico fica no
+        // relatorio de cumprimento. Sem periodo fechado, a funcao apaga.
+        <form key="a" action={encerrarMeta}>
           <input type="hidden" name="id" value={m.id} />
           <button
             type="submit"
-            title={`Excluir a meta ${rotuloDoPeriodo(m.periodo).toLowerCase()} de ${m.usuarioNome} em ${m.siteNome}`}
-            aria-label={`Excluir a meta ${rotuloDoPeriodo(m.periodo).toLowerCase()} de ${m.usuarioNome} em ${m.siteNome}`}
-            className="rounded-md border border-slate-700 p-1.5 text-slate-300 transition-colors hover:border-red-500 hover:bg-red-500/10 hover:text-red-400"
+            title={`Encerrar a meta ${rotuloDoPeriodo(m.periodo).toLowerCase()} de ${m.usuarioNome} em ${m.siteNome}: deixa de contar a partir de hoje e os períodos já fechados continuam no relatório de cumprimento. Sem nenhum período fechado, ela é excluída.`}
+            aria-label={`Encerrar a meta ${rotuloDoPeriodo(m.periodo).toLowerCase()} de ${m.usuarioNome} em ${m.siteNome}`}
+            className="rounded-md border border-slate-700 p-1.5 text-slate-300 transition-colors hover:border-amber-500 hover:bg-amber-500/10 hover:text-amber-400"
           >
-            <TrashIcon className="h-4 w-4" />
+            <XIcon className="h-4 w-4" />
           </button>
         </form>
       ) : (

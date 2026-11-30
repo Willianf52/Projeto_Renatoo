@@ -1,17 +1,16 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { verificarEscritaComRls } from "@/lib/escrita-rls";
 import { texto } from "@/lib/form-data";
 import { traduzirErroPostgres } from "@/lib/postgrest-errors";
 import { createClient } from "@/lib/supabase/server";
 import { ehPeriodo, lerDataDeInicio } from "./periodos";
 
 /**
- * Gravacoes das metas de visita (0105/0106). Quem pode mora no RLS (quem
- * administra cadastros). Salvar a mesma pessoa, lugar e periodo troca a meta
- * existente, em vez de recusar por duplicidade: e o jeito de "editar" sem
- * tela a mais.
+ * Gravacoes das metas de visita (0105/0106, 0120). Quem pode mora no RLS
+ * (quem administra cadastros). Salvar a mesma pessoa, lugar e periodo corrige
+ * ou troca a meta, em vez de recusar por duplicidade: e o jeito de "editar"
+ * sem tela a mais.
  */
 
 const TELA = "/dashboard/cadastros/metas-de-visita";
@@ -43,41 +42,40 @@ export async function salvarMeta(_estado: EstadoDaMeta, formData: FormData): Pro
   if (!iniciaEm) return { erro: "Informe a data de início." };
 
   const supabase = await createClient();
-  const { data: existente } = await supabase
-    .from("metas_de_visita")
-    .select("id")
-    .eq("usuario_id", usuarioId)
-    .eq("site_id", siteId)
-    .eq("periodo", periodo)
-    .maybeSingle();
-
-  if (existente) {
-    const resultado = await supabase
-      .from("metas_de_visita")
-      .update({ quantidade, ativo: true, inicia_em: iniciaEm })
-      .eq("id", existente.id)
-      .select("id")
-      .maybeSingle();
-    const verificacao = verificarEscritaComRls(resultado, MENSAGENS, "Você não tem permissão para editar esta meta.");
-    if (!verificacao.ok) return { erro: verificacao.erro };
-    revalidatePath(TELA);
-    return { ok: "Meta atualizada." };
-  }
-
-  const { error } = await supabase
-    .from("metas_de_visita")
-    .insert({ usuario_id: usuarioId, site_id: siteId, periodo, quantidade, inicia_em: iniciaEm });
+  // Uma funcao so (0120): cria, corrige na mesma data ou TROCA -- a meta
+  // antiga fica encerrada na data da nova, e o historico do relatorio de
+  // cumprimento segue com a quantidade antiga (decisao do dono, 30/11/2026).
+  const { data, error } = await supabase.rpc("salvar_meta_de_visita", {
+    p_usuario_id: usuarioId,
+    p_site_id: siteId,
+    p_periodo: periodo,
+    p_quantidade: quantidade,
+    p_inicia_em: iniciaEm,
+  });
   if (error) return { erro: traduzirErroPostgres(error.code, MENSAGENS) };
 
   revalidatePath(TELA);
-  return { ok: "Meta cadastrada." };
+  return { ok: MENSAGEM_DO_SALVAR[data] ?? "Meta salva." };
 }
 
-export async function excluirMeta(formData: FormData): Promise<void> {
+const MENSAGEM_DO_SALVAR: Record<string, string> = {
+  criada: "Meta cadastrada.",
+  atualizada: "Meta corrigida.",
+  trocada: "Meta trocada: a anterior foi encerrada e o histórico dela continua no relatório de cumprimento.",
+  sem_mudanca: "Nada mudou: a meta já estava assim.",
+};
+
+/**
+ * "Encerrar meta" (0120), no lugar do antigo excluir: a meta para de contar a
+ * partir de hoje e os periodos ja fechados continuam no relatorio de
+ * cumprimento. Meta sem nenhum periodo fechado (cadastrada por engano) e
+ * apagada de vez -- a funcao decide.
+ */
+export async function encerrarMeta(formData: FormData): Promise<void> {
   const id = Number(formData.get("id"));
   if (!Number.isSafeInteger(id) || id <= 0) return;
   const supabase = await createClient();
-  // Barrada pelo RLS, apaga zero linhas: a lista simplesmente nao muda.
-  await supabase.from("metas_de_visita").delete().eq("id", id);
+  // Sem permissao, a funcao recusa (42501) e a lista simplesmente nao muda.
+  await supabase.rpc("encerrar_meta_de_visita", { p_id: id });
   revalidatePath(TELA);
 }

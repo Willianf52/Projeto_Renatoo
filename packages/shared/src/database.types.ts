@@ -1286,6 +1286,7 @@ export type Database = {
         Row: {
           ativo: boolean
           criado_em: string
+          encerrada_em: string | null
           id: number
           inicia_em: string
           periodo: string
@@ -1296,6 +1297,7 @@ export type Database = {
         Insert: {
           ativo?: boolean
           criado_em?: string
+          encerrada_em?: string | null
           id?: never
           inicia_em?: string
           periodo?: string
@@ -1306,6 +1308,7 @@ export type Database = {
         Update: {
           ativo?: boolean
           criado_em?: string
+          encerrada_em?: string | null
           id?: never
           inicia_em?: string
           periodo?: string
@@ -2716,6 +2719,7 @@ export type Database = {
         Args: { p_modelo_id: number; p_nome: string }
         Returns: number
       }
+      encerrar_meta_de_visita: { Args: { p_id: number }; Returns: string }
       enviar_ocorrencia_por_email: {
         Args: { p_destinatarios: string[]; p_ocorrencia_id: number }
         Returns: number
@@ -3002,6 +3006,16 @@ export type Database = {
           p_tempo_atendimento_minutos: number
         }
         Returns: number
+      }
+      salvar_meta_de_visita: {
+        Args: {
+          p_inicia_em: string
+          p_periodo: string
+          p_quantidade: number
+          p_site_id: number
+          p_usuario_id: string
+        }
+        Returns: string
       }
       sincronizar_grupos_do_modelo: {
         Args: { p_grupos: number[]; p_modelo_id: number }
