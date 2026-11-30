@@ -1,4 +1,4 @@
-import { existsSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { expect, test } from "@playwright/test";
 import { SESSAO_DA_VARREDURA, analisarLayout, coletarLayout } from "./analise";
@@ -25,6 +25,9 @@ const TELAS: Tela[] = [
   { nome: "tablet-retrato", largura: 800, altura: 1280, toque: true },
   { nome: "tablet-pequeno-paisagem", largura: 1024, altura: 768, toque: true },
   { nome: "tablet-pequeno-retrato", largura: 768, altura: 1024, toque: true },
+  // Celular (30/11/2026): a gestao tambem abre o portal pelo telefone.
+  { nome: "celular-iphone", largura: 390, altura: 844, toque: true },
+  { nome: "celular-android", largura: 360, altura: 800, toque: true },
 ];
 
 const PAGINAS_PUBLICAS = ["/", "/recuperar-senha"];
@@ -61,6 +64,12 @@ const PAGINAS_DO_PAINEL = [
   "/dashboard/cadastros/qr-code/novo",
   "/dashboard/cadastros/trocar-senha",
   "/dashboard/checklistlab/historico-de-checklist",
+  // Telas de novembro/2026.
+  "/dashboard/cadastros/metas-de-visita",
+  "/dashboard/cadastros/veiculos",
+  "/dashboard/cadastros/maquinas",
+  "/dashboard/cadastros/site-planta/emails-em-massa",
+  "/dashboard/inspecoes/relatorios/cumprimento-de-metas",
 ];
 
 const filtroDeTela = process.env.RESPONSIVIDADE_TELAS;
@@ -75,12 +84,38 @@ const paginas = [
 type Linha = { tela: string; caminho: string; situacao: "OK" | "ERRO" | "PULADA"; detalhes: string[] };
 const relatorio: Linha[] = [];
 
+/**
+ * Cada verificacao vai para um arquivo assim que termina (30/11/2026). Antes
+ * so ficava na memoria do worker, e o Playwright REINICIA o worker depois de
+ * cada teste que falha: o relatorio final saia so com as linhas do ultimo
+ * worker (4 de 300 na primeira rodada no GitHub). O arquivo e apagado no
+ * inicio da rodada por `limpar-relatorio.ts` (globalSetup da config).
+ */
+const LINHAS_DA_RODADA = "test-results/responsividade-linhas.jsonl";
+
+function registrar(linha: Linha) {
+  relatorio.push(linha);
+  mkdirSync(dirname(LINHAS_DA_RODADA), { recursive: true });
+  appendFileSync(LINHAS_DA_RODADA, `${JSON.stringify(linha)}\n`, "utf-8");
+}
+
+function linhasDaRodada(): Linha[] {
+  if (!existsSync(LINHAS_DA_RODADA)) return relatorio;
+  const porChave = new Map<string, Linha>();
+  for (const texto of readFileSync(LINHAS_DA_RODADA, "utf-8").split("\n")) {
+    if (!texto.trim()) continue;
+    const linha = JSON.parse(texto) as Linha;
+    porChave.set(`${linha.tela} ${linha.caminho}`, linha);
+  }
+  return [...porChave.values()];
+}
+
 for (const tela of telas) {
   test.describe(`${tela.nome} (${tela.largura}x${tela.altura})`, () => {
     for (const { caminho, logada } of paginas) {
       test(caminho, async ({ browser, baseURL }) => {
         if (logada && !existsSync(SESSAO_DA_VARREDURA)) {
-          relatorio.push({ tela: tela.nome, caminho, situacao: "PULADA", detalhes: ["sem sessão (defina E2E_EMAIL/E2E_PASSWORD)"] });
+          registrar({ tela: tela.nome, caminho, situacao: "PULADA", detalhes: ["sem sessão (defina E2E_EMAIL/E2E_PASSWORD)"] });
           test.skip(true, "sem sessao: defina E2E_EMAIL e E2E_PASSWORD para varrer o painel");
         }
 
@@ -104,12 +139,12 @@ for (const tela of telas) {
           }
 
           const problemas = analisarLayout(await coletarLayout(page));
-          relatorio.push({ tela: tela.nome, caminho, situacao: problemas.length ? "ERRO" : "OK", detalhes: problemas });
+          registrar({ tela: tela.nome, caminho, situacao: problemas.length ? "ERRO" : "OK", detalhes: problemas });
 
           expect(problemas, `Quebras em ${caminho} (${tela.nome})`).toEqual([]);
         } catch (falha) {
           if (!relatorio.some((l) => l.tela === tela.nome && l.caminho === caminho)) {
-            relatorio.push({ tela: tela.nome, caminho, situacao: "ERRO", detalhes: [String(falha)] });
+            registrar({ tela: tela.nome, caminho, situacao: "ERRO", detalhes: [String(falha)] });
           }
           throw falha;
         } finally {
@@ -121,6 +156,8 @@ for (const tela of telas) {
 }
 
 test.afterAll(() => {
+  // A rodada inteira, de todos os workers, e nao so a memoria deste.
+  const relatorio = linhasDaRodada();
   if (relatorio.length === 0) return;
 
   const comErro = relatorio.filter((l) => l.situacao === "ERRO").length;

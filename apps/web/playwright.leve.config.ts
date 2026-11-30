@@ -29,6 +29,8 @@ import { defineConfig } from "@playwright/test";
  */
 export default defineConfig({
   testDir: "./e2e",
+  // Apaga as linhas do relatorio da rodada anterior (e2e/responsividade/limpar-relatorio.ts).
+  globalSetup: "./e2e/responsividade/limpar-relatorio.ts",
   fullyParallel: false,
   workers: 1,
   retries: 0,

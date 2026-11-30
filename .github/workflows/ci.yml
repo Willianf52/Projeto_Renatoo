@@ -62,11 +62,15 @@ jobs:
       # mudaria entre o gatilho `pull_request` e o `push`.
       #
       # `.env.example` fica de fora porque e onde os placeholders moram de
-      # proposito. Este proprio arquivo tambem, senao o padrao se acha.
+      # proposito. Este proprio arquivo tambem, senao o padrao se acha. E o
+      # `responsividade.yml` (exceção autorizada pelo dono em 30/11/2026), pelo
+      # mesmo motivo do job `e2e` daqui: ele le a chave do Supabase LOCAL e
+      # descartavel do runner (`SUPABASE_SERVICE_ROLE_KEY=$(ler ...)`), nao
+      # guarda segredo nenhum.
       - name: Segredo compartilhado versionado?
         run: |
           padrao='(SUPABASE_WEBHOOK_SECRET|IMPORTACAO_SECRET|CRON_SECRET|SUPABASE_SERVICE_ROLE_KEY|RESEND_API_KEY|SENTRY_AUTH_TOKEN)[[:space:]]*=[[:space:]]*[^[:space:]]'
-          if git grep -nIE "$padrao" -- . ':!*.env.example' ':!.github/workflows/ci.yml'; then
+          if git grep -nIE "$padrao" -- . ':!*.env.example' ':!.github/workflows/ci.yml' ':!.github/workflows/responsividade.yml'; then
             echo "::error::Segredo com valor atribuido em arquivo versionado. Tire o valor, rotacione a chave e use variavel de ambiente."
             exit 1
           fi

@@ -1,0 +1,77 @@
+name: Responsividade
+
+# Varredura de responsividade (apps/web/e2e/responsividade/) no GitHub, contra
+# um Supabase LOCAL e descartavel, como o job `e2e` da CI (30/11/2026). Ate
+# aqui ela so rodava na maquina de quem tivesse o Playwright e uma conta.
+#
+# 8 tamanhos de tela (de 1920x1080 ate celular de 360px) x as telas do menu.
+# Acusa rolagem horizontal, elemento cortado na borda e controles
+# sobrepostos. O relatorio em texto sai como artefato do run.
+#
+# NAO e check obrigatorio: e um relatorio, nao um portao. Roda quando a
+# propria varredura muda e quando alguem pede (Actions > Responsividade >
+# Run workflow).
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "apps/web/e2e/responsividade/**"
+      - ".github/workflows/responsividade.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: responsividade-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  varredura:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - run: pnpm install --frozen-lockfile
+
+      # Mesmo stack do job `e2e` (ver o comentario la): local, descartavel.
+      - run: pnpm exec supabase start -x studio,realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
+
+      - name: Credenciais do stack local
+        run: |
+          pnpm exec supabase status -o env > "$RUNNER_TEMP/supabase.env"
+          ler() { grep -E "^$1=" "$RUNNER_TEMP/supabase.env" | head -n1 | cut -d= -f2- | sed -E 's/^"(.*)"$/\1/'; }
+          {
+            echo "NEXT_PUBLIC_SUPABASE_URL=$(ler API_URL)"
+            echo "NEXT_PUBLIC_SUPABASE_ANON_KEY=$(ler ANON_KEY)"
+            echo "SUPABASE_SERVICE_ROLE_KEY=$(ler SERVICE_ROLE_KEY)"
+          } >> "$GITHUB_ENV"
+
+      - run: pnpm --filter web exec playwright install --with-deps chromium
+
+      # As contas de teste (o GESTOR da varredura) nascem no projeto `setup`
+      # do e2e (auth.setup.ts), que sobe o proprio `next dev`.
+      - name: Contas de teste
+        run: pnpm --filter web exec playwright test --project=setup
+        env:
+          PLAYWRIGHT_HTML_OPEN: never
+
+      # A varredura roda sobre o build de producao (`next start`), como manda
+      # o playwright.leve.config.ts.
+      - run: pnpm --filter web run build
+
+      - name: Varredura
+        run: pnpm --filter web run test:responsividade
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ always() }}
+        with:
+          name: relatorio-responsividade
+          path: apps/web/test-results/relatorio-responsividade.txt
+          retention-days: 30
