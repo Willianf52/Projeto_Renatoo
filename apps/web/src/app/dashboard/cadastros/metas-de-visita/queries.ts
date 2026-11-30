@@ -19,6 +19,8 @@ export type LinhaDeMeta = {
   ativo: boolean;
   /** Quando a meta passa a valer (0107); antes disso nao ha periodo nem progresso. */
   iniciaEm: string;
+  /** Primeiro dia em que a meta nao vale mais (0120); nulo = valendo. */
+  encerradaEm: string | null;
 };
 
 const ORDEM_DO_PERIODO: Record<string, number> = { DIARIA: 0, SEMANAL: 1, QUINZENAL: 2, MENSAL: 3 };
@@ -26,7 +28,7 @@ const ORDEM_DO_PERIODO: Record<string, number> = { DIARIA: 0, SEMANAL: 1, QUINZE
 export async function getMetas(): Promise<LinhaDeMeta[]> {
   const supabase = await createClient();
   const [metas, progresso] = await Promise.all([
-    supabase.from("metas_de_visita").select("id, usuario_id, site_id, periodo, quantidade, ativo, inicia_em"),
+    supabase.from("metas_de_visita").select("id, usuario_id, site_id, periodo, quantidade, ativo, inicia_em, encerrada_em"),
     supabase.rpc("progresso_das_metas"),
   ]);
   if (metas.error) throw new Error(`Metas: falha ao listar: ${metas.error.message}`);
@@ -57,10 +59,13 @@ export async function getMetas(): Promise<LinhaDeMeta[]> {
         fim: p?.fim ?? null,
         ativo: m.ativo,
         iniciaEm: m.inicia_em,
+        encerradaEm: m.encerrada_em,
       };
     })
     .sort(
       (a, b) =>
+        // Valendo primeiro; as encerradas ficam embaixo, como historico.
+        Number(a.encerradaEm !== null) - Number(b.encerradaEm !== null) ||
         a.usuarioNome.localeCompare(b.usuarioNome, "pt-BR") ||
         a.siteNome.localeCompare(b.siteNome, "pt-BR") ||
         (ORDEM_DO_PERIODO[a.periodo] ?? 9) - (ORDEM_DO_PERIODO[b.periodo] ?? 9),
