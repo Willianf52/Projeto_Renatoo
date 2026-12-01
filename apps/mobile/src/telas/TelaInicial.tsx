@@ -10,6 +10,9 @@ import { useSessao } from "../auth/SessaoProvider";
 import type { RotasDoApp } from "../navegacao/Navegacao";
 import { Aviso } from "../componentes/Aviso";
 import { CaixaDeAvisos } from "../componentes/CaixaDeAvisos";
+import * as Updates from "expo-updates";
+
+import { AvisoDeVersaoNova } from "../componentes/AvisoDeVersaoNova";
 import { MetasPendentes } from "../componentes/MetasPendentes";
 import { PedidoDeKm } from "../componentes/PedidoDeKm";
 import { Marca } from "../componentes/Marca";
@@ -22,7 +25,7 @@ import { contarPendentes, ultimaSincronizacao } from "../campo/fila";
 import { atualizarCatalogo } from "../campo/ronda";
 import { sincronizar } from "../campo/sincronizacao";
 import { atualizarCopiaDoChecklist } from "../lib/checklist-guardado";
-import { aplicarAtualizacao, buscarAtualizacao } from "../lib/atualizacao-do-app";
+import { aplicarAtualizacao, buscarAtualizacao, linhaDaAtualizacao } from "../lib/atualizacao-do-app";
 import { registrarParaPush } from "../lib/push";
 import { supabase } from "../lib/supabase";
 import { colunaDeLeitura, cores, espaco, raio, texto, tipografia } from "../tema";
@@ -230,6 +233,8 @@ export function TelaInicial() {
   }, [atualizarRodape]);
 
   const nome = perfil?.nome_completo?.trim() || perfil?.email || "Sem nome";
+  // A atualizacao pelo ar em uso, para o rodape (item 9 do app antigo).
+  const { currentlyRunning: emUso } = Updates.useUpdates();
 
   return (
     <View style={estilos.raiz}>
@@ -272,6 +277,8 @@ export function TelaInicial() {
         }
       >
         <CaixaDeAvisos recarga={recarga} />
+        {/* "Nova versao disponivel", sem bloquear (item 8 do app antigo). */}
+        <AvisoDeVersaoNova />
         <MetasPendentes usuarioId={idDoUsuario} recarga={recarga} />
 
         <View style={estilos.grade}>
@@ -314,6 +321,7 @@ export function TelaInicial() {
             Sincronizado: {sincronizadoEm ? formatarData(sincronizadoEm) : "nunca neste aparelho"}
           </Text>
           <Text style={estilos.rodapeLinha}>Versão: {app.expo.version}</Text>
+          {linhaDaAtualizacao(emUso) ? <Text style={estilos.rodapeLinha}>{linhaDaAtualizacao(emUso)}</Text> : null}
         </View>
       </ScrollView>
     </View>

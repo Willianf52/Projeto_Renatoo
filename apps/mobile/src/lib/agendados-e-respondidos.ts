@@ -69,6 +69,46 @@ export function datasDoPeriodo(periodo: Periodo, hoje: Date = new Date()): { ini
   return { inicio: mais(-15), fim: mais(0) };
 }
 
+/**
+ * "Escolher datas" (comparacao com o app antigo, item 7; pedido do dono em
+ * 01/12/2026): no antigo, Agendados tem data inicial e final digitadas e o
+ * botao Buscar. Aqui as duas entram como dd/mm/aaaa, com a mascara abaixo.
+ */
+export type Intervalo = { inicio: string; fim: string };
+
+/** Ate um ano: o portal ja lista o que for maior que isso. */
+export const DIAS_MAXIMOS_DO_INTERVALO = 366;
+
+/** So digitos, com as barras no lugar: "01122026" vira "01/12/2026". Pura. */
+export function mascaraDeData(digitado: string): string {
+  const d = digitado.replace(/\D/g, "").slice(0, 8);
+  if (d.length <= 2) return d;
+  if (d.length <= 4) return `${d.slice(0, 2)}/${d.slice(2)}`;
+  return `${d.slice(0, 2)}/${d.slice(2, 4)}/${d.slice(4)}`;
+}
+
+/** dd/mm/aaaa -> aaaa-mm-dd, ou `null` se nao for uma data que existe. Pura. */
+export function dataDigitada(valor: string): string | null {
+  const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(valor.trim());
+  if (!m) return null;
+  const [, dia, mes, ano] = m;
+  const d = new Date(Number(ano), Number(mes) - 1, Number(dia));
+  if (d.getFullYear() !== Number(ano) || d.getMonth() !== Number(mes) - 1 || d.getDate() !== Number(dia)) return null;
+  return `${ano}-${mes}-${dia}`;
+}
+
+/** O intervalo das duas datas digitadas, ou o que esta errado. Pura. */
+export function intervaloDigitado(inicio: string, fim: string): { ok: true; intervalo: Intervalo } | { ok: false; erro: string } {
+  const de = dataDigitada(inicio);
+  if (!de) return { ok: false, erro: "Data inicial inválida. Use dd/mm/aaaa." };
+  const ate = dataDigitada(fim);
+  if (!ate) return { ok: false, erro: "Data final inválida. Use dd/mm/aaaa." };
+  if (ate < de) return { ok: false, erro: "A data final vem antes da inicial." };
+  const dias = (Date.parse(ate) - Date.parse(de)) / 86_400_000;
+  if (dias > DIAS_MAXIMOS_DO_INTERVALO) return { ok: false, erro: "Escolha um intervalo de até um ano." };
+  return { ok: true, intervalo: { inicio: de, fim: ate } };
+}
+
 /** dd/mm/aaaa de uma data aaaa-mm-dd, sem passar por Date (sem fuso). */
 export function dataBr(valor: string): string {
   const [ano, mes, dia] = valor.slice(0, 10).split("-");
@@ -86,10 +126,10 @@ type LinhaDoAgendamento = {
 };
 
 export async function lerAgendamentos(
-  periodo: Periodo,
+  periodo: Periodo | Intervalo,
   siteId: number | null,
 ): Promise<{ ok: true; lista: Agendamento[] } | { ok: false; erro: string }> {
-  const { inicio, fim } = datasDoPeriodo(periodo);
+  const { inicio, fim } = typeof periodo === "string" ? datasDoPeriodo(periodo) : periodo;
   try {
     const { data, error } = await supabase.rpc("agendamentos_do_periodo", { p_inicio: inicio, p_fim: fim });
     if (error) return { ok: false, erro: "Não foi possível carregar os agendamentos. Verifique a conexão." };
