@@ -31,3 +31,25 @@ export async function buscarAtualizacao(): Promise<ResultadoDaBusca> {
 export async function aplicarAtualizacao(): Promise<void> {
   await Updates.reloadAsync();
 }
+
+/**
+ * A linha "Atualizacao" do rodape da tela inicial (comparacao com o app
+ * antigo, item 9; pedido do dono em 01/12/2026): o antigo mostra a versao da
+ * atualizacao pelo ar e a data dela. Aqui: a data e hora em que a atualizacao
+ * em uso foi publicada e o comeco do codigo dela (o mesmo que aparece no EAS).
+ * Rodando o que veio no APK, sem atualizacao baixada: "a da instalacao".
+ * Pura: a tela passa o `currentlyRunning` do `useUpdates`.
+ */
+export function linhaDaAtualizacao(emUso: {
+  updateId?: string | null;
+  createdAt?: Date | null;
+  isEmbeddedLaunch?: boolean;
+}): string | null {
+  if (emUso.isEmbeddedLaunch) return "Atualização: a da instalação";
+  if (!emUso.createdAt || Number.isNaN(emUso.createdAt.getTime())) return null;
+  const d = emUso.createdAt;
+  const dois = (n: number) => String(n).padStart(2, "0");
+  const quando = `${dois(d.getDate())}/${dois(d.getMonth() + 1)}/${d.getFullYear()} ${dois(d.getHours())}:${dois(d.getMinutes())}`;
+  const codigo = emUso.updateId ? ` (${emUso.updateId.slice(0, 8)})` : "";
+  return `Atualização: ${quando}${codigo}`;
+}

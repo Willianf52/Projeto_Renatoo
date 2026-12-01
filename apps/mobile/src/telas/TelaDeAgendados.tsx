@@ -2,14 +2,20 @@ import { useCallback, useEffect, useState } from "react";
 import { FlatList, Pressable, RefreshControl, StyleSheet, Text, View } from "react-native";
 
 import { Aviso } from "../componentes/Aviso";
+import { Botao } from "../componentes/Botao";
+import { Campo } from "../componentes/Campo";
 import { EsqueletoDaLista } from "../componentes/Esqueleto";
 import { EstadoVazio } from "../componentes/EstadoVazio";
 import {
   dataBr,
+  datasDoPeriodo,
+  intervaloDigitado,
   lerAgendamentos,
+  mascaraDeData,
   PERIODOS,
   ROTULO_DO_STATUS,
   type Agendamento,
+  type Intervalo,
   type Periodo,
   type StatusDoAgendamento,
 } from "../lib/agendados-e-respondidos";
@@ -20,6 +26,9 @@ import { colunaDeLeitura, cores, espaco, raio, texto, tipografia } from "../tema
  * agendamentos das agendas do portal (ChecklistLab › Criar Agenda) no periodo,
  * com a legenda de cores. Aberta de dentro de uma inspecao, mostra so os do
  * local (`siteId`).
+ *
+ * "ESCOLHER DATAS" (01/12/2026), como no antigo: data inicial e final
+ * digitadas e o botao Buscar, alem dos tres periodos prontos.
  *
  * Antes (ate 03/11/2026) era um estado vazio: o banco nao tinha agenda. Com a
  * 0084 no portal e a 0088 liberando a leitura para o campo, a lista e real.
@@ -45,14 +54,29 @@ export function SeloDoStatus({ status }: { status: StatusDoAgendamento }) {
   );
 }
 
+/** Os tres prontos ou as datas digitadas. */
+type Escolha = Periodo | "datas";
+
+/** dd/mm/aaaa de uma data aaaa-mm-dd. */
+function paraDigitar(aaaaMmDd: string): string {
+  return dataBr(aaaaMmDd);
+}
+
 export function TelaDeAgendados({ siteId = null }: { siteId?: number | null }) {
-  const [periodo, setPeriodo] = useState<Periodo>("proximos7");
+  const [escolha, setEscolha] = useState<Escolha>("proximos7");
+  // Comecam nos proximos 7 dias, o periodo padrao.
+  const [de, setDe] = useState(() => paraDigitar(datasDoPeriodo("proximos7").inicio));
+  const [ate, setAte] = useState(() => paraDigitar(datasDoPeriodo("proximos7").fim));
+  const [intervalo, setIntervalo] = useState<Intervalo | null>(null);
+  const [erroDasDatas, setErroDasDatas] = useState<string | null>(null);
+  // O que esta valendo na lista: um periodo pronto ou o intervalo buscado.
+  const periodo: Periodo | Intervalo | null = escolha === "datas" ? intervalo : escolha;
   const [lista, setLista] = useState<Agendamento[] | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [atualizando, setAtualizando] = useState(false);
 
   const carregar = useCallback(
-    async (escolhido: Periodo) => {
+    async (escolhido: Periodo | Intervalo) => {
       const resultado = await lerAgendamentos(escolhido, siteId);
       if (resultado.ok) {
         setLista(resultado.lista);
@@ -66,6 +90,8 @@ export function TelaDeAgendados({ siteId = null }: { siteId?: number | null }) {
   );
 
   useEffect(() => {
+    // "Escolher datas" so busca no botao Buscar.
+    if (periodo === null) return;
     let ativo = true;
     void lerAgendamentos(periodo, siteId).then((resultado) => {
       if (!ativo) return;
@@ -83,23 +109,37 @@ export function TelaDeAgendados({ siteId = null }: { siteId?: number | null }) {
   }, [periodo, siteId]);
 
   const atualizar = async () => {
+    if (periodo === null) return;
     setAtualizando(true);
     await carregar(periodo);
     setAtualizando(false);
+  };
+
+  const buscar = () => {
+    const resultado = intervaloDigitado(de, ate);
+    if (!resultado.ok) {
+      setErroDasDatas(resultado.erro);
+      return;
+    }
+    setErroDasDatas(null);
+    setLista(null);
+    setIntervalo(resultado.intervalo);
   };
 
   return (
     <View style={estilos.raiz}>
       <View style={estilos.topo}>
         <View style={estilos.periodos} accessibilityRole="radiogroup" accessibilityLabel="Período">
-          {PERIODOS.map((p) => {
-            const escolhido = p.valor === periodo;
+          {[...PERIODOS, { valor: "datas" as const, rotulo: "Escolher datas" }].map((p) => {
+            const escolhido = p.valor === escolha;
             return (
               <Pressable
                 key={p.valor}
                 onPress={() => {
-                  setLista(null);
-                  setPeriodo(p.valor);
+                  if (p.valor === escolha) return;
+                  setLista(p.valor === "datas" && intervalo === null ? [] : null);
+                  setErroDasDatas(null);
+                  setEscolha(p.valor);
                 }}
                 accessibilityRole="radio"
                 accessibilityState={{ selected: escolhido }}
@@ -110,6 +150,34 @@ export function TelaDeAgendados({ siteId = null }: { siteId?: number | null }) {
             );
           })}
         </View>
+        {escolha === "datas" ? (
+          <View style={estilos.datas}>
+            <View style={estilos.data}>
+              <Campo
+                rotulo="Data inicial"
+                valor={de}
+                aoMudar={(v) => setDe(mascaraDeData(v))}
+                placeholder="dd/mm/aaaa"
+                keyboardType="number-pad"
+                maxLength={10}
+              />
+            </View>
+            <View style={estilos.data}>
+              <Campo
+                rotulo="Data final"
+                valor={ate}
+                aoMudar={(v) => setAte(mascaraDeData(v))}
+                placeholder="dd/mm/aaaa"
+                keyboardType="number-pad"
+                maxLength={10}
+                returnKeyType="search"
+                onSubmitEditing={buscar}
+              />
+            </View>
+            <Botao titulo="Buscar" tamanho="medio" larguraTotal aoPressionar={buscar} />
+            {erroDasDatas ? <Aviso mensagem={erroDasDatas} /> : null}
+          </View>
+        ) : null}
         <View style={estilos.legenda}>
           <Text style={estilos.legendaRotulo}>Legenda:</Text>
           {(Object.keys(COR_DO_STATUS) as StatusDoAgendamento[]).map((s) => (
@@ -133,7 +201,11 @@ export function TelaDeAgendados({ siteId = null }: { siteId?: number | null }) {
             erro ? undefined : (
               <EstadoVazio
                 titulo="Não há checklists para mostrar."
-                descricao="Nenhum agendamento no período escolhido. Os agendamentos vêm das agendas do portal."
+                descricao={
+                  escolha === "datas" && intervalo === null
+                    ? "Digite a data inicial e a final e toque em Buscar."
+                    : "Nenhum agendamento no período escolhido. Os agendamentos vêm das agendas do portal."
+                }
               />
             )
           }
@@ -174,6 +246,8 @@ const estilos = StyleSheet.create({
   periodoEscolhido: { backgroundColor: cores.primaria, borderColor: cores.primaria },
   periodoTexto: texto(tipografia.apoio, { cor: cores.texto }),
   periodoTextoEscolhido: { color: cores.textoSobrePrimaria },
+  datas: { flexDirection: "row", flexWrap: "wrap", gap: espaco.entreItens },
+  data: { flexGrow: 1, flexBasis: 140 },
   legenda: { flexDirection: "row", flexWrap: "wrap", alignItems: "center", gap: espaco.minimo },
   legendaRotulo: texto(tipografia.apoio, { cor: cores.textoFraco }),
   selo: { borderRadius: raio.pilula, paddingHorizontal: espaco.minimo, paddingVertical: 2 },

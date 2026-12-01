@@ -32,6 +32,15 @@ overrides:
   # nao exige APK novo. Seletivo: o minimatch 3 (fora da faixa) fica.
   glob@13: ^14.0.2
   minimatch@10: ^11.0.9
+  # GHSA-ghv9-86vm-4v8m (critical, 01/12/2026): cross-spawn 7.0.x permite
+  # injetar comando no Windows ao chamar arquivo .bat/.cmd. E ws < 8.23.0 e
+  # < 7.5.14 (high, 01/12/2026) esgota a memoria respondendo pong sem limite.
+  # So ferramenta de desenvolvimento (eslint, typescript-eslint, Expo CLI,
+  # Metro, jsdom); nada vai no bundle do app nem do portal, sem APK novo.
+  # Seletivo: so as faixas afetadas sobem, na mesma versao principal.
+  cross-spawn@7: ^7.1.2
+  ws@7: ^7.5.14
+  ws@8: ^8.23.1
   # GHSA-mrhx-c7xc-m3w5 (high, 01/10/2026): zod < 4.6.6 pode esgotar a memoria
   # validando colecao grande com limite. O portal e o shared validam formulario
   # com zod (sobem para ^4.6.7 no package.json); aqui pegam as copias 4.x

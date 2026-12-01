@@ -53,3 +53,26 @@ describe("atualizacao do app ao puxar a tela", () => {
     expect(estado.recarregou).toBe(true);
   });
 });
+
+describe("linhaDaAtualizacao (rodape, item 9 do app antigo)", () => {
+  it("data, hora e o comeco do codigo da atualizacao em uso", async () => {
+    const { linhaDaAtualizacao } = await import("./atualizacao-do-app");
+    expect(
+      linhaDaAtualizacao({
+        updateId: "43a133d8-6c52-4315-bbbb-9071d1773f1f",
+        createdAt: new Date(2026, 10, 22, 23, 30),
+        isEmbeddedLaunch: false,
+      }),
+    ).toBe("Atualização: 22/11/2026 23:30 (43a133d8)");
+  });
+
+  it("rodando o que veio no APK: a da instalacao", async () => {
+    const { linhaDaAtualizacao } = await import("./atualizacao-do-app");
+    expect(linhaDaAtualizacao({ isEmbeddedLaunch: true })).toBe("Atualização: a da instalação");
+  });
+
+  it("sem data (Expo Go, desenvolvimento): nao mostra a linha", async () => {
+    const { linhaDaAtualizacao } = await import("./atualizacao-do-app");
+    expect(linhaDaAtualizacao({ isEmbeddedLaunch: false, createdAt: null })).toBeNull();
+  });
+});
