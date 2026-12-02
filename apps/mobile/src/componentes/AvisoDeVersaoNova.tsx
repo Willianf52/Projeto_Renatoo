@@ -1,28 +1,38 @@
 import { useEffect, useState } from "react";
-import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
+import { Modal, StyleSheet, Text, View } from "react-native";
 import * as Updates from "expo-updates";
 
 import { aplicarAtualizacao } from "../lib/atualizacao-do-app";
 import { cores, espaco, raio, texto, tipografia } from "../tema";
+import { Botao } from "./Botao";
+import { IconeDeAtualizacao } from "./icones";
 
 /**
- * "Nova Versao Disponivel · Atualizar", como no app do sistema de referencia
- * (comparacao de 17/11/2026, item 8; pedido do dono em 01/12/2026). NAO
- * BLOQUEIA: e uma faixa no topo da tela inicial, e o inspetor segue usando o
- * app. Quem bloqueia e so o piso de versao (`usePisoDeVersao`), para APK velho
- * demais.
+ * "Atualizacao disponivel", a janela do app do sistema de referencia
+ * (comparacao de 17/11/2026, item 8; trocada de faixa para JANELA a pedido do
+ * dono em 01/12/2026, igual a do antigo 5.0.6): seta para cima, titulo, texto
+ * e os botoes "Atualizar agora" e "Agora nao".
  *
- * Vale para a atualizacao pelo ar (OTA): o app pergunta ao EAS ao abrir; se ha
- * uma nova, a faixa aparece. "Atualizar" baixa (se ainda nao baixou) e
- * reinicia o app nela, depois de confirmar. O que esta preenchido fica: o
- * rascunho do checklist e a fila estao no aparelho.
+ * NAO BLOQUEIA: "Agora nao" fecha e o inspetor segue usando o app. A janela
+ * nao volta nesta abertura para a mesma atualizacao; volta na proxima abertura
+ * ou se sair outra. Quem bloqueia e so o piso de versao (`usePisoDeVersao`).
+ *
+ * Vale para a atualizacao pelo ar (OTA): o app pergunta ao EAS ao abrir a tela
+ * inicial. "Atualizar agora" baixa (se ainda nao baixou) e reinicia o app na
+ * versao nova. O que esta preenchido fica: rascunho e fila estao no aparelho.
  *
  * Fora do APK (Expo Go, desenvolvimento) as atualizacoes estao desligadas e a
- * faixa nunca aparece.
+ * janela nunca aparece.
  */
+
+/** A atualizacao que a pessoa dispensou nesta abertura do app. */
+let dispensada: string | null = null;
+
 export function AvisoDeVersaoNova() {
-  const { isUpdateAvailable, isUpdatePending } = Updates.useUpdates();
+  const { isUpdateAvailable, isUpdatePending, availableUpdate, downloadedUpdate } = Updates.useUpdates();
   const [baixando, setBaixando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+  const [, setDispensou] = useState(0);
 
   // Pergunta uma vez ao abrir a tela. A resposta chega pelo `useUpdates`.
   useEffect(() => {
@@ -30,58 +40,80 @@ export function AvisoDeVersaoNova() {
     Updates.checkForUpdateAsync().catch(() => undefined);
   }, []);
 
-  if (!Updates.isEnabled || !(isUpdateAvailable || isUpdatePending)) return null;
+  const codigo = (downloadedUpdate ?? availableUpdate)?.updateId ?? "nova";
+  const aberta = Updates.isEnabled && (isUpdateAvailable || isUpdatePending) && dispensada !== codigo;
+  if (!aberta) return null;
 
-  const atualizar = () => {
-    Alert.alert(
-      "Nova versão disponível",
-      "O app vai reiniciar já na versão nova. O que você está preenchendo fica guardado no aparelho.",
-      [
-        { text: "Agora não", style: "cancel" },
-        {
-          text: "Atualizar",
-          onPress: async () => {
-            setBaixando(true);
-            try {
-              if (!isUpdatePending) await Updates.fetchUpdateAsync();
-              await aplicarAtualizacao();
-            } catch {
-              setBaixando(false);
-              Alert.alert("Nova versão disponível", "Não foi possível baixar agora. Tente de novo com sinal.");
-            }
-          },
-        },
-      ],
-    );
+  const agoraNao = () => {
+    dispensada = codigo;
+    setErro(null);
+    setDispensou((n) => n + 1);
+  };
+
+  const atualizarAgora = async () => {
+    setBaixando(true);
+    setErro(null);
+    try {
+      if (!isUpdatePending) await Updates.fetchUpdateAsync();
+      await aplicarAtualizacao();
+    } catch {
+      setBaixando(false);
+      setErro("Não foi possível baixar agora. Tente de novo com sinal.");
+    }
   };
 
   return (
-    <Pressable
-      onPress={atualizar}
-      disabled={baixando}
-      accessibilityRole="button"
-      accessibilityLabel="Nova versão disponível. Atualizar"
-      style={({ pressed }) => [estilos.faixa, pressed && estilos.pressionada]}
-    >
-      <View style={estilos.miolo}>
-        <Text style={estilos.titulo}>Nova versão disponível</Text>
-        <Text style={estilos.acao}>{baixando ? "Baixando..." : "Atualizar"}</Text>
+    <Modal visible transparent animationType="fade" statusBarTranslucent onRequestClose={agoraNao}>
+      <View style={estilos.fundo}>
+        <View style={estilos.caixa} accessibilityRole="alert">
+          <View style={estilos.icone}>
+            <IconeDeAtualizacao cor={cores.textoSobrePrimaria} />
+          </View>
+          <Text style={estilos.titulo}>Atualização disponível</Text>
+          <Text style={estilos.corpo}>
+            Uma nova versão do app está disponível. Atualize para ter acesso às melhorias e correções mais recentes.
+          </Text>
+          <Text style={estilos.apoio}>O que você está preenchendo fica guardado no aparelho.</Text>
+          {erro ? <Text style={estilos.erro}>{erro}</Text> : null}
+          <View style={estilos.botoes}>
+            <Botao titulo="Atualizar agora" larguraTotal carregando={baixando} aoPressionar={() => void atualizarAgora()} />
+            <Botao titulo="Agora não" variante="secundaria" larguraTotal desabilitado={baixando} aoPressionar={agoraNao} />
+          </View>
+        </View>
       </View>
-    </Pressable>
+    </Modal>
   );
 }
 
 const estilos = StyleSheet.create({
-  faixa: {
-    backgroundColor: "rgba(0, 230, 118, 0.12)",
-    borderWidth: 1,
-    borderColor: cores.primaria,
-    borderRadius: raio.cartao,
-    paddingVertical: espaco.entreItens,
-    paddingHorizontal: espaco.interno,
+  fundo: {
+    flex: 1,
+    backgroundColor: "rgba(0,0,0,0.55)",
+    justifyContent: "center",
+    padding: espaco.interno,
   },
-  pressionada: { opacity: 0.8 },
-  miolo: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: espaco.entreItens },
-  titulo: texto(tipografia.apoioMedio, { cor: cores.texto }),
-  acao: texto(tipografia.destaque, { cor: cores.primaria }),
+  caixa: {
+    width: "100%",
+    maxWidth: 420,
+    alignSelf: "center",
+    alignItems: "center",
+    backgroundColor: cores.superficie,
+    borderRadius: raio.cartao,
+    padding: espaco.interno,
+    gap: espaco.minimo,
+  },
+  icone: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: cores.primaria,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: espaco.minimo,
+  },
+  titulo: { ...texto(tipografia.subtitulo, { cor: cores.texto }), textAlign: "center" },
+  corpo: { ...texto(tipografia.corpo, { cor: cores.texto }), textAlign: "center" },
+  apoio: { ...texto(tipografia.apoio, { cor: cores.textoFraco }), textAlign: "center" },
+  erro: { ...texto(tipografia.apoio, { cor: cores.erroTexto }), textAlign: "center" },
+  botoes: { alignSelf: "stretch", gap: espaco.minimo, marginTop: espaco.entreItens },
 });
