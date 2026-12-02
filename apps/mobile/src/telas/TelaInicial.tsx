@@ -277,7 +277,7 @@ export function TelaInicial() {
         }
       >
         <CaixaDeAvisos recarga={recarga} />
-        {/* "Nova versao disponivel", sem bloquear (item 8 do app antigo). */}
+        {/* "Atualizacao disponivel": janela que nao bloqueia (item 8 do app antigo). */}
         <AvisoDeVersaoNova />
         <MetasPendentes usuarioId={idDoUsuario} recarga={recarga} />
 

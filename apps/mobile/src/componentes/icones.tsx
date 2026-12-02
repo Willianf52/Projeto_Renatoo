@@ -139,6 +139,16 @@ export function IconeDeSeta({ tamanho = 20, cor }: PropsDeIcone) {
   );
 }
 
+/** Seta para cima, da janela "Atualizacao disponivel" (como no app antigo). */
+export function IconeDeAtualizacao({ tamanho = 28, cor }: PropsDeIcone) {
+  return (
+    <Svg width={tamanho} height={tamanho} viewBox="0 0 24 24" fill="none">
+      <Path d="M12 19V5" stroke={cor} {...COMUNS} />
+      <Path d="m5 12 7-7 7 7" stroke={cor} {...COMUNS} />
+    </Svg>
+  );
+}
+
 /** Marca da caixa "Lembrar meu e-mail". */
 export function IconeDeConfere({ tamanho = 14, cor }: PropsDeIcone) {
   return (
