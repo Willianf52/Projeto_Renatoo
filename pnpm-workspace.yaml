@@ -70,7 +70,16 @@ overrides:
   # 13/11/2026: mais quatro (alertas #26 a #29 do Dependabot: travamento de TLS,
   # ReDoS nos cabecalhos HTTP, Ed25519 aceitando chave de ordem pequena) ate a
   # 1.4.2; a 1.4.3 corrige, patch compativel.
-  node-forge: ^1.4.3
+  # 03/12/2026: GHSA-w73w-hhm4-q25p (low, alerta #31): chave RSA multi-primo
+  # lida como de dois primos, e a assinatura vaza um fator do modulo. Corrigido
+  # na 1.4.4, patch compativel. Mesmo caminho: so a CLI do Expo.
+  node-forge: ^1.4.4
+  # GHSA-6jpm-p5cq-9q44 (medium, 03/12/2026, alerta #30): terser < 5.51.3 copia
+  # o `sourcesContent` do source map de entrada para o de saida, expondo o
+  # codigo-fonte original. Entra so por apps/mobile > expo > Metro
+  # (metro-minify-terser), na montagem do bundle -- ferramenta de build, sem
+  # APK novo. Patch compativel na mesma versao principal.
+  terser@5: ^5.51.3
   # GHSA-w5hq-g745-h8pq (moderate): uuid < 11.1.1 nao confere o limite do
   # buffer em v3/v5/v6 quando `buf` e passado. Entra so por
   # apps/mobile > expo > @expo/config-plugins > xcode, que declara `^7.0.3` e
