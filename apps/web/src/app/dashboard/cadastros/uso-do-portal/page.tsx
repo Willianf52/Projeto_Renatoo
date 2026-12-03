@@ -9,12 +9,14 @@ import { Acao } from "@/components/dashboard/Acao";
 import { BarChartIcon, ExcelIcon, FilterIcon } from "@/components/dashboard/icons";
 import { NIVEIS_ACESSO } from "../usuarios/constantes";
 import {
+  COLUNAS_APP,
   COLUNAS_PESSOAS,
   COLUNAS_TELAS,
   extrairFiltros,
   getUsoDoPortal,
   linhaDaPessoa,
   linhaDaTela,
+  linhaDoApp,
   periodoValido,
   primeiro,
   resumo,
@@ -47,8 +49,7 @@ export default function UsoDoPortalPage({ searchParams }: { searchParams: Search
             </Suspense>
           </div>
           <p className="mt-1 text-xs text-brand-muted">
-            Entradas e telas abertas no portal, sem cookie e sem serviço de fora. O app de campo não entra aqui: o
-            trabalho dele aparece nas inspeções.
+            Entradas e telas abertas no portal e aberturas do app de campo, sem cookie e sem serviço de fora.
           </p>
         </div>
 
@@ -125,14 +126,15 @@ async function Conteudo({ searchParams }: { searchParams: SearchParamsPromise })
 
   return (
     <div className="space-y-6 p-4">
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <Numero rotulo="Pessoas que entraram" valor={totais.pessoas} />
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <Numero rotulo="Pessoas no portal" valor={totais.pessoas} />
         <Numero rotulo="Logins" valor={totais.logins} />
         <Numero rotulo="Telas abertas" valor={totais.telas} />
+        <Numero rotulo="Pessoas no app de campo" valor={totais.pessoasNoApp} />
       </div>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold text-white">Por pessoa</h2>
+        <h2 className="mb-2 text-sm font-semibold text-white">Portal, por pessoa</h2>
         <DataTable
           columns={COLUNAS_PESSOAS}
           rows={uso.pessoas.map(linhaDaPessoa)}
@@ -145,7 +147,24 @@ async function Conteudo({ searchParams }: { searchParams: SearchParamsPromise })
       </section>
 
       <section>
-        <h2 className="mb-2 text-sm font-semibold text-white">Telas mais abertas</h2>
+        <h2 className="mb-2 text-sm font-semibold text-white">App de campo</h2>
+        <p className="mb-2 text-xs text-brand-muted">
+          Cada vez que a pessoa abre o app com internet (voltar ao app conta de novo depois de 30 minutos). As
+          visitas contam também as feitas sem sinal, que chegam depois. Registrado desde 03/12/2026.
+        </p>
+        <DataTable
+          columns={COLUNAS_APP}
+          rows={uso.app.map(linhaDoApp)}
+          page={1}
+          totalPages={uso.app.length > 0 ? 1 : 0}
+          totalItems={uso.app.length}
+          emptyTitle="Ninguém abriu o app de campo neste período"
+          emptyDescription="Ajuste as datas ou o cargo acima."
+        />
+      </section>
+
+      <section>
+        <h2 className="mb-2 text-sm font-semibold text-white">Telas mais abertas do portal</h2>
         <DataTable
           columns={COLUNAS_TELAS}
           rows={uso.telas.map(linhaDaTela)}

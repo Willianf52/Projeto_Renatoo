@@ -10,6 +10,7 @@ import { esquecerPerfil, guardarPerfil, lerPerfilGuardado } from "./perfil-guard
 import { esquecerAparelhoDoPush } from "../lib/push";
 import { AVISO_DE_SESSAO_EXPIRADA, deveEncerrarPorPrazo } from "./prazo-da-sessao";
 import { useCicloDeVidaDaSessao } from "./useCicloDeVidaDaSessao";
+import { useRegistroDeUso } from "../lib/useRegistroDeUso";
 
 /**
  * So os campos que o app usa. `Tables<"profiles">` vem do schema real
@@ -240,6 +241,9 @@ export function SessaoProvider({ children }: { children: ReactNode }) {
     temSessao: idDoUsuario !== null,
     revalidarPerfil: recarregarPerfil,
   });
+
+  // "Entrou no app", para o Uso do Portal (0121). Nunca atrasa nem derruba nada.
+  useRegistroDeUso(idDoUsuario);
 
   const sair = useCallback(async () => {
     // A copia do perfil sai junto: o aparelho passa para o proximo turno.
