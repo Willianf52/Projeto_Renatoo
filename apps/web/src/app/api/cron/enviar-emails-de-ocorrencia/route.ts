@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { processarFilaDeEmailsDeChecklist } from "@/lib/fila-de-emails-de-checklist";
+import { processarFilaDeEmailsDeMeta } from "@/lib/fila-de-emails-de-meta";
 import { processarFilaDeEmails } from "@/lib/fila-de-emails-de-ocorrencia";
 import { limitarTaxa } from "@/lib/limite-compartilhado";
 import { origemDoPortal } from "@/lib/origem-do-portal";
@@ -47,13 +48,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: "server misconfigured" }, { status: 500 });
   }
 
-  // As duas filas (0065 e 0068), em sequencia: a Resend tem um limite so.
+  // As tres filas (0065, 0068 e 0122), em sequencia: a Resend tem um limite so.
   // O dominio do portal, e nao o de quem chamou: ver `lib/origem-do-portal.ts`.
   const origem = origemDoPortal(request.url);
   const ocorrencias = await processarFilaDeEmails(admin, origem, idRequisicao);
   const checklists = await processarFilaDeEmailsDeChecklist(admin, origem, idRequisicao);
+  const metas = await processarFilaDeEmailsDeMeta(admin, origem, idRequisicao);
   return NextResponse.json({
-    enviados: ocorrencias.enviados + checklists.enviados,
-    falhas: ocorrencias.falhas + checklists.falhas,
+    enviados: ocorrencias.enviados + checklists.enviados + metas.enviados,
+    falhas: ocorrencias.falhas + checklists.falhas + metas.falhas,
   });
 }

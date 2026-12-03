@@ -1,5 +1,6 @@
 import { after, NextResponse, type NextRequest } from "next/server";
 import { processarFilaDeEmailsDeChecklist } from "@/lib/fila-de-emails-de-checklist";
+import { processarFilaDeEmailsDeMeta } from "@/lib/fila-de-emails-de-meta";
 import { processarFilaDeEmails } from "@/lib/fila-de-emails-de-ocorrencia";
 import { limitarTaxa } from "@/lib/limite-compartilhado";
 import { origemDoPortal } from "@/lib/origem-do-portal";
@@ -79,6 +80,12 @@ export async function POST(request: NextRequest) {
       await processarFilaDeEmailsDeChecklist(admin, origem, idRequisicao);
     } catch (falha) {
       erro(idRequisicao, "Webhook ocorrencia-emails: falha ao processar a fila dos checklists.", falha);
+    }
+    // E a do aviso da meta de visitas (0122), pelo mesmo aviso do banco.
+    try {
+      await processarFilaDeEmailsDeMeta(admin, origem, idRequisicao);
+    } catch (falha) {
+      erro(idRequisicao, "Webhook ocorrencia-emails: falha ao processar a fila das metas.", falha);
     }
   });
 

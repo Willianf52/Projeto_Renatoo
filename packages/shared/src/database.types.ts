@@ -1282,6 +1282,51 @@ export type Database = {
           },
         ]
       }
+      meta_emails: {
+        Row: {
+          assunto: string
+          chave: string
+          corpo: string
+          criado_em: string
+          destinatario: string
+          enviado_em: string | null
+          erro: string | null
+          id: number
+          id_externo: string | null
+          reservado_em: string | null
+          status: string
+          tentativas: number
+        }
+        Insert: {
+          assunto: string
+          chave: string
+          corpo: string
+          criado_em?: string
+          destinatario: string
+          enviado_em?: string | null
+          erro?: string | null
+          id?: never
+          id_externo?: string | null
+          reservado_em?: string | null
+          status?: string
+          tentativas?: number
+        }
+        Update: {
+          assunto?: string
+          chave?: string
+          corpo?: string
+          criado_em?: string
+          destinatario?: string
+          enviado_em?: string | null
+          erro?: string | null
+          id?: never
+          id_externo?: string | null
+          reservado_em?: string | null
+          status?: string
+          tentativas?: number
+        }
+        Relationships: []
+      }
       metas_de_visita: {
         Row: {
           ativo: boolean
@@ -2971,6 +3016,15 @@ export type Database = {
         Args: { p_limite?: number; p_somente?: string[] }
         Returns: {
           checklist_id: number
+          destinatario: string
+          id: number
+        }[]
+      }
+      reservar_emails_de_meta: {
+        Args: { p_limite?: number; p_somente?: string[] }
+        Returns: {
+          assunto: string
+          corpo: string
           destinatario: string
           id: number
         }[]
