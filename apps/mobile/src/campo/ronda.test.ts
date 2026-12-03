@@ -50,12 +50,13 @@ vi.mock("../lib/supabase", () => ({
   supabase: {
     from: () => ({
       select: () => ({
-        eq: () => ({
-          maybeSingle: async () => {
-            if (estado.servidorLanca) throw new Error("Network request failed");
-            return estado.servidor ?? { data: null, error: null };
-          },
-        }),
+        // Desde 03/12/2026 a busca no servidor manda todos os candidatos do
+        // codigo de uma vez (`in`) e devolve lista.
+        in: async () => {
+          if (estado.servidorLanca) throw new Error("Network request failed");
+          const resposta = estado.servidor ?? { data: null, error: null };
+          return { ...resposta, data: resposta.data ? [resposta.data] : [] };
+        },
       }),
     }),
   },
@@ -251,5 +252,34 @@ describe("fecharRondaSemTermino", () => {
     expect(estado.leituras).toEqual([
       { chaveDaVisita: "chave-aberta", dataHora: "2026-10-21T13:00:00.000Z", termino: true, local: null },
     ]);
+  });
+});
+
+describe("candidatosDoCodigo (etiqueta do app antigo, 03/12/2026)", () => {
+  it("o texto exato vem primeiro, como sempre", async () => {
+    const { candidatosDoCodigo } = await import("./ronda");
+    expect(candidatosDoCodigo(" PL-231261\n")).toEqual(["PL-231261"]);
+    expect(candidatosDoCodigo("TESTE-RONDA-1")).toEqual(["TESTE-RONDA-1"]);
+  });
+
+  it("acha o PL-numero dentro de um endereco ou em minusculas", async () => {
+    const { candidatosDoCodigo } = await import("./ronda");
+    expect(candidatosDoCodigo("https://exemplo.com/qr/PL-231261")).toEqual([
+      "https://exemplo.com/qr/PL-231261",
+      "PL-231261",
+    ]);
+    expect(candidatosDoCodigo("pl-231261")).toEqual(["pl-231261", "PL-231261"]);
+    expect(candidatosDoCodigo("PL231261")).toEqual(["PL231261", "PL-231261"]);
+  });
+
+  it("so o numero (codigo de barras): tenta com PL- na frente", async () => {
+    const { candidatosDoCodigo } = await import("./ronda");
+    expect(candidatosDoCodigo("231261")).toEqual(["231261", "PL-231261"]);
+  });
+
+  it("nao inventa: texto sem PL e sem so numero fica so o exato; vazio, nada", async () => {
+    const { candidatosDoCodigo } = await import("./ronda");
+    expect(candidatosDoCodigo("APLICACAO-12345")).toEqual(["APLICACAO-12345"]);
+    expect(candidatosDoCodigo("   ")).toEqual([]);
   });
 });
