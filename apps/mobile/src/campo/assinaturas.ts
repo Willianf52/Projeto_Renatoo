@@ -132,3 +132,52 @@ export function pontoDoDesenho(
 ): { u: number; v: number } {
   return { u: geometria.quadro.comprimento - toque.y, v: toque.x };
 }
+
+/** Folga em volta do traco que passou da borda: a ponta arredondada do traco. */
+const MARGEM_DO_TRACO = 6;
+
+export type CaixaDoDesenho = { x: number; y: number; largura: number; altura: number };
+
+/**
+ * A area que vira a imagem da assinatura, em pontos do quadro: o quadro
+ * inteiro e, se o dedo passou da borda, tambem o que ficou fora dele.
+ *
+ * Dois problemas de 03/12/2026, vistos no PDF de um teste no iPhone:
+ *
+ * 1. Sem `viewBox`, o `toDataURL` do react-native-svg desenha em tamanho
+ *    natural e RECORTA o canto de cima a esquerda no PNG de 640 de largura --
+ *    e no iPhone deitado o quadro passa de 750 pontos.
+ * 2. Assinando com pressa, o dedo passa da borda. O toque continua chegando
+ *    (com coordenada fora do quadro), mas o que ficava fora nao entrava na
+ *    imagem: a assinatura saia com a parte de baixo cortada reta.
+ *
+ * Com o SVG posto sobre esta caixa e o `viewBox` igual a ela, a tela continua
+ * 1 para 1 (o quadro tem `overflow: hidden`) e o PNG encaixa tudo.
+ */
+export function caixaDoDesenho(
+  quadro: { comprimento: number; altura: number },
+  tracos: readonly string[],
+): CaixaDoDesenho {
+  let esquerda = 0;
+  let topo = 0;
+  let direita = quadro.comprimento;
+  let baixo = quadro.altura;
+
+  for (const traco of tracos) {
+    for (const [, u, v] of traco.matchAll(/(-?\d+(?:\.\d+)?),(-?\d+(?:\.\d+)?)/g)) {
+      const x = Number(u);
+      const y = Number(v);
+      esquerda = Math.min(esquerda, x - MARGEM_DO_TRACO);
+      direita = Math.max(direita, x + MARGEM_DO_TRACO);
+      topo = Math.min(topo, y - MARGEM_DO_TRACO);
+      baixo = Math.max(baixo, y + MARGEM_DO_TRACO);
+    }
+  }
+
+  return { x: esquerda, y: topo, largura: direita - esquerda, altura: baixo - topo };
+}
+
+/** O atributo `viewBox` da caixa. */
+export function viewBoxDaCaixa(caixa: CaixaDoDesenho): string {
+  return `${caixa.x} ${caixa.y} ${caixa.largura} ${caixa.altura}`;
+}

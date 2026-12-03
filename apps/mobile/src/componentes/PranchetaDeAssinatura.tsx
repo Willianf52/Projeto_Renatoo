@@ -3,7 +3,7 @@ import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions, type Ges
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Path } from "react-native-svg";
 
-import { geometriaDaPrancheta, pontoDoDesenho } from "../campo/assinaturas";
+import { caixaDoDesenho, geometriaDaPrancheta, pontoDoDesenho, viewBoxDaCaixa } from "../campo/assinaturas";
 import { cores, espaco, raio, texto, tipografia } from "../tema";
 
 /**
@@ -124,15 +124,17 @@ export function PranchetaDeAssinatura({
     };
     prazo = setTimeout(() => encerrar(null), ESPERA_MAXIMA_DA_CAPTURA);
 
-    const { comprimento, altura } = geometria.quadro;
+    // A mesma caixa do SVG: o PNG sai com a proporcao dela, sem distorcer.
+    const { largura, altura } = caixaDoDesenho(geometria.quadro, tracos);
     svg.current.toDataURL((base64) => encerrar(base64 ?? null), {
       width: LARGURA_DO_PNG,
-      height: Math.max(1, Math.round((LARGURA_DO_PNG * altura) / comprimento)),
+      height: Math.max(1, Math.round((LARGURA_DO_PNG * altura) / largura)),
     });
-  }, [aoSalvar, geometria.quadro, limpar, salvando, tracos.length]);
+  }, [aoSalvar, geometria.quadro, limpar, salvando, tracos]);
 
   const { folha, quadro, quadroNaTela } = geometria;
   const vazio = tracos.length === 0 && emCurso === "";
+  const caixa = caixaDoDesenho(quadro, emCurso ? [...tracos, emCurso] : tracos);
 
   return (
     <Modal visible={visivel} animationType="slide" onRequestClose={() => { fechar(); aoVoltar(); }} supportedOrientations={["portrait"]}>
@@ -190,7 +192,19 @@ export function PranchetaDeAssinatura({
               { left: quadro.esquerda, top: quadro.topo, width: quadro.comprimento, height: quadro.altura },
             ]}
           >
-            <Svg ref={svg} width={quadro.comprimento} height={quadro.altura}>
+            {/*
+              O SVG cobre o quadro e o que o dedo desenhou alem da borda, com o
+              `viewBox` igual a essa area (ver `caixaDoDesenho`): na tela fica
+              1 para 1 e o quadro recorta o excesso, mas o PNG salvo encaixa a
+              assinatura inteira, sem cortar a parte de baixo ou a da direita.
+            */}
+            <Svg
+              ref={svg}
+              style={{ position: "absolute", left: caixa.x, top: caixa.y }}
+              width={caixa.largura}
+              height={caixa.altura}
+              viewBox={viewBoxDaCaixa(caixa)}
+            >
               {[...tracos, emCurso].filter(Boolean).map((traco, indice) => (
                 <Path
                   key={indice}

@@ -5,12 +5,14 @@ import {
   QUANTIDADE_DE_ASSINATURAS,
   assinaturasExigidasPeloModelo,
   assinaturasQueFaltam,
+  caixaDoDesenho,
   geometriaDaPrancheta,
   mensagemDaPendenciaDeAssinaturas,
   normalizarNome,
   pontoDoDesenho,
   problemaNoNome,
   tituloDaAssinatura,
+  viewBoxDaCaixa,
 } from "./assinaturas";
 
 describe("nome de quem assina", () => {
@@ -146,5 +148,38 @@ describe("tela de assinar deitada", () => {
     const pequena = geometriaDaPrancheta({ largura: 10, altura: 10 }, { topo: 50, baixo: 50 });
     expect(pequena.quadro.comprimento).toBeGreaterThan(0);
     expect(pequena.quadro.altura).toBeGreaterThan(0);
+  });
+});
+
+describe("imagem exportada da assinatura", () => {
+  const quadro = { comprimento: 760, altura: 250 };
+
+  it("assinatura dentro do quadro: a imagem e o quadro inteiro, como na tela", () => {
+    const caixa = caixaDoDesenho(quadro, ["M100,50 L200,120", "M300,80 L420,200"]);
+    expect(caixa).toEqual({ x: 0, y: 0, largura: 760, altura: 250 });
+    expect(viewBoxDaCaixa(caixa)).toBe("0 0 760 250");
+  });
+
+  it("o dedo passou da borda de baixo: a imagem cresce e o traco nao e cortado", () => {
+    // O caso do PDF de 03/12/2026: a parte de baixo das letras saia cortada reta.
+    const caixa = caixaDoDesenho(quadro, ["M100,180 L120,265.5 L140,240"]);
+    expect(caixa.y).toBe(0);
+    expect(caixa.y + caixa.altura).toBeGreaterThanOrEqual(265.5);
+    expect(caixa.largura).toBe(760);
+  });
+
+  it("passou da esquerda e do topo (coordenada negativa): a caixa comeca antes do quadro", () => {
+    const caixa = caixaDoDesenho(quadro, ["M-12.5,-4 L50,40"]);
+    expect(caixa.x).toBeLessThanOrEqual(-12.5);
+    expect(caixa.y).toBeLessThanOrEqual(-4);
+    expect(caixa.x + caixa.largura).toBe(760);
+    expect(caixa.y + caixa.altura).toBe(250);
+  });
+
+  it("passou da direita no iPhone deitado: o quadro ja tem mais de 640 e a caixa vai alem", () => {
+    const g = geometriaDaPrancheta({ largura: 390, altura: 844 }, { topo: 47, baixo: 34 });
+    expect(g.quadro.comprimento).toBeGreaterThan(640);
+    const caixa = caixaDoDesenho(g.quadro, [`M10,10 L${g.quadro.comprimento + 30},60`]);
+    expect(caixa.x + caixa.largura).toBeGreaterThanOrEqual(g.quadro.comprimento + 30);
   });
 });
