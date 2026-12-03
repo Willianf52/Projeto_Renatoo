@@ -5,12 +5,13 @@
 --      por inspetor, com os lugares e periodos que ele nao cumpriu.
 --   2) Quem cumpriu, ou cuja meta ainda nao valia, fica de fora.
 --   3) O gestor fora da trava nao recebe.
---   4) Rodar de novo no mesmo dia nao repete.
+--   4) O gestor da trava recebe UM e-mail com todos que nao cumpriram.
+--   5) Rodar de novo no mesmo dia nao repete (nem push, nem e-mail).
 -- ============================================================================
 
 begin;
 
-select plan(6);
+select plan(9);
 
 insert into auth.users (id, instance_id, aud, role, email)
 values
@@ -24,7 +25,7 @@ update public.profiles set ativo = true, cargo = 'GESTOR', email = 'meta23.gesto
  where id = 'f0000000-0000-0000-0000-000000001231';
 update public.profiles set ativo = true, cargo = 'GESTOR', email = 'meta23.fora@teste.local'
  where id = 'f0000000-0000-0000-0000-000000001232';
-update public.profiles set ativo = true, cargo = 'INSPETOR', nome_completo = 'Ana Teste'
+update public.profiles set ativo = true, cargo = 'INSPETOR', nome_completo = 'Ana Teste', email = 'meta23.ana@teste.local'
  where id = 'f0000000-0000-0000-0000-000000001233';
 update public.profiles set ativo = true, cargo = 'INSPETOR', nome_completo = 'Bruno Teste'
  where id = 'f0000000-0000-0000-0000-000000001234';
@@ -92,11 +93,33 @@ select is(
   'o gestor fora da trava nao recebe'
 );
 
--- 4) ------------------------------------------------------------------------------
+-- 4) E-mail -----------------------------------------------------------------------
+select ok(
+  (select count(*) = 1
+      and bool_and(assunto = 'Metas de visita: 1 pessoa não cumpriu a meta')
+      and bool_and(corpo like '%Ana Teste:%Posto 0123: 0 de 1 visitas (dia 06/12/2026)%')
+      and bool_and(corpo like '%Posto 0123: 0 de 2 visitas (semana de 30/11 a 06/12/2026)%')
+     from public.meta_emails where destinatario = 'meta23.gestor@teste.local'),
+  'o gestor da trava recebe um e-mail com quem nao cumpriu, o lugar e o periodo'
+);
+
+select is(
+  (select count(*)::int from public.meta_emails where destinatario like 'meta23.%' and destinatario <> 'meta23.gestor@teste.local'),
+  0,
+  'nem o gestor fora da trava nem os inspetores recebem e-mail'
+);
+
+-- 5) ------------------------------------------------------------------------------
 select is(
   manutencao.avisar_metas_nao_cumpridas('2026-12-07'),
   0,
-  'rodar de novo no mesmo dia nao repete'
+  'rodar de novo no mesmo dia nao repete o aviso'
+);
+
+select is(
+  (select count(*)::int from public.meta_emails where destinatario = 'meta23.gestor@teste.local'),
+  1,
+  'nem o e-mail'
 );
 
 select * from finish();

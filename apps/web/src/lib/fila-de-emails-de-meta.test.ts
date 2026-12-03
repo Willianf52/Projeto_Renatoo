@@ -20,9 +20,9 @@ type Linha = { id: number; destinatario: string; assunto: string; corpo: string 
 
 const LINHA: Linha = {
   id: 7,
-  destinatario: "ana@x.test",
-  assunto: "Meta de visitas da semana: falta 1 lugar",
-  corpo: "Olá, Ana.\n\nO prazo da sua meta de visitas da semana termina em 06/12/2026.",
+  destinatario: "gestor@x.test",
+  assunto: "Metas de visita: 1 pessoa não cumpriu a meta",
+  corpo: "O prazo terminou e estas pessoas não cumpriram a meta de visitas:\n\nAna:\n  - Posto: 0 de 1 visitas (dia 06/12/2026)",
 };
 
 /** Banco falso: so o que a fila usa -- rpc, update ... eq, select ... eq. */
@@ -48,11 +48,11 @@ beforeEach(() => {
 });
 
 describe("montarEmailDeMeta", () => {
-  it("acrescenta o link das metas e o rodape, sem travessao", () => {
+  it("acrescenta o link do Cumprimento de Metas e o rodape, sem travessao", () => {
     const { assunto, texto } = montarEmailDeMeta({ assunto: "Meta\r\nBcc: x", corpo: LINHA.corpo, origem: "https://portal.test" });
     expect(assunto).toBe("Meta Bcc: x");
-    expect(texto).toContain("https://portal.test/dashboard/cadastros/metas-de-visita");
-    expect(texto.startsWith("Olá, Ana.")).toBe(true);
+    expect(texto).toContain("https://portal.test/dashboard/inspecoes/relatorios/cumprimento-de-metas");
+    expect(texto.startsWith("O prazo terminou")).toBe(true);
     expect(texto).not.toMatch(/[—–]/);
   });
 });
@@ -66,7 +66,7 @@ describe("processarFilaDeEmailsDeMeta", () => {
 
     expect(resultado).toEqual({ enviados: 1, falhas: 0 });
     expect(rpc).toHaveBeenCalledWith("reservar_emails_de_meta", { p_limite: 20, p_somente: undefined });
-    expect(enviar.mock.calls[0][0]).toMatchObject({ para: "ana@x.test", chave: "meta-email-7", assunto: LINHA.assunto });
+    expect(enviar.mock.calls[0][0]).toMatchObject({ para: "gestor@x.test", chave: "meta-email-7", assunto: LINHA.assunto });
     expect(updates[0]).toMatchObject({ id: 7, dados: { status: "ENVIADO", id_externo: "re_1" } });
   });
 
