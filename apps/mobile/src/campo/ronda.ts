@@ -119,6 +119,31 @@ export function normalizarCodigo(lido: string): string {
   return lido.trim();
 }
 
+/**
+ * Como a etiqueta pode estar escrita (03/12/2026). Um inspetor nao conseguiu
+ * ler as etiquetas em campo com o app novo, e o antigo le "QR-Code ou codigo
+ * de barras". Os codigos do cadastro sao `PL-` + numero (os do antigo,
+ * literais), mas o que esta GRAVADO na etiqueta impressa pelo antigo pode
+ * ser outro texto: o numero sem o "PL-", um endereco de site com o codigo
+ * no fim, minusculas. Tenta, nesta ordem:
+ *   1. o texto exato (como sempre foi);
+ *   2. o "PL-numero" achado dentro do texto (aceita "pl", sem hifen, dentro
+ *      de URL);
+ *   3. so digitos: "PL-" + o numero.
+ * Pura: o teste confere.
+ */
+const PL_NO_TEXTO = /(?:^|[^A-Za-z0-9])PL-?(\d{3,10})(?![0-9])/i;
+
+export function candidatosDoCodigo(lido: string): string[] {
+  const exato = normalizarCodigo(lido);
+  if (exato === "") return [];
+  const lista = [exato];
+  const achado = PL_NO_TEXTO.exec(exato);
+  if (achado) lista.push(`PL-${achado[1]}`);
+  if (/^\d{3,10}$/.test(exato)) lista.push(`PL-${exato}`);
+  return [...new Set(lista)];
+}
+
 // ---------------------------------------------------------------------------
 // Catalogo de QR no aparelho
 // ---------------------------------------------------------------------------
@@ -216,18 +241,25 @@ export async function tamanhoDoCatalogo(): Promise<number> {
  * rede e fora do catalogo, devolve `null` -- quem chama diz ao inspetor.
  */
 export async function acharQr(lido: string): Promise<QrDoCatalogo | null> {
-  const codigo = normalizarCodigo(lido);
-  if (codigo === "") return null;
+  const candidatos = candidatosDoCodigo(lido);
+  if (candidatos.length === 0) return null;
 
   const banco = await abrirFila();
-  const local = await banco.getFirstAsync<{
+  let local: {
     codigo: string;
     id: number;
     site_id: number;
     site_nome: string;
     finalidade: string | null;
     ativo: number;
-  }>("select codigo, id, site_id, site_nome, finalidade, ativo from catalogo_de_qr where codigo = ?", codigo);
+  } | null = null;
+  for (const candidato of candidatos) {
+    local = await banco.getFirstAsync(
+      "select codigo, id, site_id, site_nome, finalidade, ativo from catalogo_de_qr where codigo = ?",
+      candidato,
+    );
+    if (local) break;
+  }
 
   if (local) {
     return {
@@ -244,11 +276,14 @@ export async function acharQr(lido: string): Promise<QrDoCatalogo | null> {
     const { data, error } = await supabase
       .from("qr_codes")
       .select("id, codigo, site_id, finalidade, ativo, sites ( nome )")
-      .eq("codigo", codigo)
-      .maybeSingle();
+      .in("codigo", candidatos);
 
-    if (error || !data) return null;
-    const qr = doServidor(data as unknown as LinhaDoServidor);
+    if (error || !data || data.length === 0) return null;
+    // Na ordem dos candidatos: o texto exato vence o "PL-numero" achado nele.
+    const linhas = data as unknown as LinhaDoServidor[];
+    const escolhida = candidatos.map((c) => linhas.find((l) => l.codigo === c)).find(Boolean);
+    if (!escolhida) return null;
+    const qr = doServidor(escolhida);
     await gravarNoCatalogo(qr);
     return qr;
   } catch {

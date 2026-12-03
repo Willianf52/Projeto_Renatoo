@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { Localizacao } from "../campo/fila";
 import { lerLocalizacao } from "../lib/localizacao";
 import { ActivityIndicator, Alert, Linking, ScrollView, StyleSheet, Text, Vibration, View } from "react-native";
-import { CameraView, useCameraPermissions, type BarcodeScanningResult } from "expo-camera";
+import { CameraView, useCameraPermissions, type BarcodeScanningResult, type BarcodeType } from "expo-camera";
 
 import { useIsFocused, useNavigation } from "@react-navigation/native";
 import type { NativeStackNavigationProp } from "@react-navigation/native-stack";
@@ -65,6 +65,23 @@ import { colunaDeLeitura, cores, espaco, raio, texto, tipografia } from "../tema
  */
 
 type Navegador = NativeStackNavigationProp<RotasDoApp>;
+
+/** Os formatos que a camera procura: QR e os de codigo de barras. */
+const FORMATOS_DA_ETIQUETA: BarcodeType[] = [
+  "qr",
+  "code128",
+  "code39",
+  "code93",
+  "ean13",
+  "ean8",
+  "upc_a",
+  "upc_e",
+  "itf14",
+  "codabar",
+  "datamatrix",
+  "pdf417",
+  "aztec",
+];
 
 export function TelaDeLeitura() {
   const { sessao } = useSessao();
@@ -225,7 +242,7 @@ export function TelaDeLeitura() {
           setAviso({
             mensagem: semCatalogo
               ? "Não foi possível reconhecer o QR code: o catálogo ainda não foi baixado. Conecte-se à internet uma vez."
-              : `QR code "${lido.trim().slice(0, 40)}" não está cadastrado.`,
+              : `Código "${lido.trim().slice(0, 40)}" não está cadastrado. Confira a etiqueta ou toque em Digitar identificador.`,
             tom: "erro",
           });
           return false;
@@ -410,7 +427,10 @@ export function TelaDeLeitura() {
               active={focada}
               // Desliga junto com a camera: fora de foco a luz nao fica acesa.
               enableTorch={focada && lanterna}
-              barcodeScannerSettings={{ barcodeTypes: ["qr"] }}
+              // Todos os formatos, como o app antigo ("QR-Code ou codigo de
+              // barras"): a etiqueta impressa por ele pode nao ser QR
+              // (03/12/2026, inspetor sem conseguir ler em campo).
+              barcodeScannerSettings={{ barcodeTypes: FORMATOS_DA_ETIQUETA }}
               onBarcodeScanned={ocupado ? undefined : aoLer}
             />
             <View style={estilos.mira} pointerEvents="none" />
@@ -448,7 +468,7 @@ export function TelaDeLeitura() {
           />
         </View>
       ) : (
-        <Text style={estilos.dica}>Aponte a câmera para o QR code. Ao ler, o checklist abre.</Text>
+        <Text style={estilos.dica}>Aponte a câmera para o QR code ou código de barras. Ao ler, o checklist abre.</Text>
       )}
 
       {semCatalogo ? (
