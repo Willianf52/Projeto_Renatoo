@@ -5,7 +5,8 @@ import { FormularioEsqueleto } from "@/components/dashboard/EsqueletosDeListagem
 import { QrCodeIcon } from "@/components/dashboard/icons";
 import { podeAdministrarCadastros } from "@/lib/permissoes";
 import { QrCodeForm } from "../QrCodeForm";
-import { getOpcoes } from "../queries";
+import { proximoCodigoPl } from "../proximo-codigo";
+import { getCodigosPl, getOpcoes } from "../queries";
 
 const VALORES_VAZIOS = {
   codigo: "",
@@ -48,7 +49,11 @@ async function Formulario() {
     redirect("/dashboard/cadastros/qr-code");
   }
 
-  const opcoes = await getOpcoes();
+  const [opcoes, codigos] = await Promise.all([getOpcoes(), getCodigosPl()]);
+  // O proximo numero ja vem no campo, como o sistema antigo fazia (03/12/2026).
+  const sugerido = proximoCodigoPl(codigos);
 
-  return <QrCodeForm valoresIniciais={VALORES_VAZIOS} sites={opcoes.sites} />;
+  return (
+    <QrCodeForm valoresIniciais={{ ...VALORES_VAZIOS, codigo: sugerido }} sites={opcoes.sites} codigoSugerido={sugerido} />
+  );
 }

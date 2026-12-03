@@ -228,6 +228,28 @@ export async function getOpcoes(): Promise<{
   };
 }
 
+/**
+ * Todos os codigos "PL-" cadastrados, para sugerir o proximo
+ * (`proximo-codigo.ts`). Em paginas de 1000, o `max_rows` do PostgREST: so a
+ * coluna do codigo, alguns milhares de linhas no maximo.
+ */
+export async function getCodigosPl(): Promise<string[]> {
+  const supabase = await createClient();
+  const codigos: string[] = [];
+  for (let inicio = 0; ; inicio += 1000) {
+    const { data, error } = await supabase
+      .from("qr_codes")
+      .select("codigo")
+      .like("codigo", "PL-%")
+      .order("id")
+      .range(inicio, inicio + 999);
+    if (error || !data) break;
+    codigos.push(...data.map((linha) => linha.codigo));
+    if (data.length < 1000) break;
+  }
+  return codigos;
+}
+
 /** Colunas de texto da linha; a coluna "Ações" e montada na pagina. */
 export function toTableRow(qrCode: QrCodeRow): string[] {
   return [

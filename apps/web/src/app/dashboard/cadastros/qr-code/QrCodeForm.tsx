@@ -15,11 +15,14 @@ export function QrCodeForm({
   id,
   valoresIniciais,
   sites,
+  codigoSugerido,
 }: {
   /** Ausente na criacao; presente na edicao. */
   id?: number;
   valoresIniciais: ValoresDoQrCode;
   sites: Opcao[];
+  /** So no "Novo": o proximo "PL-" numero, ja preenchido no campo. */
+  codigoSugerido?: string;
 }) {
   const [estado, formAction, enviando] = useActionState<EstadoDoFormulario, FormData>(
     salvarQrCode,
@@ -61,7 +64,9 @@ export function QrCodeForm({
               importação: espaço no meio produz um cadastro que parece certo e
               nunca casa com o lote. A action recusa; o aviso evita a viagem. */}
           <p id="codigo-ajuda" className="mt-1.5 text-xs text-brand-muted">
-            Letras, números, ponto, hífen e sublinhado. Sem espaços.
+            {codigoSugerido
+              ? `Sugerido: ${codigoSugerido}, o próximo número depois do último cadastrado. Pode trocar se precisar.`
+              : "Letras, números, ponto, hífen e sublinhado. Sem espaços."}
           </p>
         </div>
 
