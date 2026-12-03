@@ -6,6 +6,7 @@ import {
   nomeDaTela,
   nomeDoArquivo,
   periodoValido,
+  descricaoDoAparelho,
   planilhaDoUso,
   resumo,
   rotuloDoCargo,
@@ -76,11 +77,22 @@ describe("somas", () => {
 
   it("resumo soma as linhas por pessoa", () => {
     const linha = { nome: "x", cargo: "Gestor", diasComAcesso: 1, ultimoAcesso: "" };
-    expect(resumo({ pessoas: [{ ...linha, logins: 2, telas: 5 }, { ...linha, logins: 1, telas: 3 }], telas: [] })).toEqual({
-      pessoas: 2,
-      logins: 3,
-      telas: 8,
-    });
+    const noApp = { nome: "y", cargo: "Supervisor", diasComAcesso: 1, ultimoAcesso: "", aparelho: "", visitas: 1 };
+    expect(
+      resumo({
+        pessoas: [{ ...linha, logins: 2, telas: 5 }, { ...linha, logins: 1, telas: 3 }],
+        // A segunda so tem visita (feita sem sinal): nao conta como "no app".
+        app: [{ ...noApp, aberturas: 3 }, { ...noApp, aberturas: 0 }],
+        telas: [],
+      }),
+    ).toEqual({ pessoas: 2, logins: 3, telas: 8, pessoasNoApp: 1 });
+  });
+
+  it("aparelho: sistema e versao; so visita, em branco", () => {
+    expect(descricaoDoAparelho("android", "1.3.0")).toBe("Android, versão 1.3.0");
+    expect(descricaoDoAparelho("ios", "1.3.0")).toBe("iPhone, versão 1.3.0");
+    expect(descricaoDoAparelho("ios", null)).toBe("iPhone");
+    expect(descricaoDoAparelho(null, null)).toBe("");
   });
 
   it("rotulo do cargo", () => {
@@ -92,23 +104,37 @@ describe("somas", () => {
 describe("Exportar para Excel", () => {
   const uso = {
     pessoas: [{ nome: "Ana", cargo: "Gestor", logins: 2, telas: 5, diasComAcesso: 1, ultimoAcesso: "27/11/2026 10:00" }],
+    app: [
+      {
+        nome: "Bia",
+        cargo: "Supervisor",
+        aberturas: 4,
+        diasComAcesso: 2,
+        ultimoAcesso: "03/12/2026 08:00",
+        aparelho: "Android, versão 1.3.0",
+        visitas: 3,
+      },
+    ],
     telas: [{ tela: "QR-Code", aberturas: 3, pessoas: 1 }],
   };
 
-  it("as duas tabelas no mesmo arquivo, com as linhas curtas completadas", () => {
+  it("as tres tabelas no mesmo arquivo, todas na largura da mais larga", () => {
     expect(planilhaDoUso(uso)).toEqual({
-      colunas: ["Nome", "Cargo", "Logins", "Telas abertas", "Dias com acesso", "Último acesso"],
+      colunas: ["Nome", "Cargo", "Logins", "Telas abertas", "Dias com acesso", "Último acesso", ""],
       linhas: [
-        ["Ana", "Gestor", "2", "5", "1", "27/11/2026 10:00"],
-        ["", "", "", "", "", ""],
-        ["Tela", "Aberturas", "Pessoas", "", "", ""],
-        ["QR-Code", "3", "1", "", "", ""],
+        ["Ana", "Gestor", "2", "5", "1", "27/11/2026 10:00", ""],
+        ["", "", "", "", "", "", ""],
+        ["Nome", "Cargo", "Aberturas do app", "Dias com acesso", "Último acesso", "Aparelho", "Visitas"],
+        ["Bia", "Supervisor", "4", "2", "03/12/2026 08:00", "Android, versão 1.3.0", "3"],
+        ["", "", "", "", "", "", ""],
+        ["Tela", "Aberturas", "Pessoas", "", "", "", ""],
+        ["QR-Code", "3", "1", "", "", "", ""],
       ],
     });
   });
 
-  it("sem uso, so o cabecalho das telas depois da linha em branco", () => {
-    expect(planilhaDoUso({ pessoas: [], telas: [] }).linhas).toHaveLength(2);
+  it("sem uso, so os cabecalhos do app e das telas, cada um depois da linha em branco", () => {
+    expect(planilhaDoUso({ pessoas: [], app: [], telas: [] }).linhas).toHaveLength(4);
   });
 
   it("o nome do arquivo leva o periodo", () => {

@@ -2927,6 +2927,20 @@ export type Database = {
           rota: string
         }[]
       }
+      relatorio_uso_do_app: {
+        Args: { p_cargo?: string; p_fim: string; p_inicio: string }
+        Returns: {
+          aberturas: number
+          cargo: string
+          dias_com_acesso: number
+          nome: string
+          perfil_id: string
+          sistema: string
+          ultimo_acesso: string
+          versao: string
+          visitas: number
+        }[]
+      }
       relatorio_uso_do_portal: {
         Args: { p_cargo?: string; p_fim: string; p_inicio: string }
         Returns: {
