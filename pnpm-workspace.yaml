@@ -212,7 +212,7 @@ overrides:
 # "nao alcancavel" acima deixa de valer.
 #
 # GHSA-vfj7-8cjw-p6xm (high, 05/10/2026): braces <= 3.0.3, estouro de pilha com
-# padrao glob muito aninhado. Mesma situacao do node-forge acima: o advisory
+# padrao glob muito aninhado. Sem versao corrigida publicada: o advisory
 # aponta 3.0.4, que AINDA NAO FOI PUBLICADA (a mais nova e a 3.0.3, de 2024).
 # Entra so por ferramenta de desenvolvimento e build (eslint/fast-glob,
 # metro-file-map, vitest), que recebe padrao da configuracao do proprio
