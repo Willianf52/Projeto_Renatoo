@@ -22,8 +22,8 @@ function umaLinha(texto: string): string {
 }
 
 /**
- * O corpo vem pronto do banco (`manutencao.avisar_metas`, 0122), que sabe
- * quem esta abaixo da meta; aqui entram so o link e o rodape, que dependem do
+ * O corpo vem pronto do banco (`manutencao.avisar_metas_nao_cumpridas`,
+ * 0123), que sabe quem nao cumpriu a meta; aqui entram so o link e o rodape, que dependem do
  * dominio do portal.
  */
 export function montarEmailDeMeta(d: { assunto: string; corpo: string; origem: string }): {
@@ -33,16 +33,16 @@ export function montarEmailDeMeta(d: { assunto: string; corpo: string; origem: s
   const texto = [
     d.corpo.trim(),
     "",
-    `Metas de visita no portal: ${d.origem}/dashboard/cadastros/metas-de-visita`,
+    `Cumprimento de Metas no portal: ${d.origem}/dashboard/inspecoes/relatorios/cumprimento-de-metas`,
     "",
-    `Mensagem automática do ${PORTAL_DA_MARCA}. Você recebe este aviso por ter meta de visitas ou por acompanhar as metas da equipe.`,
+    `Mensagem automática do ${PORTAL_DA_MARCA}. Você recebe este aviso por acompanhar as metas de visita da equipe.`,
   ].join("\n");
   return { assunto: umaLinha(d.assunto), texto };
 }
 
 /**
- * Esvazia (um lote d)a fila `meta_emails` (migration 0122): o aviso da meta
- * de visitas ao inspetor e aos gestores. Mesmo caminho das filas de
+ * Esvazia (um lote d)a fila `meta_emails` (migration 0122): o aviso aos
+ * gestores de quem nao cumpriu a meta de visitas (0123). Mesmo caminho das filas de
  * ocorrencia e de checklist, chamado pela mesma rota e pelo mesmo cron.
  * Nunca registra endereco de e-mail em log, so ids.
  */
