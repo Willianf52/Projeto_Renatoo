@@ -22,27 +22,35 @@ function umaLinha(texto: string): string {
 }
 
 /**
- * O corpo vem pronto do banco (`manutencao.avisar_metas_nao_cumpridas`,
- * 0123), que sabe quem nao cumpriu a meta; aqui entram so o link e o rodape, que dependem do
- * dominio do portal.
+ * O corpo vem pronto do banco: de `manutencao.avisar_metas_nao_cumpridas`
+ * (0123, tipo META), que sabe quem nao cumpriu a meta, ou de
+ * `manutencao.alertar` (0124, tipo ALERTA), o vigia do sistema. Aqui entram
+ * so o link e o rodape, que dependem do dominio do portal.
  */
-export function montarEmailDeMeta(d: { assunto: string; corpo: string; origem: string }): {
+export function montarEmailDeMeta(d: { assunto: string; corpo: string; origem: string; tipo?: string | null }): {
   assunto: string;
   texto: string;
 } {
-  const texto = [
-    d.corpo.trim(),
-    "",
-    `Cumprimento de Metas no portal: ${d.origem}/dashboard/inspecoes/relatorios/cumprimento-de-metas`,
-    "",
-    `Mensagem automática do ${PORTAL_DA_MARCA}. Você recebe este aviso por acompanhar as metas de visita da equipe.`,
-  ].join("\n");
+  const rodape =
+    d.tipo === "ALERTA"
+      ? [
+          `Portal: ${d.origem}`,
+          "",
+          `Mensagem automática do vigia do ${PORTAL_DA_MARCA}, que confere o sistema a cada 15 minutos. Você recebe este alerta por estar na lista de quem cuida do sistema.`,
+        ]
+      : [
+          `Cumprimento de Metas no portal: ${d.origem}/dashboard/inspecoes/relatorios/cumprimento-de-metas`,
+          "",
+          `Mensagem automática do ${PORTAL_DA_MARCA}. Você recebe este aviso por acompanhar as metas de visita da equipe.`,
+        ];
+  const texto = [d.corpo.trim(), "", ...rodape].join("\n");
   return { assunto: umaLinha(d.assunto), texto };
 }
 
 /**
  * Esvazia (um lote d)a fila `meta_emails` (migration 0122): o aviso aos
- * gestores de quem nao cumpriu a meta de visitas (0123). Mesmo caminho das filas de
+ * gestores de quem nao cumpriu a meta de visitas (0123) e os alertas do vigia
+ * (0124). Mesmo caminho das filas de
  * ocorrencia e de checklist, chamado pela mesma rota e pelo mesmo cron.
  * Nunca registra endereco de e-mail em log, so ids.
  */
@@ -71,7 +79,7 @@ export async function processarFilaDeEmailsDeMeta(
   for (const [i, linha] of lote.entries()) {
     if (i > 0) await espera(INTERVALO_MS);
     try {
-      const { assunto, texto } = montarEmailDeMeta({ assunto: linha.assunto, corpo: linha.corpo, origem });
+      const { assunto, texto } = montarEmailDeMeta({ assunto: linha.assunto, corpo: linha.corpo, origem, tipo: linha.tipo });
       const idExterno = await enviarEmailDeOcorrencia({
         remetente,
         para: linha.destinatario,

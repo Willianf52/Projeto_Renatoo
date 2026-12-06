@@ -55,6 +55,13 @@ describe("montarEmailDeMeta", () => {
     expect(texto.startsWith("O prazo terminou")).toBe(true);
     expect(texto).not.toMatch(/[—–]/);
   });
+  it("o alerta do vigia leva o rodape do vigia e o endereco do portal", () => {
+    const { texto } = montarEmailDeMeta({ assunto: "Alerta", corpo: "Backup atrasado.", origem: "https://portal.test", tipo: "ALERTA" });
+    expect(texto).toContain("vigia");
+    expect(texto).toContain("Portal: https://portal.test");
+    expect(texto).not.toContain("cumprimento-de-metas");
+    expect(texto).not.toMatch(/[—–]/);
+  });
 });
 
 describe("processarFilaDeEmailsDeMeta", () => {

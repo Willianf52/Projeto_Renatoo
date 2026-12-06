@@ -178,7 +178,17 @@ jobs:
             exit 1
           fi
           echo "chave=$chave" >> "$GITHUB_ENV"
-
+      # O vigia do sistema (migration 0124) acusa mais de 26 h sem backup: o
+      # registro so acontece aqui, depois de o arquivo conferido estar no R2.
+      # O tamanho vai por variavel de ambiente e passa por um filtro de
+      # digitos antes de entrar no SQL.
+      - name: Registra o backup no banco
+        env:
+          TAMANHO: ${{ steps.pacote.outputs.tamanho }}
+        run: |
+          set -euo pipefail
+          tamanho="${TAMANHO//[^0-9]/}"
+          psql "$PRODUCAO_DB_URL" -v ON_ERROR_STOP=1 -At -c "select manutencao.registrar_backup(${tamanho:-null})"
       - name: Resumo
         if: always()
         run: |

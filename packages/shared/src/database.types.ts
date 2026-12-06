@@ -1296,6 +1296,7 @@ export type Database = {
           reservado_em: string | null
           status: string
           tentativas: number
+          tipo: string
         }
         Insert: {
           assunto: string
@@ -1310,6 +1311,7 @@ export type Database = {
           reservado_em?: string | null
           status?: string
           tentativas?: number
+          tipo?: string
         }
         Update: {
           assunto?: string
@@ -1324,6 +1326,7 @@ export type Database = {
           reservado_em?: string | null
           status?: string
           tentativas?: number
+          tipo?: string
         }
         Relationships: []
       }
@@ -3027,6 +3030,7 @@ export type Database = {
           corpo: string
           destinatario: string
           id: number
+          tipo: string
         }[]
       }
       reservar_emails_de_ocorrencia: {
