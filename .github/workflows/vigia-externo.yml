@@ -1,0 +1,43 @@
+name: Vigia externo
+
+# O vigia do sistema mora no banco (migration 0124) e avisa o dono por push,
+# sino e e-mail. Se o banco inteiro cair (projeto pausado, queda do
+# Supabase), ele nao roda e ninguem avisa. Este workflow cobre esse caso de
+# fora: bate no /api/health do portal, que responde 200 so com o portal E o
+# banco de pe. Se falhar, o run falha e o GitHub manda o e-mail de falha de
+# workflow agendado a quem cuida do repositorio.
+#
+# Sem segredo: a rota e publica e devolve so "ok"/"fora". Repositorio
+# publico: os minutos do Actions nao custam nada.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "7,37 * * * *"
+
+permissions: {}
+
+concurrency:
+  group: vigia-externo
+  cancel-in-progress: true
+
+jobs:
+  saude:
+    name: Portal e banco no ar
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Confere o /api/health (3 tentativas)
+        run: |
+          set -u
+          for tentativa in 1 2 3; do
+            codigo=$(curl -s -o /dev/null -w '%{http_code}' --max-time 20 https://portalupservicos.com.br/api/health || echo 000)
+            if [ "$codigo" = "200" ]; then
+              echo "Portal e banco no ar (tentativa $tentativa)."
+              exit 0
+            fi
+            echo "Tentativa $tentativa: resposta $codigo."
+            sleep 30
+          done
+          echo "::error::O portal ou o banco nao respondeu em 3 tentativas. Confira a Vercel e o Supabase."
+          exit 1
