@@ -3,6 +3,7 @@ import "server-only";
 import type { ResultadoDaFila } from "@/lib/fila-de-emails-de-ocorrencia";
 import { erro } from "@/lib/log";
 import { PORTAL_DA_MARCA } from "@/lib/marca";
+import { montarHtmlDoEmail } from "@/lib/modelo-de-email";
 import { lerConfiguracaoDoCliente, remetenteComNome } from "@/lib/configuracao-do-cliente";
 import { configuracaoDoRemetente, enviarEmailDeOcorrencia } from "@/lib/resend";
 import type { createAdminClient } from "@/lib/supabase/admin";
@@ -30,6 +31,7 @@ function umaLinha(texto: string): string {
 export function montarEmailDeMeta(d: { assunto: string; corpo: string; origem: string; tipo?: string | null }): {
   assunto: string;
   texto: string;
+  html: string;
 } {
   const rodape =
     d.tipo === "ALERTA"
@@ -44,7 +46,20 @@ export function montarEmailDeMeta(d: { assunto: string; corpo: string; origem: s
           `Mensagem automática do ${PORTAL_DA_MARCA}. Você recebe este aviso por acompanhar as metas de visita da equipe.`,
         ];
   const texto = [d.corpo.trim(), "", ...rodape].join("\n");
-  return { assunto: umaLinha(d.assunto), texto };
+  const alerta = d.tipo === "ALERTA";
+  const html = montarHtmlDoEmail({
+    selo: alerta ? { texto: "Vigia do sistema", tom: "azul" } : { texto: "Meta de visitas", tom: "laranja" },
+    // "Alerta do sistema: Resumo do dia..." -> o prefixo ja esta no selo.
+    titulo: umaLinha(d.assunto).replace(/^Alerta do sistema:\s*/i, ""),
+    blocos: [{ texto: d.corpo.trim() }],
+    botao: alerta
+      ? { texto: "Abrir o portal", link: d.origem }
+      : { texto: "Ver Cumprimento de Metas", link: `${d.origem}/dashboard/inspecoes/relatorios/cumprimento-de-metas` },
+    motivo: alerta
+      ? "Você recebe este alerta por estar na lista de quem cuida do sistema."
+      : "Você recebe este aviso por acompanhar as metas de visita da equipe.",
+  });
+  return { assunto: umaLinha(d.assunto), texto, html };
 }
 
 /**
@@ -79,12 +94,13 @@ export async function processarFilaDeEmailsDeMeta(
   for (const [i, linha] of lote.entries()) {
     if (i > 0) await espera(INTERVALO_MS);
     try {
-      const { assunto, texto } = montarEmailDeMeta({ assunto: linha.assunto, corpo: linha.corpo, origem, tipo: linha.tipo });
+      const { assunto, texto, html } = montarEmailDeMeta({ assunto: linha.assunto, corpo: linha.corpo, origem, tipo: linha.tipo });
       const idExterno = await enviarEmailDeOcorrencia({
         remetente,
         para: linha.destinatario,
         assunto,
         texto,
+        html,
         chave: `meta-email-${linha.id}`,
       });
       await admin

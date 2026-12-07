@@ -92,7 +92,7 @@ export async function processarFilaDeEmails(
     const o = porOcorrencia.get(linha.ocorrencia_id);
     try {
       if (!o) throw new Error("ocorrência não encontrada");
-      const { assunto, texto } = montarEmailDeOcorrencia({
+      const { assunto, texto, html } = montarEmailDeOcorrencia({
         motivo: linha.motivo as Motivo,
         numero: o.numero,
         ano: o.ano,
@@ -113,6 +113,7 @@ export async function processarFilaDeEmails(
         para: linha.destinatario,
         assunto,
         texto,
+        html,
         chave: `ocorrencia-email-${linha.id}`,
       });
 
