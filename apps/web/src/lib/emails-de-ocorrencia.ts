@@ -1,4 +1,5 @@
 import { PORTAL_DA_MARCA } from "@/lib/marca";
+import { montarHtmlDoEmail, type TomDoSelo } from "@/lib/modelo-de-email";
 /**
  * Texto dos e-mails das ocorrencias (item 4 da #164). Puro e sem I/O: quem
  * busca os dados e envia e `fila-de-emails-de-ocorrencia.ts`; quem decide QUEM
@@ -81,7 +82,22 @@ function umaLinha(texto: string): string {
   return texto.replace(/[\r\n]+/g, " ").trim();
 }
 
-export function montarEmailDeOcorrencia(d: DadosDaMensagem): { assunto: string; texto: string } {
+const TOM_DA_SITUACAO: Record<Motivo, TomDoSelo> = {
+  ABERTURA: "laranja",
+  ANALISE: "azul",
+  FINALIZACAO: "verde",
+  ENVIO: "azul",
+};
+
+/** Abaixo do titulo no HTML: o titulo ja diz o numero e o evento. */
+const FRASE_DA_SITUACAO: Record<Motivo, string> = {
+  ABERTURA: "Um novo evento foi aberto.",
+  ANALISE: "O evento entrou em análise.",
+  FINALIZACAO: "O evento foi finalizado.",
+  ENVIO: "",
+};
+
+export function montarEmailDeOcorrencia(d: DadosDaMensagem): { assunto: string; texto: string; html: string } {
   const assunto = umaLinha(`Evento nº ${d.numero}/${d.ano} - ${d.evento} - ${d.site} - ${SITUACAO[d.motivo]}`);
 
   const encaminhado = d.motivo === "ENVIO";
@@ -117,5 +133,27 @@ export function montarEmailDeOcorrencia(d: DadosDaMensagem): { assunto: string; 
     `Mensagem automática do ${PORTAL_DA_MARCA}. Para deixar de receber, fale com o gestor do contrato.`,
   );
 
-  return { assunto, texto: linhas.join("\n") };
+  const manual = d.pergunta === null || d.resposta === null;
+  const html = montarHtmlDoEmail({
+    selo: { texto: SITUACAO[d.motivo], tom: TOM_DA_SITUACAO[d.motivo] },
+    titulo: `Evento nº ${d.numero}/${d.ano}: ${umaLinha(d.evento)}`,
+    introducao: encaminhado ? abertura : FRASE_DA_SITUACAO[d.motivo],
+    campos: [
+      { rotulo: "Evento", valor: d.evento },
+      { rotulo: "Local", valor: d.site },
+      { rotulo: "Status", valor: encaminhado && d.status ? (STATUS_LEGIVEL[d.status] ?? d.status) : null },
+      { rotulo: "Aberto em", valor: DATA_HORA.format(new Date(d.abertaEm)) },
+      { rotulo: "Pergunta", valor: manual ? null : d.pergunta },
+      { rotulo: "Resposta", valor: manual || d.resposta === null ? null : rotuloDaResposta(d.resposta) },
+      { rotulo: "Origem", valor: manual ? "Registrado manualmente no portal" : null },
+    ],
+    blocos: [
+      ...(d.observacao?.trim() ? [{ titulo: "Observação", texto: d.observacao.trim() }] : []),
+      ...(rotulo && d.textoDoAndamento?.trim() ? [{ titulo: rotulo, texto: d.textoDoAndamento.trim() }] : []),
+    ],
+    botao: { texto: "Ver no portal", link: d.link },
+    motivo: "Para deixar de receber, fale com o gestor do contrato.",
+  });
+
+  return { assunto, texto: linhas.join("\n"), html };
 }

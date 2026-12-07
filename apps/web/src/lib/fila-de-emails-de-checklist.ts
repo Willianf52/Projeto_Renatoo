@@ -118,7 +118,7 @@ export async function processarFilaDeEmailsDeChecklist(
     try {
       if (!c) throw new Error("checklist não encontrado");
       const pdf = await pdfDo(c.id);
-      const { assunto, texto } = montarEmailDeChecklist({
+      const { assunto, texto, html } = montarEmailDeChecklist({
         comPdf: pdf !== null,
         tipo: c.tipo,
         modelo: c.modelos_checklist?.nome ?? null,
@@ -135,6 +135,7 @@ export async function processarFilaDeEmailsDeChecklist(
         para: linha.destinatario,
         assunto,
         texto,
+        html,
         chave: `checklist-email-${linha.id}`,
         anexos: pdf ? [{ nome: pdf.nome, conteudo: pdf.arquivo }] : undefined,
       });

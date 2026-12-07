@@ -1,6 +1,7 @@
 import "server-only";
 import { Resend } from "resend";
 import { MARCA, PORTAL_DA_MARCA } from "@/lib/marca";
+import { montarHtmlDoEmail } from "@/lib/modelo-de-email";
 
 // Server-only por definicao: nunca importado por componente "use client",
 // entao process.env.RESEND_API_KEY nao precisa (nem pode) ser NEXT_PUBLIC_.
@@ -56,6 +57,8 @@ export async function enviarEmailDeOcorrencia(mensagem: {
   para: string;
   assunto: string;
   texto: string;
+  /** Versao com a marca (`modelo-de-email.ts`); o texto vai junto, sempre. */
+  html?: string;
   chave: string;
   /** Arquivos anexados -- o PDF do checklist no aviso de inspecao (0080). */
   anexos?: { nome: string; conteudo: Uint8Array }[];
@@ -67,6 +70,7 @@ export async function enviarEmailDeOcorrencia(mensagem: {
       to: mensagem.para,
       subject: mensagem.assunto,
       text: mensagem.texto,
+      html: mensagem.html,
       attachments: mensagem.anexos?.map((anexo) => ({ filename: anexo.nome, content: Buffer.from(anexo.conteudo) })),
     },
     { idempotencyKey: mensagem.chave },
@@ -85,8 +89,20 @@ export async function enviarAvisoSenhaAlterada(destinatario: string) {
     text:
       `A senha da sua conta no ${PORTAL_DA_MARCA} foi alterada agora.\n\n` +
       "Se foi você, pode ignorar este e-mail.\n\n" +
-      "Se não foi você, procure o administrador do sistema imediatamente -- alguém " +
+      "Se não foi você, procure o administrador do sistema imediatamente: alguém " +
       "com acesso à sua sessão trocou sua senha.",
+    html: montarHtmlDoEmail({
+      selo: { texto: "Segurança", tom: "vermelho" },
+      titulo: "Sua senha foi alterada",
+      introducao: `A senha da sua conta no ${PORTAL_DA_MARCA} foi alterada agora.`,
+      blocos: [
+        {
+          texto:
+            "Se foi você, pode ignorar este e-mail.\nSe não foi você, procure o administrador do sistema imediatamente: alguém com acesso à sua sessão trocou sua senha.",
+        },
+      ],
+      motivo: "Este aviso é enviado sempre que a senha da conta muda.",
+    }),
   });
 
   if (error) {
@@ -111,6 +127,12 @@ export async function enviarAlertaOperacional(assunto: string, corpo: string) {
     to: destinatario,
     subject: assunto,
     text: corpo,
+    html: montarHtmlDoEmail({
+      selo: { texto: "Alerta", tom: "vermelho" },
+      titulo: assunto,
+      blocos: [{ texto: corpo }],
+      motivo: "Você recebe este alerta por cuidar da operação do sistema.",
+    }),
   });
 
   if (error) {
