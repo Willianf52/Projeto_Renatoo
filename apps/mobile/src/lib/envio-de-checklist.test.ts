@@ -1,5 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import { ERRO_AO_ENVIAR_IMAGENS } from "../campo/saida-do-checklist";
+
 /**
  * O caminho critico do app de campo: subir midia e gravar o checklist.
  *
@@ -431,7 +433,7 @@ describe("falha de upload", () => {
 
     expect(resultado).toEqual({
       ok: false,
-      erro: "Não foi possível enviar as imagens. Verifique o sinal e tente de novo.",
+      erro: ERRO_AO_ENVIAR_IMAGENS,
     });
     expect(rpc).not.toHaveBeenCalled();
   });

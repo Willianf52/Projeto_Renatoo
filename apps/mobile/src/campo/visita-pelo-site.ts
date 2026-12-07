@@ -1,6 +1,7 @@
 import * as Crypto from "expo-crypto";
 
 import { supabase } from "../lib/supabase";
+import { ERRO_SEM_CONEXAO } from "./saida-do-checklist";
 
 /**
  * Visita aberta pela lista "Ver sites", sem leitura de QR (pedido do dono,
@@ -86,7 +87,9 @@ export async function criarVisitaPeloSite(
 
 const FALHA_DE_REDE = /network request failed|failed to fetch|fetch failed/i;
 
-const SEM_CONEXAO = "Sem conexão. O checklist precisa de internet para enviar fotos e assinatura.";
+// Diz o que fazer sem sinal: ficar na tela (as assinaturas nao vao no
+// rascunho). Ver `saida-do-checklist.ts`.
+const SEM_CONEXAO = ERRO_SEM_CONEXAO;
 
 async function visitaJaGravada(siteId: number, numeroColeta: string): Promise<ResultadoDaVisita> {
   const { data } = await supabase

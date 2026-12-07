@@ -13,6 +13,7 @@ import {
   problemaNoNome,
   type AssinaturaColhida,
 } from "../campo/assinaturas";
+import { ERRO_AO_ENVIAR_IMAGENS } from "../campo/saida-do-checklist";
 import { capturarErro, capturarFalhaDeCampo } from "./observabilidade";
 import { supabase } from "./supabase";
 
@@ -319,7 +320,7 @@ async function subir(
 
   if (!error) return null;
 
-  return "Não foi possível enviar as imagens. Verifique o sinal e tente de novo.";
+  return ERRO_AO_ENVIAR_IMAGENS;
 }
 
 /**
