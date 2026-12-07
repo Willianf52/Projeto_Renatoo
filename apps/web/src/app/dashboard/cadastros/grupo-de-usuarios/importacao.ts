@@ -67,7 +67,7 @@ export function planejarImportacao(
   if (colunaNome === -1 || colunaLogins === -1) {
     return {
       ok: false,
-      erro: 'A primeira linha precisa ter as colunas "Nome do grupo" e "Logins dos usuários", como na planilha do sistema antigo.',
+      erro: 'A primeira linha precisa ter as colunas "Nome do grupo" e "Logins dos usuários".',
     };
   }
   if (dados.length > MAXIMO_DE_LINHAS) {

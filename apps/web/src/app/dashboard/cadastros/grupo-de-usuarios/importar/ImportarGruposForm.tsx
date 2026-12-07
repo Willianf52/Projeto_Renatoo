@@ -66,7 +66,7 @@ export function ImportarGruposForm() {
           className={`${getInputClasses(false)} file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white`}
         />
         <p className="mt-1.5 text-xs text-brand-muted">
-          Mesmas colunas da planilha do sistema antigo: Nome do grupo, Descrição e Logins dos usuários (os logins
+          A planilha precisa ter as colunas Nome do grupo, Descrição e Logins dos usuários (os logins
           na mesma célula, separados por vírgula ou ponto e vírgula; vale também o e-mail). Todo grupo precisa de
           ao menos um usuário. Grupos que já existem são pulados, nunca alterados. Até 1.000 linhas e 512 KB.
         </p>
