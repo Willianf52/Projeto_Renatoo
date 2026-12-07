@@ -1,0 +1,29 @@
+<!--
+  E-mail "Esqueceu a senha?" (Supabase > Authentication > Emails > Reset password).
+  Versionado aqui em 07/12/2026: o Supabase guarda o modelo no painel, nao no
+  repositorio. Mesmo visual de apps/web/src/lib/modelo-de-email.ts.
+  Assunto no painel: "Redefinir sua senha - Portal Operacional"
+  O link usa token_hash e aponta para /auth/confirmar (ver o cabecalho de
+  apps/web/src/app/auth/confirmar/route.ts): funciona em qualquer aparelho.
+-->
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>Redefinir sua senha</title></head>
+<body style="margin:0;padding:0;background:#f3f5f9">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f5f9;padding:28px 12px;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+<tr><td align="center">
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px;background:#ffffff;border-radius:12px;overflow:hidden">
+<tr><td style="background:#03031a;padding:20px 28px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td><img src="https://portalupservicos.com.br/logo-up-servicos.png" width="84" alt="Up Serviços" style="display:block;border:0;color:#ffffff;font-size:16px;font-weight:700"></td><td align="right" style="color:#a0aec0;font-size:12px;letter-spacing:.06em;text-transform:uppercase">Portal Operacional</td></tr></table></td></tr>
+<tr><td style="height:4px;background:#00e676;font-size:0;line-height:0">&nbsp;</td></tr>
+<tr><td style="padding:28px">
+<span style="display:inline-block;padding:4px 10px;border-radius:999px;background:#e8eefc;color:#2b4fa8;font-size:12px;font-weight:700">Acesso</span>
+<h1 style="margin:14px 0 8px;font-size:20px;line-height:1.3;color:#172033;font-weight:700">Redefinir sua senha</h1>
+<p style="margin:0 0 12px;color:#4a5568;font-size:14px;line-height:1.55">Recebemos um pedido para trocar a senha da sua conta no Portal Operacional da Up Serviços.</p>
+<p style="margin:0 0 4px;color:#4a5568;font-size:14px;line-height:1.55">Toque no botão abaixo para escolher uma senha nova. O link só pode ser usado uma vez.</p>
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin:24px 0 20px"><tr><td style="background:#006b35;border-radius:8px"><a href="{{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=recovery" target="_blank" style="display:inline-block;padding:12px 22px;color:#ffffff;font-family:'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14px;font-weight:700;text-decoration:none">Criar senha nova</a></td></tr></table>
+<p style="margin:0;padding:12px 14px;background:#f3f5f9;border-radius:8px;color:#4a5568;font-size:13px;line-height:1.5">Não pediu a troca? Pode ignorar este e-mail: sua senha atual continua valendo.</p>
+</td></tr>
+<tr><td style="padding:18px 28px;background:#f8f9fb;border-top:1px solid #e6e9ef;color:#7a8499;font-size:12px;line-height:1.5">Mensagem automática do Portal Operacional da Up Serviços. Você recebe este e-mail porque alguém pediu para redefinir a senha desta conta.<br>Não responda este e-mail.</td></tr>
+</table>
+</td></tr>
+</table>
+</body></html>
