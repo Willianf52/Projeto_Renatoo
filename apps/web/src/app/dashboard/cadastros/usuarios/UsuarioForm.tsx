@@ -54,7 +54,7 @@ const CAIXAS_DO_SUPERIOR = [
     name: "email_superior_ocorrencia",
     chave: "emailSuperiorOcorrencia",
     rotulo: "Ocorrência",
-    ajuda: "Fica gravado, mas ainda não envia: o portal não tem o módulo de Ocorrências do sistema antigo.",
+    ajuda: "Fica gravado, mas ainda não envia e-mail. Para avisar o superior das ocorrências, marque Evento.",
   },
   {
     name: "email_superior_checklist",

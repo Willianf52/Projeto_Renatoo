@@ -178,7 +178,7 @@ export function planejarImportacaoDeSites(linhas: string[][], ref: Referencias):
   if (coluna("nome") === -1) {
     return {
       ok: false,
-      erro: 'A primeira linha precisa ter a coluna "nome". Use o Excel de Site / Planta do sistema antigo como modelo.',
+      erro: 'A primeira linha precisa ter a coluna "nome". Confira o cabeçalho da planilha.',
     };
   }
 
