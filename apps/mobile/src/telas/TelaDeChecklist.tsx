@@ -16,6 +16,7 @@ import {
 } from "react-native";
 import type { ScrollViewInstance, TextInputInstance } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useNavigation, usePreventRemove } from "@react-navigation/native";
 import * as SeletorDeImagem from "expo-image-picker";
 import {
   alturaDeControle,
@@ -53,6 +54,7 @@ import { abrirPdfDoChecklist } from "../lib/abrir-pdf";
 import { tituloDaColeta } from "../lib/titulo-da-coleta";
 import { toqueDeEscolha, toqueDeSucesso } from "../lib/toque";
 import { criarVisitaPeloSite, type SiteParaVisita } from "../campo/visita-pelo-site";
+import { AVISO_DE_SAIDA, saidaPerdeAssinaturas } from "../campo/saida-do-checklist";
 import { SecaoDeAssinaturas } from "../componentes/SecaoDeAssinaturas";
 import { assinaturasExigidasPeloModelo, type AssinaturaColhida } from "../campo/assinaturas";
 import { Aviso } from "../componentes/Aviso";
@@ -266,6 +268,31 @@ export function TelaDeChecklist({
 
   /** O que ja subiu ao Storage -- ver `MidiaJaEnviada` em `envio-de-checklist.ts`. */
   const midiaJaEnviada = useRef<MidiaJaEnviada>(new Map());
+
+  /**
+   * Sair com assinatura colhida e nao enviada pede confirmacao (07/12/2026):
+   * a assinatura nao vai no rascunho (ver `campo/saida-do-checklist.ts`), e
+   * sem sinal o inspetor voltava de tela e a perdia sem saber. Cobre a seta do
+   * cabecalho, o gesto e o voltar do Android. O app morto pelo sistema nao tem
+   * como avisar; para isso a mensagem de "Sem conexao" diz para ficar na tela.
+   *
+   * Depois do envio aceito, `aoConcluir` navega no mesmo tique, antes de o
+   * estado refletir o sucesso: a ref deixa essa saida passar direto.
+   */
+  const navegacaoDaTela = useNavigation();
+  usePreventRemove(
+    saidaPerdeAssinaturas({ assinaturasColhidas: assinaturas.length, enviando, enviado: false }),
+    ({ data }) => {
+      if (envioConcluido.current) {
+        navegacaoDaTela.dispatch(data.action);
+        return;
+      }
+      Alert.alert(AVISO_DE_SAIDA.titulo, AVISO_DE_SAIDA.mensagem, [
+        { text: AVISO_DE_SAIDA.ficar, style: "cancel" },
+        { text: AVISO_DE_SAIDA.sair, style: "destructive", onPress: () => navegacaoDaTela.dispatch(data.action) },
+      ]);
+    },
+  );
 
   /**
    * Falso ate o rascunho ser lido. Sem esta trava, o salvamento abaixo rodaria
