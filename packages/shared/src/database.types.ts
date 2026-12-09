@@ -1553,16 +1553,16 @@ export type Database = {
       }
       modelos_checklist_usuarios: {
         Row: {
-          perfil_id: string
           modelo_id: number
+          perfil_id: string
         }
         Insert: {
-          perfil_id: string
           modelo_id: number
+          perfil_id: string
         }
         Update: {
-          perfil_id?: string
           modelo_id?: number
+          perfil_id?: string
         }
         Relationships: [
           {
@@ -3191,7 +3191,11 @@ export type Database = {
         Returns: undefined
       }
       sincronizar_responsaveis_do_modelo: {
-        Args: { p_grupos_usuarios: number[]; p_modelo_id: number; p_usuarios: string[] }
+        Args: {
+          p_grupos_usuarios: number[]
+          p_modelo_id: number
+          p_usuarios: string[]
+        }
         Returns: undefined
       }
       uso_das_minhas_telas: {
