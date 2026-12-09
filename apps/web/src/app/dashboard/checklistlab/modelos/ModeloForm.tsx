@@ -1,37 +1,92 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, type ReactNode } from "react";
 import { Button } from "@/components/Button";
 import { ChevronDownIcon } from "@/components/dashboard/icons";
 import { SelecaoMultipla, type OpcaoDeSelecao } from "@/components/dashboard/SelecaoMultipla";
 import { getInputClasses } from "@/components/FormField";
 import { salvarModelo, type EstadoDoFormulario, type ValoresDoModelo } from "./actions";
+import {
+  ASSINATURAS,
+  ENVIOS_DE_EMAIL,
+  IMAGENS_NO_PDF,
+  LAYOUTS_DO_PDF,
+  MODULOS,
+  ORDENACOES,
+  RESPOSTAS_NO_PDF,
+  TIPOS_DE_CALCULO,
+  TIPOS_DE_PREENCHIMENTO,
+  VISUALIZACOES_NO_APP,
+  type OpcaoFixa,
+} from "./opcoes";
 
 const LISTAGEM = "/dashboard/checklistlab/modelos";
 
 const rotuloClasses = "mb-1.5 block text-xs font-medium uppercase tracking-wide text-brand-muted";
 const ajudaClasses = "mt-1.5 text-xs text-brand-muted";
 
-function Seta() {
+/** Campos guardados que so passam a valer nas proximas entregas (etapas 2 a 5). */
+const AINDA_SEM_EFEITO = "Fica salvo; passa a valer numa próxima atualização do sistema.";
+
+function Obrigatorio() {
+  return <span className="text-red-400"> *</span>;
+}
+
+function Seletor({
+  id,
+  rotulo,
+  opcoes,
+  valor,
+  obrigatorio = false,
+  ajuda,
+}: {
+  id: string;
+  rotulo: string;
+  opcoes: OpcaoFixa[];
+  valor: string;
+  obrigatorio?: boolean;
+  ajuda?: ReactNode;
+}) {
   return (
-    <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-muted transition-transform duration-200 peer-focus:rotate-180" />
+    <div>
+      <label htmlFor={id} className={rotuloClasses}>
+        {rotulo}
+        {obrigatorio && <Obrigatorio />}
+      </label>
+      <div className="relative">
+        <select
+          id={id}
+          name={id}
+          required={obrigatorio}
+          defaultValue={valor}
+          className={`peer ${getInputClasses(false)} appearance-none pr-9`}
+        >
+          {opcoes.map((opcao) => (
+            <option key={opcao.value} value={opcao.value}>
+              {opcao.label}
+            </option>
+          ))}
+        </select>
+        <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-muted transition-transform duration-200 peer-focus:rotate-180" />
+      </div>
+      {ajuda && <p className={ajudaClasses}>{ajuda}</p>}
+    </div>
   );
 }
 
 /**
- * "Adicionar Checklist", na ordem e com os nomes do formulario do sistema
- * antigo (dono, 23/11/2026): Nome, Descricao, Ordenacao das perguntas, Grupo
- * de Sites, Assinaturas, Requer aprovacao e Qtd. minima de caracteres no campo
- * Observacao. Os campos do antigo que aqui ainda nao funcionam (Usuarios,
- * Envio Email, Tipo de calculo, Layout PDF...) ficam de fora de proposito: um
- * campo que nao muda nada enganaria quem cadastra. Os dois que so existem no
- * novo (Foto obrigatoria e Status) vem no fim.
+ * "Adicionar Checklist" / "Editar Checklist", com os campos, os nomes e a ordem
+ * do formulario do sistema antigo (dono, 09/12/2026: "exatamente igual").
+ * Status nao fica aqui: e a chave da listagem, como la. O unico campo a mais e
+ * "Foto obrigatoria", que so existe no portal novo.
  */
 export function ModeloForm({
   id,
   padrao = false,
   valoresIniciais,
   grupos,
+  usuarios,
+  gruposDeUsuarios,
 }: {
   /** Ausente na criacao; presente na edicao. */
   id?: number;
@@ -39,6 +94,8 @@ export function ModeloForm({
   padrao?: boolean;
   valoresIniciais: ValoresDoModelo;
   grupos: OpcaoDeSelecao[];
+  usuarios: OpcaoDeSelecao[];
+  gruposDeUsuarios: OpcaoDeSelecao[];
 }) {
   const [estado, formAction, enviando] = useActionState<EstadoDoFormulario, FormData>(salvarModelo, {});
 
@@ -62,7 +119,7 @@ export function ModeloForm({
       <div>
         <label htmlFor="nome" className={rotuloClasses}>
           Nome
-          <span className="text-red-400"> *</span>
+          <Obrigatorio />
         </label>
         <input
           id="nome"
@@ -77,7 +134,6 @@ export function ModeloForm({
         />
       </div>
 
-      {/* "Descricao" (0099), como no sistema de referencia: opcional. */}
       <div>
         <label htmlFor="descricao" className={rotuloClasses}>
           Descrição
@@ -92,28 +148,53 @@ export function ModeloForm({
         />
       </div>
 
-      {/* "Ordenacao das perguntas" do sistema antigo: Randomica ou Na ordem (0108). */}
-      <div>
-        <label htmlFor="ordenacao_perguntas" className={rotuloClasses}>
-          Ordenação das perguntas
-          <span className="text-red-400"> *</span>
-        </label>
-        <div className="relative">
-          <select
+      <fieldset>
+        <legend className={rotuloClasses}>
+          Ordenações
+          <Obrigatorio />
+        </legend>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <Seletor
             id="ordenacao_perguntas"
-            name="ordenacao_perguntas"
-            required
-            defaultValue={valores.ordemAleatoria ? "1" : "2"}
-            className={`peer ${getInputClasses(false)} appearance-none pr-9`}
-          >
-            <option value="1">Randômica</option>
-            <option value="2">Na ordem</option>
-          </select>
-          <Seta />
+            rotulo="Perguntas"
+            opcoes={ORDENACOES}
+            valor={valores.ordemAleatoria ? "1" : "2"}
+            obrigatorio
+            ajuda="Randômica: o app embaralha as perguntas dentro de cada grupo. A condicional continua logo depois da base."
+          />
+          <Seletor
+            id="ordenacao_respostas"
+            rotulo="Respostas"
+            opcoes={ORDENACOES}
+            valor={valores.ordemRespostasAleatoria ? "1" : "2"}
+            obrigatorio
+            ajuda={AINDA_SEM_EFEITO}
+          />
         </div>
+      </fieldset>
+
+      <div>
+        <span className={rotuloClasses}>Usuários</span>
+        <SelecaoMultipla
+          name="usuarios"
+          opcoes={usuarios}
+          iniciais={valores.usuarios}
+          rotuloDoItem="usuário"
+          textoSemOpcoes="Nenhum usuário cadastrado ainda."
+        />
+      </div>
+
+      <div>
+        <span className={rotuloClasses}>Grupo de Usuários</span>
+        <SelecaoMultipla
+          name="grupos_de_usuarios"
+          opcoes={gruposDeUsuarios}
+          iniciais={valores.gruposDeUsuarios}
+          rotuloDoItem="grupo de usuários"
+          textoSemOpcoes="Nenhum grupo de usuários cadastrado ainda."
+        />
         <p className={ajudaClasses}>
-          Randômica: o app embaralha as perguntas dentro de cada grupo, e cada inspeção vê a sua ordem (sempre a mesma
-          enquanto é respondida). A pergunta condicional continua logo depois da pergunta base.
+          Quem responde este checklist no app. Vazio nos dois: todos respondem. {AINDA_SEM_EFEITO}
         </p>
       </div>
 
@@ -139,58 +220,125 @@ export function ModeloForm({
         </div>
       )}
 
-      {/* "Assinaturas" (0092): os checklists dos carros pedem uma so, como no sistema de referencia. */}
       <div>
-        <label htmlFor="quantidade_de_assinaturas" className={rotuloClasses}>
-          Assinaturas
+        <label htmlFor="emails" className={rotuloClasses}>
+          Email
         </label>
-        <div className="relative">
-          <select
-            id="quantidade_de_assinaturas"
-            name="quantidade_de_assinaturas"
-            defaultValue={String(valores.quantidadeDeAssinaturas)}
-            className={`peer ${getInputClasses(false)} appearance-none pr-9`}
-          >
-            <option value="2">2 assinaturas</option>
-            <option value="1">1 assinatura</option>
-          </select>
-          <Seta />
-        </div>
-        <p className={ajudaClasses}>
-          Quantas assinaturas, cada uma com o nome de quem assinou, o app exige para finalizar o checklist.
-        </p>
-      </div>
-
-      {/* "Requer aprovacao" (0089): como o "Aguardando Autorizacao" do sistema de referencia. */}
-      <label className="flex items-start gap-2 text-sm text-white">
-        <input type="checkbox" name="exige_aprovacao" defaultChecked={valores.exigeAprovacao} className="mt-1" />
-        <span>
-          Requer aprovação
-          <span className="block text-xs text-brand-muted">
-            O checklist enviado fica &quot;Aguardando Autorização&quot; até a gestão aprovar ou reprovar no Histórico.
-          </span>
-        </span>
-      </label>
-
-      {/* "Qtd. minima de caracteres no campo Observacao" (0115), por checklist. */}
-      <div>
-        <label htmlFor="min_caracteres_observacao" className={rotuloClasses}>
-          Qtd. mínima de caracteres no campo Observação
-        </label>
-        <input
-          id="min_caracteres_observacao"
-          name="min_caracteres_observacao"
-          type="number"
-          min={0}
-          max={500}
-          defaultValue={valores.minCaracteresObservacao}
-          className={`${getInputClasses(false)} max-w-[10rem]`}
+        <textarea
+          id="emails"
+          name="emails"
+          rows={2}
+          defaultValue={valores.emails}
+          placeholder="contato@cliente.com.br"
+          className={`${getInputClasses(false)} resize-y`}
         />
         <p className={ajudaClasses}>
-          Mínimo de caracteres que o inspetor precisa escrever na observação do Não conforme. Vazio: vale o de
-          Cadastros &gt; Cliente.
+          Recebem o checklist finalizado, com o PDF. Separe por vírgula; até 50. {AINDA_SEM_EFEITO}
         </p>
       </div>
+
+      <Seletor
+        id="envio_email"
+        rotulo="Envio Email"
+        opcoes={ENVIOS_DE_EMAIL}
+        valor={valores.envioEmail}
+        ajuda={AINDA_SEM_EFEITO}
+      />
+
+      <Seletor
+        id="quantidade_de_assinaturas"
+        rotulo="Assinaturas"
+        opcoes={ASSINATURAS}
+        valor={String(valores.quantidadeDeAssinaturas)}
+        ajuda="Quantas assinaturas, cada uma com o nome de quem assinou, o app exige para finalizar o checklist."
+      />
+
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <label className="flex items-start gap-2 text-sm text-white">
+          <input type="checkbox" name="exige_aprovacao" defaultChecked={valores.exigeAprovacao} className="mt-1" />
+          <span>
+            Requer aprovação
+            <span className="block text-xs text-brand-muted">
+              O checklist enviado fica &quot;Aguardando Autorização&quot; até a gestão aprovar ou reprovar no Histórico.
+            </span>
+          </span>
+        </label>
+
+        <label className="flex items-start gap-2 text-sm text-white">
+          <input
+            type="checkbox"
+            name="exibir_assinatura_no_pdf"
+            defaultChecked={valores.exibirAssinaturaNoPdf}
+            className="mt-1"
+          />
+          <span>
+            Exibir campo assinatura no PDF
+            <span className="block text-xs text-brand-muted">{AINDA_SEM_EFEITO}</span>
+          </span>
+        </label>
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Seletor id="modulo" rotulo="Módulo" opcoes={MODULOS} valor={valores.modulo} />
+
+        <div>
+          <label htmlFor="min_caracteres_observacao" className={rotuloClasses}>
+            Qtd. mínima de caracteres no campo Observação
+          </label>
+          <input
+            id="min_caracteres_observacao"
+            name="min_caracteres_observacao"
+            type="number"
+            min={0}
+            max={500}
+            defaultValue={valores.minCaracteresObservacao}
+            className={getInputClasses(false)}
+          />
+          <p className={ajudaClasses}>
+            Na observação do Não conforme. Vazio: vale o de Cadastros &gt; Cliente.
+          </p>
+        </div>
+      </div>
+
+      <Seletor
+        id="tipo_preenchimento"
+        rotulo="Tipo Preenchimento"
+        opcoes={TIPOS_DE_PREENCHIMENTO}
+        valor={valores.tipoPreenchimento}
+        ajuda={AINDA_SEM_EFEITO}
+      />
+
+      <Seletor
+        id="tipo_calculo"
+        rotulo="Tipo de cálculo do valor do checklist"
+        opcoes={TIPOS_DE_CALCULO}
+        valor={valores.tipoCalculo}
+        obrigatorio
+        ajuda={AINDA_SEM_EFEITO}
+      />
+
+      <Seletor
+        id="visualizacao_app"
+        rotulo="Visualização Formulário - APP"
+        opcoes={VISUALIZACOES_NO_APP}
+        valor={valores.visualizacaoApp}
+        ajuda={AINDA_SEM_EFEITO}
+      />
+
+      <fieldset>
+        <legend className={rotuloClasses}>Layout PDF</legend>
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <Seletor id="layout_pdf" rotulo="PDF do Email" opcoes={LAYOUTS_DO_PDF} valor={valores.layoutPdf} />
+          <Seletor
+            id="layout_pdf_respostas"
+            rotulo="Respostas"
+            opcoes={RESPOSTAS_NO_PDF}
+            valor={valores.layoutPdfRespostas}
+          />
+          <Seletor id="layout_pdf_imagens" rotulo="Imagens" opcoes={IMAGENS_NO_PDF} valor={valores.layoutPdfImagens} />
+        </div>
+        <p className={ajudaClasses}>{AINDA_SEM_EFEITO}</p>
+      </fieldset>
 
       {/* So no portal novo: "Foto obrigatoria" (0091), como o checklist dos carros. */}
       <label className="flex items-start gap-2 text-sm text-white">
@@ -203,30 +351,6 @@ export function ModeloForm({
           </span>
         </span>
       </label>
-
-      {padrao ? null : (
-        <div>
-          <label htmlFor="status" className={rotuloClasses}>
-            Status
-          </label>
-          <div className="relative">
-            <select
-              id="status"
-              name="status"
-              defaultValue={valores.ativo ? "ativo" : "inativo"}
-              className={`peer ${getInputClasses(false)} appearance-none pr-9`}
-            >
-              <option value="ativo">Ativo</option>
-              <option value="inativo">Inativo</option>
-            </select>
-            <Seta />
-          </div>
-          <p className={ajudaClasses}>
-            Inativo some do app, e os grupos dele passam a usar o que sobrar (ou o padrão). Os
-            checklists já respondidos continuam guardados, por isso não existe excluir.
-          </p>
-        </div>
-      )}
 
       <div className="flex items-center gap-3 pt-2">
         <Button type="submit" loading={enviando} disabled={enviando}>
