@@ -5,7 +5,7 @@ import { PaginaDeFormularioEsqueleto } from "@/components/dashboard/EsqueletosDe
 import { ClipboardListIcon } from "@/components/dashboard/icons";
 import { podeEditarChecklist } from "@/lib/permissoes";
 import { ModeloForm } from "../ModeloForm";
-import { getOpcoesDeGrupos } from "../queries";
+import { getOpcoesDeGrupos, getOpcoesDeResponsaveis, VALORES_DE_MODELO_NOVO } from "../queries";
 
 /**
  * Pagina sem `async`: com Cache Components, o `await` no corpo travava a
@@ -13,7 +13,7 @@ import { getOpcoesDeGrupos } from "../queries";
  */
 export default function NovoModeloPage() {
   return (
-    <Suspense fallback={<PaginaDeFormularioEsqueleto largura="max-w-2xl" campos={3} />}>
+    <Suspense fallback={<PaginaDeFormularioEsqueleto largura="max-w-4xl" campos={3} />}>
       <Conteudo />
     </Suspense>
   );
@@ -25,7 +25,7 @@ async function Conteudo() {
     redirect("/dashboard/checklistlab/modelos");
   }
 
-  const grupos = await getOpcoesDeGrupos();
+  const [grupos, responsaveis] = await Promise.all([getOpcoesDeGrupos(), getOpcoesDeResponsaveis()]);
 
   return (
     <div className="space-y-4">
@@ -36,7 +36,7 @@ async function Conteudo() {
       </div>
 
       <div
-        className="max-w-2xl overflow-hidden rounded-lg bg-brand-surface shadow-sm animate-fade-in-up"
+        className="max-w-4xl overflow-hidden rounded-lg bg-brand-surface shadow-sm animate-fade-in-up"
         style={{ animationDelay: "80ms" }}
       >
         <div className="border-b border-slate-800 px-4 py-3">
@@ -46,7 +46,12 @@ async function Conteudo() {
           </h1>
         </div>
 
-        <ModeloForm valoresIniciais={{ nome: "", descricao: "", ativo: true, grupos: [], exigeAprovacao: false, fotoObrigatoria: false, ordemAleatoria: false, quantidadeDeAssinaturas: 2, minCaracteresObservacao: "" }} grupos={grupos} />
+        <ModeloForm
+          valoresIniciais={VALORES_DE_MODELO_NOVO}
+          grupos={grupos}
+          usuarios={responsaveis.usuarios}
+          gruposDeUsuarios={responsaveis.gruposDeUsuarios}
+        />
       </div>
     </div>
   );

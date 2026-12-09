@@ -14,33 +14,42 @@ import { FilterInput, FilterSelect } from "@/components/dashboard/FilterField";
 import {
   ClipboardListIcon,
   CopyIcon,
+  EyeIcon,
   FilterIcon,
   PencilIcon,
   PlusCircleIcon,
   UploadIcon,
 } from "@/components/dashboard/icons";
 import { podeEditarChecklist } from "@/lib/permissoes";
+import { ChaveDeStatus } from "./ChaveDeStatus";
+import { MODULOS, ORDENACOES } from "./opcoes";
 import { getModelos, toTableRow, PAGE_SIZE, type ModeloFiltros } from "./queries";
 
-/** ID e Descricao como na lista do Criar Checklist do sistema de referencia (13/11/2026). */
-const TABLE_COLUMNS = ["ID", "Modelo", "Descrição", "Grupos de Sites", "Perguntas", "Status", "Ações"];
-const MIN_WIDTH = "min-w-[860px]";
+/** As colunas da lista do Criar Checklist do antigo (09/12/2026). */
+const TABLE_COLUMNS = [
+  "ID",
+  "Checklists",
+  "Descrição",
+  "Ord. Perguntas",
+  "Ord. Respostas",
+  "Módulo",
+  "Status",
+  "Ações",
+];
+const MIN_WIDTH = "min-w-[960px]";
 
-/**
- * Descricao e Grupos de Sites quebram linha (13/11/2026): a celula da tabela
- * nao quebra, e um modelo ligado a muitos grupos empurrava Perguntas e Status
- * para fora da tela.
- */
+/** A descricao quebra linha: a celula da tabela nao quebra sozinha. */
 function TextoQueQuebra({ texto }: { texto: string }) {
   return <span className="block min-w-40 max-w-xs whitespace-normal">{texto}</span>;
 }
 
-/** Busca ocupa a sobra, Status fica com a mesma largura do botao Filtrar. */
-const GRADE_DE_FILTROS = "grid grid-cols-1 gap-3 xl:grid-cols-[1fr_13rem]";
+const GRADE_DE_FILTROS = "grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3";
 
-const STATUS_OPCOES = [
-  { value: "ativo", label: "Ativo" },
-  { value: "inativo", label: "Inativo" },
+/** "Ativos" do antigo: o padrao e so os ativos. */
+const ATIVOS_OPCOES = [
+  { value: "ativos", label: "Ativos" },
+  { value: "todos", label: "Todos" },
+  { value: "inativos", label: "Inativos" },
 ];
 
 const LISTAGEM = "/dashboard/checklistlab/modelos";
@@ -53,9 +62,14 @@ function primeiro(valor: string | string[] | undefined): string | undefined {
 }
 
 function extrairFiltros(params: SearchParams): ModeloFiltros {
+  const ativos = primeiro(params.ativos);
   return {
+    nome: primeiro(params.nome),
+    ordemPerguntas: primeiro(params.ord_perguntas),
+    ordemRespostas: primeiro(params.ord_respostas),
+    modulo: primeiro(params.modulo),
+    ativos: ativos === "todos" || ativos === "inativos" ? ativos : "ativos",
     busca: primeiro(params.busca),
-    status: primeiro(params.status),
     pagina: Math.max(1, Number(primeiro(params.pagina)) || 1),
   };
 }
@@ -87,7 +101,7 @@ export default function ModelosDeChecklistPage({ searchParams }: { searchParams:
           </Suspense>
         </div>
 
-        <Suspense fallback={<FiltrosEmLinhaEsqueleto campos={2} gradeInterna={GRADE_DE_FILTROS} />}>
+        <Suspense fallback={<FiltrosEmLinhaEsqueleto campos={6} gradeInterna={GRADE_DE_FILTROS} />}>
           <FormularioDeFiltros searchParams={searchParams} />
         </Suspense>
 
@@ -106,7 +120,7 @@ async function AcaoDeNovoModelo() {
       <Acao titulo="Importar Checklists" href={`${LISTAGEM}/importar`} tom="importar">
         <UploadIcon className="h-4 w-4" />
       </Acao>
-      <Acao titulo="Novo modelo" href={`${LISTAGEM}/novo`} tom="novo">
+      <Acao titulo="Adicionar Checklist" href={`${LISTAGEM}/novo`} tom="novo">
         <PlusCircleIcon className="h-4 w-4" />
       </Acao>
     </div>
@@ -115,7 +129,7 @@ async function AcaoDeNovoModelo() {
       <AcaoDesabilitada titulo="Importar Checklists" motivo="você não tem permissão" tom="importar">
         <UploadIcon className="h-4 w-4" />
       </AcaoDesabilitada>
-      <AcaoDesabilitada titulo="Novo modelo" motivo="você não tem permissão" tom="novo">
+      <AcaoDesabilitada titulo="Adicionar Checklist" motivo="você não tem permissão" tom="novo">
         <PlusCircleIcon className="h-4 w-4" />
       </AcaoDesabilitada>
     </div>
@@ -128,8 +142,28 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
   return (
     <form method="get" className="flex flex-col gap-3 border-b border-slate-800 p-4 xl:flex-row xl:items-end">
       <div className={`min-w-0 flex-1 ${GRADE_DE_FILTROS}`}>
-        <FilterInput label="Busca Livre..." name="busca" defaultValue={filtros.busca} />
-        <FilterSelect label="Status" name="status" options={STATUS_OPCOES} defaultValue={filtros.status} />
+        <FilterInput label="Nome do Checklist" name="nome" defaultValue={filtros.nome} />
+        <FilterSelect
+          label="Ordenação das Perguntas"
+          name="ord_perguntas"
+          options={ORDENACOES}
+          defaultValue={filtros.ordemPerguntas}
+        />
+        <FilterSelect
+          label="Ordenação das Respostas"
+          name="ord_respostas"
+          options={ORDENACOES}
+          defaultValue={filtros.ordemRespostas}
+        />
+        <FilterSelect label="Módulos" name="modulo" options={MODULOS} defaultValue={filtros.modulo} />
+        <FilterSelect
+          label="Ativos"
+          name="ativos"
+          options={ATIVOS_OPCOES}
+          semOpcaoVazia
+          defaultValue={filtros.ativos}
+        />
+        <FilterInput label="Busca Livre (todos campos)" name="busca" defaultValue={filtros.busca} />
       </div>
 
       <Button type="submit" className="group shrink-0 xl:w-52">
@@ -148,33 +182,47 @@ async function TabelaDeModelos({ searchParams }: { searchParams: SearchParamsPro
 
   const totalPages = Math.max(1, Math.ceil(resultado.totalItems / PAGE_SIZE));
 
-  // "Perguntas" abre a listagem de perguntas ja filtrada pelo modelo: e dali
-  // que se cadastra pergunta nele. Aberta a todos, porque ler e permitido a
-  // quem ve a tela; so editar depende de permissao.
+  // Acoes do antigo: Visualizar, Editar Checklist, Editar Perguntas/Respostas
+  // e Duplicar. Visualizar e Perguntas abrem a todos que veem a tela.
   const rows = resultado.rows.map((modelo) => [
     ...toTableRow(modelo).map((celula, indice) =>
-      // 2 = Descricao, 3 = Grupos de Sites (ver `toTableRow`).
-      indice === 2 || indice === 3 ? <TextoQueQuebra key={indice} texto={celula} /> : celula,
+      // 2 = Descricao (ver `toTableRow`).
+      indice === 2 ? <TextoQueQuebra key={indice} texto={celula} /> : celula,
     ),
+    <ChaveDeStatus
+      key={`status-${modelo.id}`}
+      id={modelo.id}
+      nome={modelo.nome}
+      ativo={modelo.ativo}
+      podeAlterar={podeAdministrar && !modelo.padrao}
+    />,
     <div key={modelo.id} className="flex items-center gap-1.5">
+      <Acao titulo={`Visualizar ${modelo.nome}`} href={`${LISTAGEM}/${modelo.id}`} tom="neutro">
+        <EyeIcon className="h-4 w-4" />
+      </Acao>
+      {podeAdministrar ? (
+        <Acao titulo={`Editar ${modelo.nome}`} href={`${LISTAGEM}/${modelo.id}/editar`} tom="neutro">
+          <PencilIcon className="h-4 w-4" />
+        </Acao>
+      ) : (
+        <AcaoDesabilitada titulo="Editar Checklist" motivo="você não tem permissão" tom="neutro">
+          <PencilIcon className="h-4 w-4" />
+        </AcaoDesabilitada>
+      )}
       <Acao
-        titulo={`Perguntas de ${modelo.nome}`}
-        href={`/dashboard/checklistlab/perguntas?modelo=${modelo.id}`} tom="neutro"
+        titulo={`Editar perguntas de ${modelo.nome}`}
+        href={`/dashboard/checklistlab/perguntas?modelo=${modelo.id}`}
+        tom="neutro"
       >
         <ClipboardListIcon className="h-4 w-4" />
       </Acao>
       {podeAdministrar ? (
-        <>
-          <Acao titulo={`Editar ${modelo.nome}`} href={`${LISTAGEM}/${modelo.id}/editar`} tom="neutro">
-            <PencilIcon className="h-4 w-4" />
-          </Acao>
-          <Acao titulo={`Duplicar ${modelo.nome}`} href={`${LISTAGEM}/${modelo.id}/duplicar`} tom="neutro">
-            <CopyIcon className="h-4 w-4" />
-          </Acao>
-        </>
+        <Acao titulo={`Duplicar ${modelo.nome}`} href={`${LISTAGEM}/${modelo.id}/duplicar`} tom="neutro">
+          <CopyIcon className="h-4 w-4" />
+        </Acao>
       ) : (
-        <AcaoDesabilitada titulo="Editar modelo" motivo="você não tem permissão" tom="neutro">
-          <PencilIcon className="h-4 w-4" />
+        <AcaoDesabilitada titulo="Duplicar Checklist" motivo="você não tem permissão" tom="neutro">
+          <CopyIcon className="h-4 w-4" />
         </AcaoDesabilitada>
       )}
     </div>,

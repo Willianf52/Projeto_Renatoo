@@ -1418,40 +1418,73 @@ export type Database = {
           ativo: boolean
           criado_em: string
           descricao: string | null
+          emails: string[]
+          envio_email: string
+          exibir_assinatura_no_pdf: boolean
           exige_aprovacao: boolean
           foto_obrigatoria: boolean
           id: number
+          layout_pdf: string
+          layout_pdf_imagens: string
+          layout_pdf_respostas: string
           min_caracteres_observacao: number | null
+          modulo: string
           nome: string
           ordem_aleatoria: boolean
+          ordem_respostas_aleatoria: boolean
           padrao: boolean
           quantidade_de_assinaturas: number
+          tipo_calculo: string
+          tipo_preenchimento: string
+          visualizacao_app: string
         }
         Insert: {
           ativo?: boolean
           criado_em?: string
           descricao?: string | null
+          emails?: string[]
+          envio_email?: string
+          exibir_assinatura_no_pdf?: boolean
           exige_aprovacao?: boolean
           foto_obrigatoria?: boolean
           id?: never
+          layout_pdf?: string
+          layout_pdf_imagens?: string
+          layout_pdf_respostas?: string
           min_caracteres_observacao?: number | null
+          modulo?: string
           nome: string
           ordem_aleatoria?: boolean
+          ordem_respostas_aleatoria?: boolean
           padrao?: boolean
           quantidade_de_assinaturas?: number
+          tipo_calculo?: string
+          tipo_preenchimento?: string
+          visualizacao_app?: string
         }
         Update: {
           ativo?: boolean
           criado_em?: string
           descricao?: string | null
+          emails?: string[]
+          envio_email?: string
+          exibir_assinatura_no_pdf?: boolean
           exige_aprovacao?: boolean
           foto_obrigatoria?: boolean
           id?: never
+          layout_pdf?: string
+          layout_pdf_imagens?: string
+          layout_pdf_respostas?: string
           min_caracteres_observacao?: number | null
+          modulo?: string
           nome?: string
           ordem_aleatoria?: boolean
+          ordem_respostas_aleatoria?: boolean
           padrao?: boolean
           quantidade_de_assinaturas?: number
+          tipo_calculo?: string
+          tipo_preenchimento?: string
+          visualizacao_app?: string
         }
         Relationships: []
       }
@@ -1484,6 +1517,66 @@ export type Database = {
             columns: ["modelo_id"]
             isOneToOne: false
             referencedRelation: "modelos_checklist"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      modelos_checklist_grupos_usuarios: {
+        Row: {
+          grupo_usuario_id: number
+          modelo_id: number
+        }
+        Insert: {
+          grupo_usuario_id: number
+          modelo_id: number
+        }
+        Update: {
+          grupo_usuario_id?: number
+          modelo_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modelos_checklist_grupos_usuarios_grupo_usuario_id_fkey"
+            columns: ["grupo_usuario_id"]
+            isOneToOne: false
+            referencedRelation: "grupos_usuarios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "modelos_checklist_grupos_usuarios_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "modelos_checklist"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      modelos_checklist_usuarios: {
+        Row: {
+          perfil_id: string
+          modelo_id: number
+        }
+        Insert: {
+          perfil_id: string
+          modelo_id: number
+        }
+        Update: {
+          perfil_id?: string
+          modelo_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "modelos_checklist_usuarios_modelo_id_fkey"
+            columns: ["modelo_id"]
+            isOneToOne: false
+            referencedRelation: "modelos_checklist"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "modelos_checklist_usuarios_perfil_id_fkey"
+            columns: ["perfil_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
         ]
@@ -3095,6 +3188,10 @@ export type Database = {
       }
       sincronizar_membros_grupo_usuarios: {
         Args: { p_grupo_id: number; p_membros: string[] }
+        Returns: undefined
+      }
+      sincronizar_responsaveis_do_modelo: {
+        Args: { p_grupos_usuarios: number[]; p_modelo_id: number; p_usuarios: string[] }
         Returns: undefined
       }
       uso_das_minhas_telas: {

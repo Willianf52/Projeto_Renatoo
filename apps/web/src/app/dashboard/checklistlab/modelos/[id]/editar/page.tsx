@@ -6,7 +6,7 @@ import { ClipboardListIcon } from "@/components/dashboard/icons";
 import { idNaUrl } from "@/lib/id-na-url";
 import { podeEditarChecklist } from "@/lib/permissoes";
 import { ModeloForm } from "../../ModeloForm";
-import { getModelo, getOpcoesDeGrupos } from "../../queries";
+import { getModelo, getOpcoesDeGrupos, getOpcoesDeResponsaveis } from "../../queries";
 
 /**
  * Pagina sem `async`: com Cache Components, o `await` no corpo travava a
@@ -14,7 +14,7 @@ import { getModelo, getOpcoesDeGrupos } from "../../queries";
  */
 export default function EditarModeloPage({ params }: { params: Promise<{ id: string }> }) {
   return (
-    <Suspense fallback={<PaginaDeFormularioEsqueleto largura="max-w-2xl" campos={3} />}>
+    <Suspense fallback={<PaginaDeFormularioEsqueleto largura="max-w-4xl" campos={3} />}>
       <Conteudo params={params} />
     </Suspense>
   );
@@ -31,7 +31,11 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
     redirect("/dashboard/checklistlab/modelos");
   }
 
-  const [modelo, grupos] = await Promise.all([getModelo(idNumerico), getOpcoesDeGrupos()]);
+  const [modelo, grupos, responsaveis] = await Promise.all([
+    getModelo(idNumerico),
+    getOpcoesDeGrupos(),
+    getOpcoesDeResponsaveis(),
+  ]);
   if (!modelo) notFound();
 
   return (
@@ -43,7 +47,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
       </div>
 
       <div
-        className="max-w-2xl overflow-hidden rounded-lg bg-brand-surface shadow-sm animate-fade-in-up"
+        className="max-w-4xl overflow-hidden rounded-lg bg-brand-surface shadow-sm animate-fade-in-up"
         style={{ animationDelay: "80ms" }}
       >
         <div className="border-b border-slate-800 px-4 py-3">
@@ -56,8 +60,10 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
         <ModeloForm
           id={modelo.id}
           padrao={modelo.padrao}
-          valoresIniciais={{ nome: modelo.nome, descricao: modelo.descricao, ativo: modelo.ativo, grupos: modelo.grupos, exigeAprovacao: modelo.exigeAprovacao, fotoObrigatoria: modelo.fotoObrigatoria, ordemAleatoria: modelo.ordemAleatoria, quantidadeDeAssinaturas: modelo.quantidadeDeAssinaturas, minCaracteresObservacao: modelo.minCaracteresObservacao }}
+          valoresIniciais={modelo}
           grupos={grupos}
+          usuarios={responsaveis.usuarios}
+          gruposDeUsuarios={responsaveis.gruposDeUsuarios}
         />
       </div>
     </div>
