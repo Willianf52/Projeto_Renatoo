@@ -25,7 +25,7 @@ const LISTAGEM = "/dashboard/checklistlab/modelos";
 const rotuloClasses = "mb-1.5 block text-xs font-medium uppercase tracking-wide text-brand-muted";
 const ajudaClasses = "mt-1.5 text-xs text-brand-muted";
 
-/** Campos guardados que so passam a valer nas proximas entregas (etapas 2 a 5). */
+/** Campos guardados que so passam a valer nas proximas entregas (etapas 3 a 5). */
 const AINDA_SEM_EFEITO = "Fica salvo; passa a valer numa próxima atualização do sistema.";
 
 function Obrigatorio() {
@@ -233,7 +233,7 @@ export function ModeloForm({
           className={`${getInputClasses(false)} resize-y`}
         />
         <p className={ajudaClasses}>
-          Recebem o checklist finalizado, com o PDF. Separe por vírgula; até 50. {AINDA_SEM_EFEITO}
+          Recebem o checklist finalizado, com o PDF, conforme o Envio Email. Separe por vírgula; até 50.
         </p>
       </div>
 
@@ -242,7 +242,7 @@ export function ModeloForm({
         rotulo="Envio Email"
         opcoes={ENVIOS_DE_EMAIL}
         valor={valores.envioEmail}
-        ajuda={AINDA_SEM_EFEITO}
+        ajuda="De onde saem os e-mails do checklist finalizado: os do site (Cadastros > Site / Planta), os deste checklist, os dois, ou nenhum."
       />
 
       <Seletor
