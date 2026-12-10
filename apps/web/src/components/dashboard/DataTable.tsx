@@ -104,23 +104,21 @@ export function DataTable({
               Com 12 colunas numa tela de tablet em pe, a tabela so existia
               rolando de lado, e a linha que se estava lendo sumia da vista.
 
-              Focavel por teclado: a area rola nas duas direcoes, e sem
+              Focavel por teclado: a area pode rolar de lado, e sem
               `tabIndex` quem nao usa mouse nao alcanca o que esta fora da
               vista (axe `scrollable-region-focusable`). `role="region"` com
               nome para o leitor de tela anunciar o que recebeu o foco.
 
-              Altura maxima para o cabecalho poder ficar fixo: com
-              `overflow-x: auto` a area vira o contexto de rolagem do `sticky`
-              nas duas direcoes, e sem rolar na vertical dentro dela o
-              cabecalho nunca teria de onde "grudar" -- ia embora junto com a
-              pagina, e numa lista de 25 linhas a pessoa terminava lendo
-              numero sem saber de que coluna. `10rem` e a barra do topo mais a
-              paginacao, que fica fora da area. */}
+              Uma rolagem so, a da pagina (dono, 10/12/2026: "quase tudo tenho que
+              ficar arrastando"). Antes a area tinha altura maxima e rolagem
+              propria, para o cabecalho ficar fixo; num notebook isso deixava
+              cinco linhas a vista dentro de uma pagina que tambem rolava. A
+              area so rola na horizontal, quando a tabela nao cabe. */}
           <div
             role="region"
             aria-label={rotulo}
             tabIndex={0}
-            className={`${loading ? "" : "hidden lg:block"} max-h-[calc(100dvh-10rem)] overflow-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-green`}
+            className={`${loading ? "" : "hidden lg:block"} overflow-x-auto focus:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-brand-green`}
           >
             {/* 1280px: em 1100px as 12 colunas ficam na largura minima do
                 conteudo e os titulos encostam um no outro. A folga extra e
