@@ -278,6 +278,12 @@ html[data-tema="escuro"] [data-densidade="compacta"] {
   --grafico-eixo: #3c4a57;
 }
 
+/* O menu lateral, como la: um tom acima da pagina, com uma linha separando. */
+html[data-tema="escuro"] [data-densidade="compacta"] aside {
+  background-color: #19212a;
+  border-right: 1px solid #2b3742;
+}
+
 /* Papel e branco: impressao e etiqueta usam a paleta original sobre fundo
    claro. */
 [data-paleta="original"] {
