@@ -71,9 +71,9 @@ function NavegacaoDaSidebar({
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={onCloseMobile}
-                className="group flex w-full items-center gap-3 rounded-md px-3 py-[9px] text-left text-sm font-medium text-slate-300 transition-all duration-200 hover:translate-x-1 hover:bg-slate-800 hover:text-white"
+                className="group flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium text-slate-300 transition-all duration-200 hover:translate-x-1 hover:bg-slate-800 hover:text-white"
               >
-                <Icon className="h-[20px] w-[20px] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span className="flex-1">{item.label}</span>
                 <span className="sr-only">(abre em outra aba)</span>
               </a>
@@ -100,13 +100,13 @@ function NavegacaoDaSidebar({
                 prefetch={false}
                 onClick={onCloseMobile}
                 aria-current={isActive ? "page" : undefined}
-                className={`group flex w-full items-center gap-3 rounded-md px-3 py-[9px] text-left text-sm font-medium transition-all duration-200 ${
+                className={`group flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-all duration-200 ${
                   isActive
                     ? "bg-brand-green/15 text-brand-green"
                     : "text-slate-300 hover:translate-x-1 hover:bg-slate-800 hover:text-white"
                 }`}
               >
-                <Icon className="h-[20px] w-[20px] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+                <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
                 <span className="flex-1">{item.label}</span>
               </Link>
             </div>
@@ -125,13 +125,13 @@ function NavegacaoDaSidebar({
               aria-expanded={hasChildren ? isExpanded : undefined}
               disabled={!hasChildren}
               title={hasChildren ? undefined : "Módulo ainda não disponível"}
-              className={`group flex w-full items-center gap-3 rounded-md px-3 py-[9px] text-left text-sm font-medium transition-all duration-200 ${
+              className={`group flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-left text-sm font-medium transition-all duration-200 ${
                 containsActive || isExpanded
                   ? "bg-brand-green/15 text-brand-green"
                   : "text-slate-300 hover:translate-x-1 hover:bg-slate-800 hover:text-white"
               } ${hasChildren ? "" : "cursor-not-allowed opacity-50 hover:translate-x-0 hover:bg-transparent"}`}
             >
-              <Icon className="h-[20px] w-[20px] shrink-0 transition-transform duration-200 group-hover:scale-110" />
+              <Icon className="h-5 w-5 shrink-0 transition-transform duration-200 group-hover:scale-110" />
               <span className="flex-1">{item.label}</span>
               {hasChildren && (
                 <ChevronDownIcon
