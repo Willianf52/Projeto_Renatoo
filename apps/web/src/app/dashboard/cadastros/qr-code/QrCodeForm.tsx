@@ -57,17 +57,11 @@ export function QrCodeForm({
             type="text"
             required
             defaultValue={valores.codigo}
-            aria-describedby="codigo-ajuda"
             className={getInputClasses(Boolean(estado.erro))}
           />
           {/* O código é lido de uma etiqueta e depois casado por texto na
               importação: espaço no meio produz um cadastro que parece certo e
               nunca casa com o lote. A action recusa; o aviso evita a viagem. */}
-          <p id="codigo-ajuda" className="mt-1.5 text-xs text-brand-muted">
-            {codigoSugerido
-              ? `Sugerido: ${codigoSugerido}, o próximo número depois do último cadastrado. Pode trocar se precisar.`
-              : "Letras, números, ponto, hífen e sublinhado. Sem espaços."}
-          </p>
         </div>
 
         <div>

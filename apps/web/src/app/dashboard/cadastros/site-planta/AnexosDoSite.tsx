@@ -126,7 +126,6 @@ export function AnexosDoSite({ siteId, anexos }: { siteId: number; anexos: Anexo
         <Button type="button" variant="secondary" loading={enviando} disabled={enviando} onClick={() => entrada.current?.click()}>
           {enviando ? "Enviando..." : "Anexar arquivo"}
         </Button>
-        <span className="text-xs text-brand-muted">Imagem, PDF, planilha ou zip, até 10 MB cada.</span>
       </div>
     </div>
   );

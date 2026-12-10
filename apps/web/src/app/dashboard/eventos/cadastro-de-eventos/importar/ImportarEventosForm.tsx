@@ -58,12 +58,6 @@ export function ImportarEventosForm() {
           required
           className={`${getInputClasses(false)} file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white`}
         />
-        <p className="mt-1.5 text-xs text-brand-muted">
-          Use o arquivo do botão Exportar para Excel como modelo: Nome (obrigatória), Descrição, Superior (um evento já
-          cadastrado), E-mails, Tempo para Atendimento e Bloqueio de Repetição (por exemplo, 2 horas) e Status (vazio vale
-          Ativo). As colunas ID e Sites são ignoradas; os sites se marcam na edição. Eventos que já existem são pulados,
-          nunca alterados. Até 1.000 linhas e 512 KB.
-        </p>
       </div>
 
       <div className="flex items-center gap-3 pt-2">

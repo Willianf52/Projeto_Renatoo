@@ -159,10 +159,6 @@ export function AgendaForm({
         </div>
       </div>
 
-      <p className="text-xs text-brand-muted">
-        Cada data da recorrência, em cada site, vira um agendamento. Ele fica Finalizado quando um checklist deste
-        modelo é feito no site entre a data planejada e o fim da tolerância.
-      </p>
 
       <div className="flex items-center gap-3 pt-2">
         <Button type="submit" loading={enviando} disabled={enviando}>

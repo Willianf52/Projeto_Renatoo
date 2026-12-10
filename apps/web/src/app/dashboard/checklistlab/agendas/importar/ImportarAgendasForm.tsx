@@ -45,15 +45,6 @@ export function ImportarAgendasForm() {
           required
           className={`${getInputClasses(false)} file:mr-3 file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-1 file:text-xs file:text-white`}
         />
-        <p className="mt-1.5 text-xs text-brand-muted">
-          A planilha precisa ter as colunas nome, checklist(nome), data_planejada, tolerancia(dias),
-          responsavel(nome), grupo Usuários(nome), site(nome) (vários separados por ;), padrao_recorrencia (0 sem
-          recorrência, 1 diária, 7 semanal, 15, 30, 60, 90, 180 ou 365), data termina e dias/horas. Salve a planilha como
-          CSV no Excel. Até 300 linhas.{" "}
-          <a href={`${LISTAGEM}/importar/exemplo`} className="text-brand-green hover:underline">
-            Arquivo de exemplo
-          </a>
-        </p>
       </div>
 
       <div className="flex items-center gap-3 pt-2">

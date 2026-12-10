@@ -140,10 +140,6 @@ export function ClienteForm({ valoresIniciais, temLogotipo }: { valoresIniciais:
             </Campo>
           </div>
         </div>
-        <p className="text-xs text-brand-muted">
-          Os mínimos valem para a análise e para as ações realizadas no Painel de Eventos. O da análise vale também para
-          a observação de um &quot;Não conforme&quot; no app de campo. Zero: sem mínimo.
-        </p>
       </fieldset>
 
       <div className="flex items-center gap-3 pt-2">

@@ -88,10 +88,6 @@ export function FormularioDeCadastroManual({ opcoes }: { opcoes: OpcoesDoCadastr
           />
         </div>
 
-        <p className="text-xs text-brand-muted">
-          Data, hora, funcionário, local e quantidade são obrigatórios. A data precisa estar nos últimos 30 dias, e
-          cada coleta entra com &quot;Cadastro manual&quot; na Observação.
-        </p>
 
         {estado.erro && (
           <p role="alert" className="rounded-md border border-red-500/40 bg-red-500/10 px-3 py-2 text-sm text-red-300">
