@@ -35,7 +35,7 @@ create or replace function public.nota_pelo_tipo_de_calculo(
 returns integer
 language sql
 immutable
-set search_path = ''
+set search_path = public, pg_temp
 as $$
   select case
     when p_tipo = 'percentual_de_preenchimento' then
