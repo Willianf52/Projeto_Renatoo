@@ -211,6 +211,14 @@ h3 {
   min-height: 36px;
 }
 
+/* Botoes do topo de cada cartao (Novo, Importar, Exportar...) no tamanho de
+   antes do espacamento menor (dono, 10/12/2026): o que vem ao lado do titulo
+   no cabecalho volta para a escala original de 4px. Os icones das linhas da
+   tabela ficam na escala do conteudo. */
+[data-densidade="compacta"] main .justify-between > :is(h1, h2) ~ * {
+  --spacing: 0.25rem;
+}
+
 /* O tema escuro imprime mal: sem isto, "Exportar para PDF" (window.print())
    sairia com fundo navy cobrindo a folha inteira. Vale para qualquer tela, nao
    so as de exportar -- imprimir a aplicacao, de onde for, deve sair legivel
