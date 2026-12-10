@@ -257,31 +257,16 @@ h3 {
   --brilho: rgb(255 255 255 / 0.07);
 }
 
-/* Tema escuro DENTRO do portal com as cores do sistema de referencia (dono,
-   10/12/2026): fundo cinza-azulado e texto cinza-claro, no lugar do quase
-   preto com branco puro. Medido na tela de Coletas Importadas de la: pagina
-   #10161c, cartao #19212a, texto #d6dee6, texto suave #a3b0bc, linhas
-   #2b3742 e borda dos campos #3c4a57. So o portal: o login e a faixa do topo
-   (que tem o proprio `data-tema="escuro"` e por isso volta ao navy) ficam
-   como estao, e o tema claro nao muda. */
+/* Texto do tema escuro DENTRO do portal na cor do sistema de referencia
+   (dono, 10/12/2026): cinza-claro #d6dee6 no lugar do branco puro, e o suave
+   #a3b0bc. O fundo quase preto fica, por escolha do dono. So o portal: o
+   login e a faixa do topo (que tem o proprio `data-tema="escuro"`) seguem
+   brancos, e o tema claro nao muda. */
 html[data-tema="escuro"] [data-densidade="compacta"] {
-  --color-brand-navy: #10161c;
-  --color-brand-surface: #19212a;
   --color-white: #d6dee6;
   --color-brand-muted: #a3b0bc;
-  --color-slate-800: #2b3742;
-  --color-slate-700: #3c4a57;
-  --grafico-fundo: #19212a;
   --grafico-texto: #d6dee6;
   --grafico-suave: #a3b0bc;
-  --grafico-grade: #2b3742;
-  --grafico-eixo: #3c4a57;
-}
-
-/* O menu lateral, como la: um tom acima da pagina, com uma linha separando. */
-html[data-tema="escuro"] [data-densidade="compacta"] aside {
-  background-color: #19212a;
-  border-right: 1px solid #2b3742;
 }
 
 /* Papel e branco: impressao e etiqueta usam a paleta original sobre fundo
