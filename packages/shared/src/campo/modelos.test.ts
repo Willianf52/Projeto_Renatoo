@@ -1,10 +1,14 @@
 import { describe, expect, it } from "vitest";
 import {
+  modeloLiberadoPara,
   modelosDoGrupo,
+  modelosParaResponder,
   notaDoChecklist,
   respostasDoTipo,
   rotuloDaResposta,
+  tipoDePreenchimento,
   tipoDeResposta,
+  visualizacaoNoApp,
   type ModeloResumido,
 } from "./modelos";
 
@@ -142,5 +146,50 @@ describe("nota com peso (0108)", () => {
         { tipo: "CNA", resposta: "SIM", peso: 2 },
       ]),
     ).toBe(100);
+  });
+});
+
+describe("quem responde e tipo de preenchimento (0125)", () => {
+  const base = { nome: "M", padrao: false, ativo: true };
+  const ligacoes = [
+    { modelo_id: 1, grupo_site_id: 10 },
+    { modelo_id: 2, grupo_site_id: 10 },
+  ];
+  const quem = { perfilId: "u1", grupos: [5] };
+
+  it("sem usuarios nem grupos no modelo, todos respondem", () => {
+    expect(modeloLiberadoPara({ id: 1, ...base }, quem)).toBe(true);
+    expect(modeloLiberadoPara({ id: 1, ...base, usuarios: [], gruposDeUsuarios: [] }, quem)).toBe(true);
+  });
+
+  it("libera pelo usuario ou por um dos grupos; fora dos dois, nao", () => {
+    expect(modeloLiberadoPara({ id: 1, ...base, usuarios: ["u1"] }, quem)).toBe(true);
+    expect(modeloLiberadoPara({ id: 1, ...base, gruposDeUsuarios: [9, 5] }, quem)).toBe(true);
+    expect(modeloLiberadoPara({ id: 1, ...base, usuarios: ["u2"], gruposDeUsuarios: [9] }, quem)).toBe(false);
+  });
+
+  it("modelo so de agenda fica fora do preenchimento avulso", () => {
+    const modelos = [
+      { id: 1, ...base, nome: "A", tipoPreenchimento: "agenda" as const },
+      { id: 2, ...base, nome: "B" },
+    ];
+    expect(modelosParaResponder(10, modelos, ligacoes, quem).modelos.map((m) => m.id)).toEqual([2]);
+  });
+
+  it("local com checklist, mas nenhum liberado: semLiberacao", () => {
+    const modelos = [{ id: 1, ...base, gruposDeUsuarios: [9] }];
+    expect(modelosParaResponder(10, modelos, ligacoes, quem)).toEqual({ modelos: [], semLiberacao: true });
+  });
+
+  it("sem saber quem e (copia antiga do aparelho), nao filtra por pessoa", () => {
+    const modelos = [{ id: 1, ...base, gruposDeUsuarios: [9] }];
+    expect(modelosParaResponder(10, modelos, ligacoes, null).modelos).toHaveLength(1);
+  });
+
+  it("valores estranhos caem nos padroes", () => {
+    expect(visualizacaoNoApp("diagonal")).toBe("horizontal");
+    expect(visualizacaoNoApp("vertical")).toBe("vertical");
+    expect(tipoDePreenchimento(null)).toBe("ambos");
+    expect(tipoDePreenchimento("agenda")).toBe("agenda");
   });
 });

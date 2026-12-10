@@ -8,7 +8,9 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
  */
 type Resposta = { data: unknown; error: { message: string } | null };
 
-const { respostas, filtros, guardada } = vi.hoisted(() => ({
+const { respostas, filtros, guardada, sessao } = vi.hoisted(() => ({
+  /** Quem esta logado; nulo = sem sessao (a regra de quem responde nao filtra). */
+  sessao: { perfilId: null as string | null },
   respostas: {} as Record<string, Resposta>,
   /** `[tabela, coluna, valor]` de cada `.eq()`, para conferir o recorte. */
   filtros: [] as [string, string, unknown][],
@@ -39,23 +41,32 @@ vi.mock("./supabase", () => {
     return builder;
   }
 
-  return { supabase: { from: construtor } };
+  return {
+    supabase: {
+      from: construtor,
+      auth: {
+        getSession: () =>
+          Promise.resolve({ data: { session: sessao.perfilId ? { user: { id: sessao.perfilId } } : null } }),
+      },
+    },
+  };
 });
 
-const { lerModelosDoSite, lerPerguntasDoModelo } = await import("./modelos-do-checklist");
+const { ERRO_SEM_LIBERACAO, lerModelosDoSite, lerPerguntasDoModelo } = await import("./modelos-do-checklist");
 
-const PADRAO = { id: 1, nome: "Padrão", padrao: true, ativo: true, fotoObrigatoria: false, quantidadeDeAssinaturas: 2, ordemAleatoria: false, minCaracteresObservacao: null };
-const GERAL = { id: 2, nome: "Geral", padrao: false, ativo: true, fotoObrigatoria: false, quantidadeDeAssinaturas: 2, ordemAleatoria: false, minCaracteresObservacao: null };
-const LIMPEZA = { id: 3, nome: "Limpeza", padrao: false, ativo: true, fotoObrigatoria: false, quantidadeDeAssinaturas: 2, ordemAleatoria: false, minCaracteresObservacao: null };
-const FROTA = { id: 4, nome: "Frota", padrao: false, ativo: true, fotoObrigatoria: true, quantidadeDeAssinaturas: 1, ordemAleatoria: false, minCaracteresObservacao: null };
+const PADRAO = { id: 1, nome: "Padrão", padrao: true, ativo: true, fotoObrigatoria: false, quantidadeDeAssinaturas: 2, ordemAleatoria: false, minCaracteresObservacao: null, ordemRespostasAleatoria: false, visualizacaoApp: "horizontal" as const, tipoPreenchimento: "ambos" as const, usuarios: [] as string[], gruposDeUsuarios: [] as number[] };
+const GERAL = { id: 2, nome: "Geral", padrao: false, ativo: true, fotoObrigatoria: false, quantidadeDeAssinaturas: 2, ordemAleatoria: false, minCaracteresObservacao: null, ordemRespostasAleatoria: false, visualizacaoApp: "horizontal" as const, tipoPreenchimento: "ambos" as const, usuarios: [] as string[], gruposDeUsuarios: [] as number[] };
+const LIMPEZA = { id: 3, nome: "Limpeza", padrao: false, ativo: true, fotoObrigatoria: false, quantidadeDeAssinaturas: 2, ordemAleatoria: false, minCaracteresObservacao: null, ordemRespostasAleatoria: false, visualizacaoApp: "horizontal" as const, tipoPreenchimento: "ambos" as const, usuarios: [] as string[], gruposDeUsuarios: [] as number[] };
+const FROTA = { id: 4, nome: "Frota", padrao: false, ativo: true, fotoObrigatoria: true, quantidadeDeAssinaturas: 1, ordemAleatoria: false, minCaracteresObservacao: null, ordemRespostasAleatoria: false, visualizacaoApp: "horizontal" as const, tipoPreenchimento: "ambos" as const, usuarios: [] as string[], gruposDeUsuarios: [] as number[] };
 
 beforeEach(() => {
   for (const chave of Object.keys(respostas)) delete respostas[chave];
   filtros.length = 0;
   guardada.copia = null;
+  sessao.perfilId = null;
   // O servidor devolve a coluna `foto_obrigatoria` (0091); o app a traduz.
   respostas.modelos_checklist = {
-    data: [PADRAO, GERAL, LIMPEZA, FROTA].map(({ fotoObrigatoria, quantidadeDeAssinaturas, ordemAleatoria: _ordem, minCaracteresObservacao: _minimo, ...linha }) => ({
+    data: [PADRAO, GERAL, LIMPEZA, FROTA].map(({ fotoObrigatoria, quantidadeDeAssinaturas, ordemAleatoria: _ordem, minCaracteresObservacao: _minimo, ordemRespostasAleatoria: _respostas, visualizacaoApp: _visualizacao, tipoPreenchimento: _preenchimento, usuarios: _usuarios, gruposDeUsuarios: _grupos, ...linha }) => ({
       ...linha,
       foto_obrigatoria: fotoObrigatoria,
       quantidade_de_assinaturas: quantidadeDeAssinaturas,
@@ -174,5 +185,41 @@ describe("sem sinal: a copia do aparelho", () => {
     guardada.copia = { ...copia, ligacoes: [] };
 
     expect(await lerModelosDoSite({ visitaId: null, siteId: 5 })).toEqual({ ok: true, modelos: [GERAL, LIMPEZA] });
+  });
+});
+
+describe("quem responde (0125)", () => {
+  beforeEach(() => {
+    sessao.perfilId = "u1";
+    respostas.modelos_checklist_grupos_usuarios = {
+      data: [
+        { modelo_id: 2, grupo_usuario_id: 19 },
+        { modelo_id: 3, grupo_usuario_id: 19 },
+      ],
+      error: null,
+    };
+  });
+
+  it("no grupo dos modelos, ve os dois; o recorte e pelo proprio perfil", async () => {
+    respostas.sites = { data: { grupo_site_id: 10 }, error: null };
+    respostas.grupos_usuarios_membros = { data: [{ grupo_id: 19 }], error: null };
+
+    const resultado = await lerModelosDoSite({ visitaId: null, siteId: 5 });
+
+    expect(resultado.ok && resultado.modelos.map((m) => m.id)).toEqual([2, 3]);
+    expect(filtros).toContainEqual(["grupos_usuarios_membros", "profile_id", "u1"]);
+  });
+
+  it("fora do grupo: a mensagem de nada liberado, sem cair na copia antiga", async () => {
+    respostas.sites = { data: { grupo_site_id: 10 }, error: null };
+    respostas.grupos_usuarios_membros = { data: [], error: null };
+    guardada.copia = {
+      gruposDosSites: { "5": 10 },
+      modelos: [GERAL],
+      ligacoes: [{ modelo_id: 2, grupo_site_id: 10 }],
+      perguntas: {},
+    };
+
+    expect(await lerModelosDoSite({ visitaId: null, siteId: 5 })).toEqual({ ok: false, erro: ERRO_SEM_LIBERACAO });
   });
 });

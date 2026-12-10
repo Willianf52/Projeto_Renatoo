@@ -21,15 +21,40 @@ const copia = {
 
 describe("modelosNaCopia", () => {
   it("usa o modelo ligado ao grupo do site", () => {
-    expect(modelosNaCopia(copia, 30).map((m) => m.id)).toEqual([2]);
+    expect(modelosNaCopia(copia, 30).modelos.map((m) => m.id)).toEqual([2]);
   });
 
   it("grupo so com modelo desativado cai no padrao, como no servidor", () => {
-    expect(modelosNaCopia(copia, 31).map((m) => m.id)).toEqual([1]);
+    expect(modelosNaCopia(copia, 31).modelos.map((m) => m.id)).toEqual([1]);
   });
 
   it("site fora da copia nao inventa modelo", () => {
-    expect(modelosNaCopia(copia, 99)).toEqual([]);
+    expect(modelosNaCopia(copia, 99)).toEqual({ modelos: [], semLiberacao: false });
+  });
+
+  describe("quem responde (0125)", () => {
+    const fechada = {
+      ...copia,
+      modelos: [
+        { id: 1, nome: "Padrão", padrao: true, ativo: true },
+        { id: 2, nome: "Limpeza", padrao: false, ativo: true, gruposDeUsuarios: [19] },
+      ],
+      perfilId: "u1",
+      meusGrupos: [5],
+    };
+
+    it("copia da mesma pessoa, fora do grupo do modelo: nada liberado", () => {
+      expect(modelosNaCopia(fechada, 30, "u1")).toEqual({ modelos: [], semLiberacao: true });
+    });
+
+    it("no grupo do modelo, libera", () => {
+      expect(modelosNaCopia({ ...fechada, meusGrupos: [19] }, 30, "u1").modelos.map((m) => m.id)).toEqual([2]);
+    });
+
+    it("copia de outra pessoa ou sem os grupos (antiga): nao filtra por pessoa", () => {
+      expect(modelosNaCopia(fechada, 30, "u2").modelos.map((m) => m.id)).toEqual([2]);
+      expect(modelosNaCopia({ ...fechada, meusGrupos: undefined }, 30, "u1").modelos.map((m) => m.id)).toEqual([2]);
+    });
   });
 });
 

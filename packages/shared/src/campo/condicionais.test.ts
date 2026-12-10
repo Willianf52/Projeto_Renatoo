@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { ordenarPerguntas, perguntaVisivel, perguntasVisiveis } from "./condicionais";
+import { ordenarPerguntas, ordenarRespostas, perguntaVisivel, perguntasVisiveis } from "./condicionais";
 
 const comum = (id: number, grupo: string | null = null) => ({ id, grupo });
 const condicional = (id: number, base: number, gatilho: string, grupo: string | null = null) => ({
@@ -63,5 +63,24 @@ describe("ordem aleatoria", () => {
       expect(ids.slice(0, 3).sort()).toEqual([1, 2, 3]);
       expect(ids.slice(3).sort()).toEqual([4, 5]);
     }
+  });
+});
+
+describe("ordem das respostas (0125)", () => {
+  const respostas = ["SIM", "NAO", "NA"] as const;
+
+  it("desligada, a ordem de sempre", () => {
+    expect(ordenarRespostas(respostas, false, "abc", 1)).toEqual(["SIM", "NAO", "NA"]);
+  });
+
+  it("ligada, mesma semente e pergunta dao a mesma ordem; nada se perde", () => {
+    const a = ordenarRespostas(respostas, true, "abc", 7);
+    expect(ordenarRespostas(respostas, true, "abc", 7)).toEqual(a);
+    expect([...a].sort()).toEqual(["NA", "NAO", "SIM"]);
+  });
+
+  it("ligada, varia entre perguntas", () => {
+    const ordens = new Set(Array.from({ length: 30 }, (_, i) => ordenarRespostas(respostas, true, "abc", i).join()));
+    expect(ordens.size).toBeGreaterThan(1);
   });
 });
