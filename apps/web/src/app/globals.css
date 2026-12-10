@@ -258,15 +258,13 @@ h3 {
 }
 
 /* Texto do tema escuro DENTRO do portal na cor do sistema de referencia
-   (dono, 10/12/2026): cinza-claro #d6dee6 no lugar do branco puro, e o suave
-   #a3b0bc. O fundo quase preto fica, por escolha do dono. So o portal: o
+   (dono, 10/12/2026): cinza-claro #d6dee6 no lugar do branco puro (o suave do
+   antigo, #a3b0bc, ja e praticamente o nosso #a0aec0). O fundo quase preto fica, por escolha do dono. So o portal: o
    login e a faixa do topo (que tem o proprio `data-tema="escuro"`) seguem
    brancos, e o tema claro nao muda. */
 html[data-tema="escuro"] [data-densidade="compacta"] {
   --color-white: #d6dee6;
-  --color-brand-muted: #a3b0bc;
   --grafico-texto: #d6dee6;
-  --grafico-suave: #a3b0bc;
 }
 
 /* Papel e branco: impressao e etiqueta usam a paleta original sobre fundo
