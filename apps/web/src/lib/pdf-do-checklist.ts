@@ -72,6 +72,9 @@ const COLUNA_RESPOSTA = { x: LADO + 316, largura: UTIL - 320 };
 /** Grade dos anexos: cinco por fileira, retrato. */
 const FOTOS_POR_FILEIRA = 5;
 const FOTO = { largura: 92, altura: 124 };
+/** "Imagens grandes" (0125): tres por fileira. */
+const FOTOS_GRANDES_POR_FILEIRA = 3;
+const FOTO_GRANDE = { largura: 170, altura: 226 };
 
 /**
  * Desenho do PDF UNIFICADO do Historico (10/11/2026), copiado do arquivo que o
@@ -91,6 +94,50 @@ const FILEIRAS_POR_FOLHA = 4;
 
 /** Qual desenho: o do e-mail aos gestores (0080) ou o do PDF Unificado do Historico. */
 export type LayoutDoPdf = "email" | "unificado";
+
+/**
+ * "Layout PDF", "Layout PDF Respostas", "Layout PDF Imagens" e "Exibir campo
+ * assinatura no PDF" do cadastro do checklist (0125):
+ *   - compacto: sem os rotulos "Pergunta"/"Resposta" e com menos espaco;
+ *   - respostas na vertical (uma por linha), na horizontal (lado a lado) ou so
+ *     a selecionada;
+ *   - imagens pequenas (cinco por fileira) ou grandes (tres por fileira);
+ *   - assinatura: desligada, o PDF sai sem o bloco das assinaturas.
+ * Valem no PDF de um checklist (e-mail, "Baixar PDF", app). O unificado tem o
+ * desenho proprio, em colunas; nele so a assinatura vale.
+ */
+export type OpcoesDoPdf = {
+  compacto: boolean;
+  respostas: "vertical" | "horizontal" | "selecionadas";
+  imagensGrandes: boolean;
+  comAssinatura: boolean;
+};
+
+export const OPCOES_PADRAO_DO_PDF: OpcoesDoPdf = {
+  compacto: false,
+  respostas: "vertical",
+  imagensGrandes: false,
+  comAssinatura: true,
+};
+
+/** Do modelo do banco para as opcoes; ausente ou estranho, o padrao. Pura. */
+export function opcoesDoPdf(
+  modelo: {
+    layout_pdf?: string | null;
+    layout_pdf_respostas?: string | null;
+    layout_pdf_imagens?: string | null;
+    exibir_assinatura_no_pdf?: boolean | null;
+  } | null,
+): OpcoesDoPdf {
+  if (!modelo) return OPCOES_PADRAO_DO_PDF;
+  const respostas = modelo.layout_pdf_respostas;
+  return {
+    compacto: modelo.layout_pdf === "compacto",
+    respostas: respostas === "horizontal" || respostas === "selecionadas" ? respostas : "vertical",
+    imagensGrandes: modelo.layout_pdf_imagens === "grandes",
+    comAssinatura: modelo.exibir_assinatura_no_pdf !== false,
+  };
+}
 
 type Admin = SupabaseClient<Database>;
 type Fontes = { normal: PDFFont; negrito: PDFFont };
@@ -346,26 +393,28 @@ class Folha {
 }
 
 /** Uma imagem ajustada dentro da caixa, encostada no alto, como no antigo. */
-function desenharFoto(pagina: PDFPage, imagem: PDFImage, x: number, topo: number) {
-  const ajuste = imagem.scaleToFit(FOTO.largura, FOTO.altura);
+function desenharFoto(pagina: PDFPage, imagem: PDFImage, x: number, topo: number, caixa = FOTO) {
+  const ajuste = imagem.scaleToFit(caixa.largura, caixa.altura);
   pagina.drawImage(imagem, { x, y: topo - ajuste.height, width: ajuste.width, height: ajuste.height });
   return ajuste.height;
 }
 
-/** "Anexos N" e as fotos em grade, cinco por fileira, com a legenda embaixo. */
-function desenharAnexos(folha: Folha, fotos: PDFImage[], comLegenda = true) {
+/** "Anexos N" e as fotos em grade (cinco por fileira; tres se grandes), com a legenda embaixo. */
+function desenharAnexos(folha: Folha, fotos: PDFImage[], comLegenda = true, grandes = false) {
   if (fotos.length === 0) return;
-  folha.espaco(ROTULO * 2 + FOTO.altura + 20);
+  const caixa = grandes ? FOTO_GRANDE : FOTO;
+  const porFileira = grandes ? FOTOS_GRANDES_POR_FILEIRA : FOTOS_POR_FILEIRA;
+  folha.espaco(ROTULO * 2 + caixa.altura + 20);
   folha.escrever(`Anexos ${fotos.length}`, LADO + 8, folha.y - ROTULO - 4, { tamanho: ROTULO, cor: CINZA_DO_ROTULO });
   folha.y -= ROTULO + 14;
 
-  const vao = (UTIL - 16 - FOTOS_POR_FILEIRA * FOTO.largura) / (FOTOS_POR_FILEIRA - 1);
-  for (let i = 0; i < fotos.length; i += FOTOS_POR_FILEIRA) {
-    folha.espaco(FOTO.altura + 18);
+  const vao = (UTIL - 16 - porFileira * caixa.largura) / (porFileira - 1);
+  for (let i = 0; i < fotos.length; i += porFileira) {
+    folha.espaco(caixa.altura + 18);
     let maisAlta = 0;
-    fotos.slice(i, i + FOTOS_POR_FILEIRA).forEach((imagem, j) => {
-      const x = LADO + 8 + j * (FOTO.largura + vao);
-      const altura = desenharFoto(folha.pagina, imagem, x, folha.y);
+    fotos.slice(i, i + porFileira).forEach((imagem, j) => {
+      const x = LADO + 8 + j * (caixa.largura + vao);
+      const altura = desenharFoto(folha.pagina, imagem, x, folha.y, caixa);
       // "Legenda nas Imagens" (Cadastros > Cliente, 0085).
       if (comLegenda) folha.escrever("Foto", x, folha.y - altura - 10, { tamanho: 8.5 });
       maisAlta = Math.max(maisAlta, altura);
@@ -506,6 +555,15 @@ export async function gerarPdfDoChecklist(
       .maybeSingle(),
     admin.from("checklist_assinaturas").select("ordem, nome, storage_path").eq("checklist_id", id).order("ordem"),
   ]);
+  const { data: modelo } =
+    detalhe.linha.modeloId == null
+      ? { data: null }
+      : await admin
+          .from("modelos_checklist")
+          .select("layout_pdf, layout_pdf_respostas, layout_pdf_imagens, exibir_assinatura_no_pdf")
+          .eq("id", detalhe.linha.modeloId)
+          .maybeSingle();
+  const opcoes = opcoesDoPdf(modelo);
 
   const { linha } = detalhe;
   const consultoria = linha.tipo === TIPO_CONSULTORIA;
@@ -535,7 +593,9 @@ export async function gerarPdfDoChecklist(
   // As assinaturas na ordem colhida, cada uma com o nome de quem assinou
   // (0090). Sem linha na tabela nova, o checklist que so tem `assinatura_path`
   // sai com UMA, sem nome.
-  const origensDasAssinaturas = assinaturasParaDesenhar(linhasDeAssinatura, checklist?.assinatura_path ?? null);
+  const origensDasAssinaturas = opcoes.comAssinatura
+    ? assinaturasParaDesenhar(linhasDeAssinatura, checklist?.assinatura_path ?? null)
+    : [];
   const [assinaturas, logo] = await Promise.all([
     Promise.all(
       origensDasAssinaturas.map(async (origem) => ({
@@ -603,29 +663,39 @@ export async function gerarPdfDoChecklist(
       );
       continue;
     }
-    const opcoes = OPCOES[resposta.tipo] ?? OPCOES.CNA;
+    // Opcoes a desenhar: todas, ou so a escolhida ("selecionadas").
+    const todas = OPCOES[resposta.tipo] ?? OPCOES.CNA;
+    const desenhadas = opcoes.respostas === "selecionadas" ? todas.filter((o) => o.valor === resposta.valor) : todas;
+    const emLinha = opcoes.respostas === "horizontal";
+    // Compacto: sem os rotulos e com menos espaco.
+    const rotulo = opcoes.compacto ? 0 : ROTULO + 2;
+    const folga = opcoes.compacto ? 3 : 8;
     const alturaDaPergunta = quebrarEmLinhas(resposta.pergunta, fontes.normal, TEXTO, COLUNA_PERGUNTA.largura).length * TEXTO * ENTRELINHA;
-    const alturaDasOpcoes = opcoes.length * TEXTO * ENTRELINHA;
+    const alturaDasOpcoes = (emLinha ? Math.min(desenhadas.length, 1) : desenhadas.length) * TEXTO * ENTRELINHA;
     const observacao = resposta.observacao?.trim() ?? "";
     const alturaDaObservacao = observacao
       ? ROTULO + 8 + quebrarEmLinhas(observacao, fontes.normal, TEXTO, COLUNA_RESPOSTA.largura).length * TEXTO * ENTRELINHA
       : 0;
-    const altura = ROTULO + 4 + Math.max(alturaDaPergunta, alturaDasOpcoes + alturaDaObservacao) + 8;
+    const altura = rotulo + 2 + Math.max(alturaDaPergunta, alturaDasOpcoes + alturaDaObservacao) + folga;
 
     folha.espaco(altura);
     const topo = folha.y - 2;
-    folha.escrever("Pergunta", COLUNA_PERGUNTA.x, topo - ROTULO, { tamanho: ROTULO, cor: CINZA_DO_ROTULO });
-    folha.paragrafo(resposta.pergunta, COLUNA_PERGUNTA.x, topo - ROTULO - 2, COLUNA_PERGUNTA.largura);
+    if (!opcoes.compacto) {
+      folha.escrever("Pergunta", COLUNA_PERGUNTA.x, topo - ROTULO, { tamanho: ROTULO, cor: CINZA_DO_ROTULO });
+      folha.escrever("Resposta", COLUNA_RESPOSTA.x, topo - ROTULO, { tamanho: ROTULO, cor: CINZA_DO_ROTULO });
+    }
+    folha.paragrafo(resposta.pergunta, COLUNA_PERGUNTA.x, topo - rotulo, COLUNA_PERGUNTA.largura);
 
-    folha.escrever("Resposta", COLUNA_RESPOSTA.x, topo - ROTULO, { tamanho: ROTULO, cor: CINZA_DO_ROTULO });
-    opcoes.forEach((opcao, i) => {
-      const y = topo - ROTULO - 2 - TEXTO - i * TEXTO * ENTRELINHA;
-      desenharOpcao(folha.pagina, COLUNA_RESPOSTA.x + 4, y + 3, resposta.valor === opcao.valor);
-      folha.escrever(opcao.rotulo, COLUNA_RESPOSTA.x + 12, y);
+    let xDaOpcao = COLUNA_RESPOSTA.x;
+    desenhadas.forEach((opcao, i) => {
+      const y = topo - rotulo - TEXTO - (emLinha ? 0 : i * TEXTO * ENTRELINHA);
+      desenharOpcao(folha.pagina, xDaOpcao + 4, y + 3, resposta.valor === opcao.valor);
+      folha.escrever(opcao.rotulo, xDaOpcao + 12, y);
+      if (emLinha) xDaOpcao += 12 + fontes.normal.widthOfTextAtSize(paraWinAnsi(opcao.rotulo), TEXTO) + 14;
     });
 
     if (observacao) {
-      const yDaObservacao = topo - ROTULO - 2 - alturaDasOpcoes - 6;
+      const yDaObservacao = topo - rotulo - alturaDasOpcoes - 6;
       folha.escrever("Observação", COLUNA_RESPOSTA.x + 4, yDaObservacao - ROTULO, { tamanho: ROTULO, cor: CINZA_DO_ROTULO });
       const desceu = folha.paragrafo(observacao, COLUNA_RESPOSTA.x + 4, yDaObservacao - ROTULO - 2, COLUNA_RESPOSTA.largura);
       const yDaLinha = yDaObservacao - ROTULO - 4 - desceu;
@@ -640,6 +710,7 @@ export async function gerarPdfDoChecklist(
       folha,
       resposta.fotos.flatMap((foto) => imagemPorFoto.get(foto.id) ?? []),
       config.legendaNasImagens,
+      opcoes.imagensGrandes,
     );
   }
 
@@ -652,14 +723,18 @@ export async function gerarPdfDoChecklist(
     folha.espaco(TEXTO + 6 + ROTULO + 14 + FOTO.altura + 22);
     folha.escrever(consultoria ? "Fotos gerais" : "Fotos", LADO + 4, folha.y - TEXTO - 2, { negrito: true });
     folha.y -= TEXTO + 6;
-    desenharAnexos(folha, gerais, config.legendaNasImagens);
+    desenharAnexos(folha, gerais, config.legendaNasImagens, !unificado && opcoes.imagensGrandes);
   }
 
-  folha.espaco(ROTULO + 20);
-  folha.escrever("Observações", LADO + 4, folha.y - TEXTO - 2);
-  folha.y -= TEXTO + 14;
+  // O titulo do bloco das assinaturas; sem assinatura no PDF, sai junto.
+  if (opcoes.comAssinatura) {
+    folha.espaco(ROTULO + 20);
+    folha.escrever("Observações", LADO + 4, folha.y - TEXTO - 2);
+    folha.y -= TEXTO + 14;
+  }
 
   // Lado a lado, duas por fileira: a imagem e, embaixo, "Assinado por <nome>".
+  // "Exibir campo assinatura no PDF" desligado (0125): nem baixadas foram.
   const desenhaveis = assinaturas.flatMap((a) => (a.imagem ? [{ nome: a.nome, imagem: a.imagem }] : []));
   for (let inicio = 0; inicio < desenhaveis.length; inicio += 2) {
     const fileira = desenhaveis.slice(inicio, inicio + 2);

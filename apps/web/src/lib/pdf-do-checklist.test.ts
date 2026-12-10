@@ -17,6 +17,7 @@ const {
   legendaDaAssinatura,
   nomeDoArquivo,
   notaComVirgula,
+  opcoesDoPdf,
   paraWinAnsi,
   pintarPng,
   quebrarEmLinhas,
@@ -63,7 +64,7 @@ const DETALHE = {
 };
 
 /** Banco falso: so as duas consultas e o download que o gerador usa. */
-function bancoFalso(arquivos: Record<string, Uint8Array>, baixados: string[] = []) {
+function bancoFalso(arquivos: Record<string, Uint8Array>, baixados: string[] = [], modelo: Record<string, unknown> | null = null) {
   return {
     from: (tabela: string) => ({
       select: () => ({
@@ -89,6 +90,8 @@ function bancoFalso(arquivos: Record<string, Uint8Array>, baixados: string[] = [
                   ],
                 }),
               }
+            : tabela === "modelos_checklist"
+            ? { maybeSingle: async () => ({ data: modelo }) }
             : tabela === "visitas"
               ? {
                   maybeSingle: async () => ({
@@ -262,5 +265,44 @@ describe("gerarPdfUnificado", () => {
     const unificado = await gerarPdfUnificado(bancoFalso({}), []);
 
     expect((await PDFDocument.load(unificado)).getPageCount()).toBe(1);
+  });
+});
+
+describe("opcoes do PDF do cadastro (0125, etapa 5)", () => {
+  it("le o modelo; ausente ou estranho, o padrao", () => {
+    expect(opcoesDoPdf(null)).toEqual({ compacto: false, respostas: "vertical", imagensGrandes: false, comAssinatura: true });
+    expect(
+      opcoesDoPdf({
+        layout_pdf: "compacto",
+        layout_pdf_respostas: "selecionadas",
+        layout_pdf_imagens: "grandes",
+        exibir_assinatura_no_pdf: false,
+      }),
+    ).toEqual({ compacto: true, respostas: "selecionadas", imagensGrandes: true, comAssinatura: false });
+    expect(opcoesDoPdf({ layout_pdf_respostas: "diagonal" }).respostas).toBe("vertical");
+  });
+
+  const arquivos = {
+    "113/foto-1.jpg": PNG,
+    "113/foto-2.jpg": PNG,
+    "113/assinatura-a.png": PNG,
+    "113/assinatura-b.png": PNG,
+  };
+
+  it.each([
+    { layout_pdf: "compacto", layout_pdf_respostas: "horizontal", layout_pdf_imagens: "grandes" },
+    { layout_pdf: "normal", layout_pdf_respostas: "selecionadas", layout_pdf_imagens: "pequenas" },
+  ])("gera PDF valido com %o", async (modelo) => {
+    getChecklist.mockResolvedValue({ ...DETALHE, linha: { ...DETALHE.linha, modeloId: 7 } });
+    const pdf = await gerarPdfDoChecklist(bancoFalso(arquivos, [], modelo), 46);
+    expect((await PDFDocument.load(pdf!.arquivo)).getPageCount()).toBeGreaterThanOrEqual(1);
+  });
+
+  it("assinatura desligada: nem baixa as assinaturas", async () => {
+    getChecklist.mockResolvedValue({ ...DETALHE, linha: { ...DETALHE.linha, modeloId: 7 } });
+    const baixados: string[] = [];
+    await gerarPdfDoChecklist(bancoFalso(arquivos, baixados, { exibir_assinatura_no_pdf: false }), 46);
+    expect(baixados.some((caminho) => caminho.includes("assinatura"))).toBe(false);
+    expect(baixados).toContain("113/foto-1.jpg");
   });
 });
