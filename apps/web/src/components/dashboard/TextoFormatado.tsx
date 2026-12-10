@@ -115,7 +115,9 @@ export function EditorDeTextoFormatado({
     requestAnimationFrame(() => el.focus());
   };
 
-  const botao = "rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:bg-slate-800";
+  // 24px em pixels (WCAG 2.2, 2.5.8): na escala do conteudo o botao
+  // ficava com 17px de altura.
+  const botao = "inline-flex min-h-[24px] min-w-[24px] items-center justify-center rounded border border-slate-700 px-2 py-0.5 text-xs text-slate-200 hover:bg-slate-800";
 
   return (
     <div className="space-y-2">
