@@ -106,7 +106,7 @@ export function FilterTimePicker({
           type="button"
           onClick={limpar}
           aria-label={`Limpar ${label}`}
-          className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 items-center justify-center rounded text-brand-muted transition-colors hover:bg-brand-navy hover:text-white"
+          className="absolute right-2 top-1/2 flex h-[24px] w-[24px] -translate-y-1/2 items-center justify-center rounded text-brand-muted transition-colors hover:bg-brand-navy hover:text-white"
         >
           <XIcon className="h-3.5 w-3.5" />
         </button>

@@ -184,6 +184,33 @@ h3 {
   font-size: 0.9375rem;
 }
 
+/* Espacamento do CONTEUDO (dono, 10/12/2026: "quase tudo tenho que ficar
+   arrastando"), testado ao vivo e aprovado por ele. So dentro do <main>: o
+   menu lateral e o topo ficam como estao -- uma primeira tentativa encolheu
+   o portal inteiro, menu junto, e foi desfeita (#399).
+   - Espacos 25% menores: todo padding, margem e vao do Tailwind le
+     `--spacing` (4px -> 3px). O tamanho do texto nao muda.
+   - Campos e filtros com as medidas do sistema de referencia: 36px de altura
+     e texto de 12px. Em pixels, fora da escala. */
+[data-densidade="compacta"] main {
+  --spacing: 0.1875rem;
+}
+
+[data-densidade="compacta"] main :is(input:not([type="checkbox"]):not([type="radio"]), select) {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: 12px;
+  min-height: 36px;
+}
+
+[data-densidade="compacta"] main textarea {
+  font-size: 12px;
+}
+
+[data-densidade="compacta"] main button:is([aria-haspopup="dialog"], [aria-haspopup="listbox"]) {
+  min-height: 36px;
+}
+
 /* O tema escuro imprime mal: sem isto, "Exportar para PDF" (window.print())
    sairia com fundo navy cobrindo a folha inteira. Vale para qualquer tela, nao
    so as de exportar -- imprimir a aplicacao, de onde for, deve sair legivel
