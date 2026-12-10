@@ -25,7 +25,7 @@ const LISTAGEM = "/dashboard/checklistlab/modelos";
 const rotuloClasses = "mb-1.5 block text-xs font-medium uppercase tracking-wide text-brand-muted";
 const ajudaClasses = "mt-1.5 text-xs text-brand-muted";
 
-/** Campos guardados que so passam a valer nas proximas entregas (etapas 3 a 5). */
+/** Campos guardados que so passam a valer nas proximas entregas (etapas 3 a 5: visualizacao no app, calculo e PDF). */
 const AINDA_SEM_EFEITO = "Fica salvo; passa a valer numa próxima atualização do sistema.";
 
 function Obrigatorio() {
@@ -168,7 +168,7 @@ export function ModeloForm({
             opcoes={ORDENACOES}
             valor={valores.ordemRespostasAleatoria ? "1" : "2"}
             obrigatorio
-            ajuda={AINDA_SEM_EFEITO}
+            ajuda="Randômica: o app embaralha as opções de resposta de cada pergunta."
           />
         </div>
       </fieldset>
@@ -194,7 +194,8 @@ export function ModeloForm({
           textoSemOpcoes="Nenhum grupo de usuários cadastrado ainda."
         />
         <p className={ajudaClasses}>
-          Quem responde este checklist no app. Vazio nos dois: todos respondem. {AINDA_SEM_EFEITO}
+          Quem responde este checklist no app: os usuários marcados e os membros dos grupos marcados. Vazio nos
+          dois: todos respondem.
         </p>
       </div>
 
@@ -305,7 +306,7 @@ export function ModeloForm({
         rotulo="Tipo Preenchimento"
         opcoes={TIPOS_DE_PREENCHIMENTO}
         valor={valores.tipoPreenchimento}
-        ajuda={AINDA_SEM_EFEITO}
+        ajuda="Agenda: o checklist não aparece para preencher avulso no app."
       />
 
       <Seletor

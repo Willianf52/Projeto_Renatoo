@@ -1,11 +1,19 @@
 import {
-  modelosDoGrupo,
+  modelosParaResponder,
   tipoDeResposta,
   type ModeloResumido,
   type TipoDeResposta,
 } from "@projeto-renatoo/shared";
 
-import { lerCopiaDoChecklist, modeloDaLinha, modelosNaCopia, perguntasNaCopia } from "./checklist-guardado";
+import {
+  COLUNAS_DO_MODELO,
+  comResponsaveis,
+  lerCopiaDoChecklist,
+  modeloDaLinha,
+  modelosNaCopia,
+  perfilLogado,
+  perguntasNaCopia,
+} from "./checklist-guardado";
 import { comPrazo, ESGOTADO, PRAZO_ANTES_DA_COPIA_MS } from "./com-prazo";
 import { supabase } from "./supabase";
 
@@ -47,6 +55,15 @@ export type ResultadoDosModelos = { ok: true; modelos: ModeloResumido[] } | { ok
 const ERRO_DE_MODELOS = "Não foi possível carregar o checklist deste site.";
 
 /**
+ * O local tem checklist, mas nenhum liberado para esta pessoa ("Usuarios" e
+ * "Grupo de Usuarios" do cadastro, 0125). Nao e falha de leitura: a copia do
+ * aparelho nao e consultada, senao uma copia antiga liberaria o que o
+ * cadastro fechou.
+ */
+export const ERRO_SEM_LIBERACAO =
+  "Nenhum checklist deste local está liberado para você. Fale com a gestão.";
+
+/**
  * Ate quando vale "estamos sem sinal": os modelos acabaram de sair da copia,
  * entao as perguntas, logo em seguida, vao direto nela -- sem esperar outro
  * prazo inteiro do servidor. Um minuto: o bastante para a mesma tela.
@@ -70,16 +87,17 @@ export async function lerModelosDoSite(alvo: {
   if (alvo.siteId === null) return leitura;
 
   const doServidor = await comPrazo(leitura, PRAZO_ANTES_DA_COPIA_MS);
-  if (doServidor !== ESGOTADO && doServidor.ok) return doServidor;
+  if (doServidor !== ESGOTADO && (doServidor.ok || doServidor.erro === ERRO_SEM_LIBERACAO)) return doServidor;
 
   // Sem sinal (falhou ou nao respondeu no prazo): a copia baixada com o
   // catalogo de QR, ver `checklist-guardado.ts`. Sem copia, espera o servidor.
   const copia = await lerCopiaDoChecklist();
-  const daCopia = copia ? modelosNaCopia(copia, alvo.siteId) : [];
-  if (daCopia.length > 0) {
+  const daCopia = copia ? modelosNaCopia(copia, alvo.siteId, await perfilLogado()) : { modelos: [], semLiberacao: false };
+  if (daCopia.modelos.length > 0) {
     semSinalAte = Date.now() + JANELA_SEM_SINAL_MS;
-    return { ok: true, modelos: daCopia };
+    return { ok: true, modelos: daCopia.modelos };
   }
+  if (daCopia.semLiberacao) return { ok: false, erro: ERRO_SEM_LIBERACAO };
   return doServidor === ESGOTADO ? leitura : doServidor;
 }
 
@@ -88,21 +106,33 @@ async function lerModelosDoServidor(alvo: {
   siteId: number | null;
 }): Promise<ResultadoDosModelos> {
   try {
-    const [grupo, modelos, ligacoes] = await Promise.all([
+    const perfilId = await perfilLogado();
+    const [grupo, modelos, ligacoes, usuarios, grupos, meusGrupos] = await Promise.all([
       lerGrupoDoSite(alvo),
-      supabase.from("modelos_checklist").select("id, nome, padrao, ativo, foto_obrigatoria, quantidade_de_assinaturas, ordem_aleatoria, min_caracteres_observacao"),
+      supabase.from("modelos_checklist").select(COLUNAS_DO_MODELO),
       supabase.from("modelos_checklist_grupos").select("modelo_id, grupo_site_id"),
+      supabase.from("modelos_checklist_usuarios").select("modelo_id, perfil_id"),
+      supabase.from("modelos_checklist_grupos_usuarios").select("modelo_id, grupo_usuario_id"),
+      perfilId === null
+        ? Promise.resolve({ data: [] as { grupo_id: number }[], error: null })
+        : supabase.from("grupos_usuarios_membros").select("grupo_id").eq("profile_id", perfilId),
     ]);
 
-    if (grupo === null || modelos.error || ligacoes.error) return { ok: false, erro: ERRO_DE_MODELOS };
+    if (grupo === null || modelos.error || ligacoes.error || usuarios.error || grupos.error || meusGrupos.error) {
+      return { ok: false, erro: ERRO_DE_MODELOS };
+    }
 
-    const doSite = modelosDoGrupo(grupo, (modelos.data ?? []).map(modeloDaLinha), ligacoes.data ?? []);
+    const todos = comResponsaveis((modelos.data ?? []).map(modeloDaLinha), usuarios.data ?? [], grupos.data ?? []);
+    const quem = perfilId === null ? null : { perfilId, grupos: (meusGrupos.data ?? []).map((m) => m.grupo_id) };
+    const doSite = modelosParaResponder(grupo, todos, ligacoes.data ?? [], quem);
+
+    if (doSite.semLiberacao) return { ok: false, erro: ERRO_SEM_LIBERACAO };
 
     // Nem o padrao veio: nao e "site sem checklist" (o padrao existe sempre,
     // 0061), e leitura que nao trouxe o que devia.
-    if (doSite.length === 0) return { ok: false, erro: ERRO_DE_MODELOS };
+    if (doSite.modelos.length === 0) return { ok: false, erro: ERRO_DE_MODELOS };
 
-    return { ok: true, modelos: doSite };
+    return { ok: true, modelos: doSite.modelos };
   } catch {
     // Rejeicao da camada de rede; o `error` do PostgREST ja foi tratado acima.
     return { ok: false, erro: ERRO_DE_MODELOS };

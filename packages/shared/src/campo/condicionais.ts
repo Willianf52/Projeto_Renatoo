@@ -106,3 +106,26 @@ export function ordenarPerguntas<T extends PerguntaCondicionavel>(
   }
   return saida;
 }
+
+/**
+ * "Ordenacao das respostas: Randomica" do cadastro do checklist (0125): os
+ * botoes de resposta de cada pergunta saem embaralhados, de forma fixa por
+ * inspecao e pergunta -- a mesma semente de `ordenarPerguntas` mais o id da
+ * pergunta, entao os botoes nao trocam de lugar a cada redesenho nem quando o
+ * rascunho e retomado. Desligado, a ordem de sempre.
+ */
+export function ordenarRespostas<T>(
+  respostas: readonly T[],
+  aleatoria: boolean,
+  semente: string | number,
+  perguntaId: number,
+): T[] {
+  const saida = [...respostas];
+  if (!aleatoria) return saida;
+  const aleatorio = gerador(hash(`${semente}:${perguntaId}`));
+  for (let i = saida.length - 1; i > 0; i--) {
+    const j = Math.floor(aleatorio() * (i + 1));
+    [saida[i], saida[j]] = [saida[j], saida[i]];
+  }
+  return saida;
+}

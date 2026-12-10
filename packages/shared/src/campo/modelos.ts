@@ -114,7 +114,79 @@ export type ModeloResumido = {
    * (0115). Ausente ou nulo: vale o de Cadastros > Cliente.
    */
   minCaracteresObservacao?: number | null;
+  /**
+   * "Ordenacao das respostas: Randomica" (0125): embaralha os botoes de
+   * resposta, ver `ordenarRespostas`. Ausente vale falso.
+   */
+  ordemRespostasAleatoria?: boolean;
+  /**
+   * "Visualizacao Formulario - APP" (0125): os botoes de resposta lado a lado
+   * (horizontal, o de sempre) ou um embaixo do outro (vertical).
+   */
+  visualizacaoApp?: VisualizacaoNoApp;
+  /**
+   * "Tipo Preenchimento" (0125). O app so preenche checklist avulso (a agenda
+   * dele e lista, nao abre checklist), entao "agenda" tira o modelo da escolha.
+   * Ausente vale "ambos".
+   */
+  tipoPreenchimento?: TipoDePreenchimento;
+  /**
+   * "Usuarios" e "Grupo de Usuarios" do checklist (0125): quem pode responder.
+   * Os dois vazios (ou ausentes, em copia antiga do aparelho): todos.
+   */
+  usuarios?: string[];
+  gruposDeUsuarios?: number[];
 };
+
+export type VisualizacaoNoApp = "horizontal" | "vertical";
+export type TipoDePreenchimento = "ambos" | "avulso" | "agenda";
+
+export function visualizacaoNoApp(valor: string | null | undefined): VisualizacaoNoApp {
+  return valor === "vertical" ? "vertical" : "horizontal";
+}
+
+export function tipoDePreenchimento(valor: string | null | undefined): TipoDePreenchimento {
+  return valor === "avulso" || valor === "agenda" ? valor : "ambos";
+}
+
+/** Quem esta usando o app: o id do perfil e os grupos de usuarios dele. */
+export type QuemResponde = { perfilId: string; grupos: readonly number[] };
+
+/**
+ * Se esta pessoa pode responder o modelo, pelo "Usuarios" e "Grupo de
+ * Usuarios" do cadastro: os dois vazios liberam todos; senao, basta estar em
+ * um dos usuarios ou em um dos grupos.
+ */
+export function modeloLiberadoPara(modelo: ModeloResumido, quem: QuemResponde): boolean {
+  const usuarios = modelo.usuarios ?? [];
+  const grupos = modelo.gruposDeUsuarios ?? [];
+  if (usuarios.length === 0 && grupos.length === 0) return true;
+  return usuarios.includes(quem.perfilId) || grupos.some((grupo) => quem.grupos.includes(grupo));
+}
+
+/** O app preenche checklist avulso: so fica de fora o modelo "Agenda". */
+export function preenchivelAvulso(modelo: ModeloResumido): boolean {
+  return (modelo.tipoPreenchimento ?? "ambos") !== "agenda";
+}
+
+/**
+ * `modelosDoGrupo` mais as regras de quem responde e do tipo de preenchimento.
+ * `semLiberacao` diz que o local TEM checklist, mas nenhum liberado para esta
+ * pessoa -- a tela explica isso, em vez de dizer que a leitura falhou.
+ */
+export function modelosParaResponder(
+  grupoSiteId: number,
+  modelos: readonly ModeloResumido[],
+  ligacoes: readonly LigacaoDeModelo[],
+  quem: QuemResponde | null,
+): { modelos: ModeloResumido[]; semLiberacao: boolean } {
+  const doLocal = modelosDoGrupo(grupoSiteId, modelos, ligacoes);
+  const liberados = doLocal.filter(
+    (modelo) => preenchivelAvulso(modelo) && (quem === null || modeloLiberadoPara(modelo, quem)),
+  );
+  return { modelos: liberados, semLiberacao: doLocal.length > 0 && liberados.length === 0 };
+}
+
 export type LigacaoDeModelo = { modelo_id: number; grupo_site_id: number };
 
 /**

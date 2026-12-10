@@ -25,6 +25,7 @@ import {
   MAXIMO_DE_FOTOS,
   MAXIMO_DE_FOTOS_POR_PERGUNTA,
   ordenarPerguntas,
+  ordenarRespostas,
   perguntasVisiveis,
   respostasDoTipo,
   rotuloDaResposta,
@@ -448,6 +449,10 @@ export function TelaDeChecklist({
   // nao e cobrada nem enviada, mesmo que tenha sido respondida antes de a
   // base mudar.
   const ordemAleatoria = modelos?.find((modelo) => modelo.id === modeloEfetivo)?.ordemAleatoria === true;
+  // "Ordenacao das respostas: Randomica" (0125): os botoes de cada pergunta
+  // embaralhados, fixos por inspecao e pergunta (`ordenarRespostas`).
+  const ordemRespostasAleatoria =
+    modelos?.find((modelo) => modelo.id === modeloEfetivo)?.ordemRespostasAleatoria === true;
   const sementeDaOrdem = `${chave}:${new Date().toDateString()}`;
   const perguntasOrdenadas = useMemo(
     () => (perguntasDoModelo ? ordenarPerguntas(perguntasDoModelo, ordemAleatoria, sementeDaOrdem) : null),
@@ -1022,7 +1027,12 @@ export function TelaDeChecklist({
                   accessibilityRole="radiogroup"
                   accessibilityLabel={perguntaAtual.texto}
                 >
-                  {respostasDoTipo(perguntaAtual.tipoResposta).map((valor) => {
+                  {ordenarRespostas(
+                    respostasDoTipo(perguntaAtual.tipoResposta),
+                    ordemRespostasAleatoria,
+                    sementeDaOrdem,
+                    perguntaAtual.id,
+                  ).map((valor) => {
                     const escolhida = respostas[perguntaAtual.id] === valor;
                     // Sim/Nao nao e conformidade: "Sim" em "Duvidas com o
                     // RH?" nao e acerto nem falha, entao os dois ficam na
