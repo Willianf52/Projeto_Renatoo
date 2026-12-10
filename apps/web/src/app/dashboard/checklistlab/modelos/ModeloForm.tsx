@@ -23,10 +23,7 @@ import {
 const LISTAGEM = "/dashboard/checklistlab/modelos";
 
 const rotuloClasses = "mb-1.5 block text-xs font-medium uppercase tracking-wide text-brand-muted";
-const ajudaClasses = "mt-1.5 text-xs text-brand-muted";
 
-/** Campos guardados que so passam a valer nas proximas entregas (etapas 3 a 5: visualizacao no app, calculo e PDF). */
-const AINDA_SEM_EFEITO = "Fica salvo; passa a valer numa próxima atualização do sistema.";
 
 function Obrigatorio() {
   return <span className="text-red-400"> *</span>;
@@ -38,14 +35,12 @@ function Seletor({
   opcoes,
   valor,
   obrigatorio = false,
-  ajuda,
 }: {
   id: string;
   rotulo: string;
   opcoes: OpcaoFixa[];
   valor: string;
   obrigatorio?: boolean;
-  ajuda?: ReactNode;
 }) {
   return (
     <div>
@@ -69,7 +64,6 @@ function Seletor({
         </select>
         <ChevronDownIcon className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-brand-muted transition-transform duration-200 peer-focus:rotate-180" />
       </div>
-      {ajuda && <p className={ajudaClasses}>{ajuda}</p>}
     </div>
   );
 }
@@ -160,7 +154,6 @@ export function ModeloForm({
             opcoes={ORDENACOES}
             valor={valores.ordemAleatoria ? "1" : "2"}
             obrigatorio
-            ajuda="Randômica: o app embaralha as perguntas dentro de cada grupo. A condicional continua logo depois da base."
           />
           <Seletor
             id="ordenacao_respostas"
@@ -168,7 +161,6 @@ export function ModeloForm({
             opcoes={ORDENACOES}
             valor={valores.ordemRespostasAleatoria ? "1" : "2"}
             obrigatorio
-            ajuda="Randômica: o app embaralha as opções de resposta de cada pergunta."
           />
         </div>
       </fieldset>
@@ -193,10 +185,6 @@ export function ModeloForm({
           rotuloDoItem="grupo de usuários"
           textoSemOpcoes="Nenhum grupo de usuários cadastrado ainda."
         />
-        <p className={ajudaClasses}>
-          Quem responde este checklist no app: os usuários marcados e os membros dos grupos marcados. Vazio nos
-          dois: todos respondem.
-        </p>
       </div>
 
       {padrao ? (
@@ -214,10 +202,6 @@ export function ModeloForm({
             rotuloDoItem="grupo"
             textoSemOpcoes="Nenhum grupo de sites cadastrado ainda."
           />
-          <p className={ajudaClasses}>
-            Os sites destes grupos respondem este checklist. Se um grupo tiver mais de um checklist, o inspetor
-            escolhe no celular. Grupo sem checklist nenhum usa o padrão.
-          </p>
         </div>
       )}
 
@@ -233,9 +217,6 @@ export function ModeloForm({
           placeholder="contato@cliente.com.br"
           className={`${getInputClasses(false)} resize-y`}
         />
-        <p className={ajudaClasses}>
-          Recebem o checklist finalizado, com o PDF, conforme o Envio Email. Separe por vírgula; até 50.
-        </p>
       </div>
 
       <Seletor
@@ -243,7 +224,6 @@ export function ModeloForm({
         rotulo="Envio Email"
         opcoes={ENVIOS_DE_EMAIL}
         valor={valores.envioEmail}
-        ajuda="De onde saem os e-mails do checklist finalizado: os do site (Cadastros > Site / Planta), os deste checklist, os dois, ou nenhum."
       />
 
       <Seletor
@@ -251,7 +231,6 @@ export function ModeloForm({
         rotulo="Assinaturas"
         opcoes={ASSINATURAS}
         valor={String(valores.quantidadeDeAssinaturas)}
-        ajuda="Quantas assinaturas, cada uma com o nome de quem assinou, o app exige para finalizar o checklist."
       />
 
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -259,9 +238,6 @@ export function ModeloForm({
           <input type="checkbox" name="exige_aprovacao" defaultChecked={valores.exigeAprovacao} className="mt-1" />
           <span>
             Requer aprovação
-            <span className="block text-xs text-brand-muted">
-              O checklist enviado fica &quot;Aguardando Autorização&quot; até a gestão aprovar ou reprovar no Histórico.
-            </span>
           </span>
         </label>
 
@@ -274,7 +250,6 @@ export function ModeloForm({
           />
           <span>
             Exibir campo assinatura no PDF
-            <span className="block text-xs text-brand-muted">{AINDA_SEM_EFEITO}</span>
           </span>
         </label>
       </div>
@@ -295,9 +270,6 @@ export function ModeloForm({
             defaultValue={valores.minCaracteresObservacao}
             className={getInputClasses(false)}
           />
-          <p className={ajudaClasses}>
-            Na observação do Não conforme. Vazio: vale o de Cadastros &gt; Cliente.
-          </p>
         </div>
       </div>
 
@@ -306,7 +278,6 @@ export function ModeloForm({
         rotulo="Tipo Preenchimento"
         opcoes={TIPOS_DE_PREENCHIMENTO}
         valor={valores.tipoPreenchimento}
-        ajuda="Agenda: o checklist não aparece para preencher avulso no app."
       />
 
       <Seletor
@@ -315,7 +286,6 @@ export function ModeloForm({
         opcoes={TIPOS_DE_CALCULO}
         valor={valores.tipoCalculo}
         obrigatorio
-        ajuda={AINDA_SEM_EFEITO}
       />
 
       <Seletor
@@ -323,7 +293,6 @@ export function ModeloForm({
         rotulo="Visualização Formulário - APP"
         opcoes={VISUALIZACOES_NO_APP}
         valor={valores.visualizacaoApp}
-        ajuda={AINDA_SEM_EFEITO}
       />
 
       <fieldset>
@@ -338,7 +307,6 @@ export function ModeloForm({
           />
           <Seletor id="layout_pdf_imagens" rotulo="Imagens" opcoes={IMAGENS_NO_PDF} valor={valores.layoutPdfImagens} />
         </div>
-        <p className={ajudaClasses}>{AINDA_SEM_EFEITO}</p>
       </fieldset>
 
       {/* So no portal novo: "Foto obrigatoria" (0091), como o checklist dos carros. */}
@@ -346,10 +314,6 @@ export function ModeloForm({
         <input type="checkbox" name="foto_obrigatoria" defaultChecked={valores.fotoObrigatoria} className="mt-1" />
         <span>
           Foto obrigatória em todas as perguntas
-          <span className="block text-xs text-brand-muted">
-            O app só deixa finalizar o checklist depois que cada pergunta tiver ao menos uma foto. Desmarcado, a foto
-            é opcional.
-          </span>
         </span>
       </label>
 

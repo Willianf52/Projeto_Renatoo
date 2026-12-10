@@ -51,11 +51,6 @@ export function ImportarPerguntasForm({ modeloId }: { modeloId: number }) {
           required
           className={`${getInputClasses(false)} file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white`}
         />
-        <p className="mt-1.5 text-xs text-brand-muted">
-          Colunas pelo nome do cabeçalho: Pergunta (obrigatória), Respostas (CNA, CN ou SN; vazio vale CNA), Grupo e Tipo
-          de Evento (já cadastrados), Status (Ativa ou Inativa). As perguntas entram no fim do checklist, na ordem do
-          arquivo; a coluna Ordem é ignorada. Pergunta que já existe neste checklist é pulada. Até 500 linhas e 512 KB.
-        </p>
       </div>
 
       <div className="flex items-center gap-3 pt-2">

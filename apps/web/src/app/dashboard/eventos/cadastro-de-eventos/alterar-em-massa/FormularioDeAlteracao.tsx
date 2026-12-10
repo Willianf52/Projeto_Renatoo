@@ -71,10 +71,6 @@ export function FormularioDeAlteracao({
             Remover antigas e atualizar
           </label>
         </div>
-        <p className="mt-1.5 text-xs text-brand-muted">
-          &quot;Remover antigas&quot; deixa cada evento só com os sites escolhidos; sem nenhum site, o evento passa a
-          valer para todos.
-        </p>
       </fieldset>
 
       <div className="flex items-center gap-3 pt-2">

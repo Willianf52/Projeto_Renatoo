@@ -54,10 +54,6 @@ export function VincularGruposForm({
 
       <input type="hidden" name="usuario_id" value={usuarioId} />
 
-      <p className="text-xs text-brand-muted">
-        Um cliente só enxerga as coletas, os sites e os checkpoints dos grupos marcados aqui. Sem nenhum
-        marcado, não vê nada.
-      </p>
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <input

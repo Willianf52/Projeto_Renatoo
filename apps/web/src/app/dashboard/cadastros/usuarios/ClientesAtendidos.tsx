@@ -48,10 +48,6 @@ export function ClientesAtendidos({
 
   return (
     <div className="space-y-3 p-4">
-      <p className="text-xs text-brand-muted">
-        Os grupos de sites que esta pessoa atende. {marcados.size} marcado(s). Serve de cadastro e consulta; não muda o que
-        ela vê no sistema.
-      </p>
       <input
         type="text"
         value={busca}

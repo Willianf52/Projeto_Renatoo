@@ -87,14 +87,6 @@ export function MetaForm({ usuarios, sites }: { usuarios: Opcao[]; sites: Opcao[
           {estado.ok}
         </p>
       ) : null}
-      <p className="text-xs text-brand-muted">
-        Salvar a mesma pessoa, lugar e período com uma data de início mais nova troca a meta dali para frente: a
-        anterior é encerrada e os períodos já fechados continuam avaliados por ela. Conta qualquer checklist que a pessoa enviar no lugar
-        dentro do período: o dia, a semana (segunda a domingo), a quinzena (15 dias corridos a partir do início) ou o
-        mês. A meta só vale a partir da data de início.
-        Quem está abaixo recebe um aviso perto do fim: no diário às 14h, no semanal na sexta, no quinzenal dois
-        dias antes e no mensal três dias antes do fim.
-      </p>
     </form>
   );
 }

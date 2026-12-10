@@ -33,10 +33,6 @@ export function DuplicarModeloForm({ origem, nomeSugerido }: { origem: number; n
           defaultValue={estado.nome ?? nomeSugerido}
           className={getInputClasses(Boolean(estado.erro))}
         />
-        <p className="mt-1.5 text-xs text-brand-muted">
-          Copia todas as perguntas, com grupo, respostas, tipo de evento e status. Os grupos de sites não vão junto: o
-          novo checklist abre na edição para você escolher onde ele vale.
-        </p>
       </div>
 
       <div className="flex items-center gap-3 pt-2">

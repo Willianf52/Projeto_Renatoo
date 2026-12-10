@@ -19,9 +19,6 @@ export function FormularioDeEnvio({ ocorrenciaId, usuarios }: { ocorrenciaId: nu
       <input type="hidden" name="ocorrencia_id" value={ocorrenciaId} />
       <div>
         <span className="mb-1 block text-sm font-medium text-white">Destinatários</span>
-        <p className="mb-2 text-xs text-brand-muted">
-          Cada pessoa escolhida recebe este evento no e-mail do cadastro (até {MAXIMO_DE_DESTINATARIOS}).
-        </p>
         <SelecaoMultipla
           name="destinatarios"
           opcoes={usuarios}

@@ -49,11 +49,6 @@ export function ImportarModelosForm() {
           required
           className={`${getInputClasses(false)} file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white`}
         />
-        <p className="mt-1.5 text-xs text-brand-muted">
-          Colunas pelo nome do cabeçalho: Checklist (obrigatória) e Status (Ativo ou Inativo; vazio vale ativo). Checklist
-          que já existe é pulado. As perguntas de cada um entram depois, pelo Importar da lista de perguntas do
-          checklist. Até 500 linhas e 512 KB.
-        </p>
       </div>
 
       <div className="flex items-center gap-3 pt-2">

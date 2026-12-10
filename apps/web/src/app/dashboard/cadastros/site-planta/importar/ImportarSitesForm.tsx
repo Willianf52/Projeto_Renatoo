@@ -114,12 +114,6 @@ export function ImportarSitesForm() {
           onChange={(evento) => setChaveAtual(chaveDoArquivo(evento.target.files?.[0]))}
           className={`${getInputClasses(false)} file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white`}
         />
-        <p className="mt-1.5 text-xs text-brand-muted">
-          Use a planilha de Site / Planta salva como CSV (Arquivo › Salvar como › CSV). As colunas são
-          achadas pelo nome do cabeçalho; só &quot;nome&quot; é obrigatória, e o que o portal não tem é ignorado.
-          Site que já existe (mesmo nome) só ganha regional e site superior, e só se estiverem vazios; os demais são
-          criados, com grupo e hierarquia. Nada é gravado antes de Importar. Até 1.000 linhas e 512 KB.
-        </p>
       </div>
 
       <div className="flex items-center gap-3 pt-2">

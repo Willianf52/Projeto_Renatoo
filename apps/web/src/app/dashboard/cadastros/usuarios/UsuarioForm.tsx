@@ -18,13 +18,11 @@ function Campo({
   id,
   rotulo,
   children,
-  ajuda,
   className = "",
 }: {
   id: string;
   rotulo: string;
   children: React.ReactNode;
-  ajuda?: string;
   className?: string;
 }) {
   return (
@@ -33,11 +31,6 @@ function Campo({
         {rotulo}
       </label>
       {children}
-      {ajuda && (
-        <p id={`${id}-ajuda`} className="mt-1.5 text-xs text-brand-muted">
-          {ajuda}
-        </p>
-      )}
     </div>
   );
 }
@@ -54,19 +47,16 @@ const CAIXAS_DO_SUPERIOR = [
     name: "email_superior_ocorrencia",
     chave: "emailSuperiorOcorrencia",
     rotulo: "Ocorrência",
-    ajuda: "Fica gravado, mas ainda não envia e-mail. Para avisar o superior das ocorrências, marque Evento.",
   },
   {
     name: "email_superior_checklist",
     chave: "emailSuperiorChecklist",
     rotulo: "Checklist / ChecklistLab",
-    ajuda: "Quando o usuário envia um checklist.",
   },
   {
     name: "email_superior_evento",
     chave: "emailSuperiorEvento",
     rotulo: "Evento",
-    ajuda: "Quando um checklist do usuário abre uma ocorrência no Painel de Eventos.",
   },
 ] as const;
 
@@ -136,7 +126,6 @@ export function UsuarioForm({
         <Campo
           id="email"
           rotulo="E-mail"
-          ajuda={criando ? undefined : "O e-mail de acesso não é alterado por aqui."}
         >
           <input
             id="email"
@@ -182,7 +171,7 @@ export function UsuarioForm({
           </div>
         </Campo>
 
-        <Campo id="funcao" rotulo="Função" ajuda="Cargo descritivo. Ex: Ronda, Líder de limpeza.">
+        <Campo id="funcao" rotulo="Função">
           <input
             id="funcao"
             name="funcao"
@@ -244,7 +233,6 @@ export function UsuarioForm({
         <Campo
           id="tipo"
           rotulo="Tipo de usuário"
-          ajuda="Contas de pessoa são Padrão. As demais marcam integrações."
           className="sm:col-span-2"
         >
           <div className="relative">
@@ -287,7 +275,6 @@ export function UsuarioForm({
         <Campo
           id="senha"
           rotulo={criando ? "Senha" : "Nova senha"}
-          ajuda={criando ? undefined : "Deixe em branco para manter a senha atual."}
           className="sm:col-span-2"
         >
           <input
@@ -310,7 +297,6 @@ export function UsuarioForm({
           atras da mesma checagem que abre este formulario. */}
       <fieldset className="rounded-md border border-slate-800 p-4">
         <legend className={`${rotuloClasses} mb-0 px-2`}>Dados pessoais</legend>
-        <p className="mb-3 text-xs text-brand-muted">Visíveis só para quem administra usuários.</p>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           {CAMPOS_PESSOAIS.map((campo) => (
             <Campo key={campo.name} id={campo.name} rotulo={campo.rotulo}>
@@ -332,9 +318,6 @@ export function UsuarioForm({
           quando ESTE usuario gera o que estiver marcado, o superior recebe. */}
       <fieldset className="rounded-md border border-slate-800 p-4">
         <legend className={`${rotuloClasses} mb-0 px-2`}>Enviar e-mail para o superior?</legend>
-        <p className="mb-3 text-xs text-brand-muted">
-          Quando este usuário gerar o que estiver marcado, o superior dele recebe um e-mail.
-        </p>
         <div className="space-y-2">
           {CAIXAS_DO_SUPERIOR.map((caixa) => (
             <label key={caixa.name} htmlFor={caixa.name} className="flex items-start gap-2 text-sm text-white">
@@ -347,7 +330,6 @@ export function UsuarioForm({
               />
               <span>
                 {caixa.rotulo}
-                <span className="block text-xs text-brand-muted">{caixa.ajuda}</span>
               </span>
             </label>
           ))}
@@ -367,10 +349,6 @@ export function UsuarioForm({
             </p>
           ) : (
             <>
-              <p className="mb-3 text-xs text-brand-muted">
-                Um cliente só enxerga as coletas, os sites e os checkpoints dos grupos marcados
-                aqui. Sem nenhum marcado, não vê nada.
-              </p>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
                 {gruposSites.map((grupo) => (
                   <label
@@ -411,9 +389,6 @@ export function UsuarioForm({
       {/* Conta nova nasce inativa por decisao de banco (migration 0008). Este
           formulario e justamente o ato deliberado de ativacao que aquela
           migration exige, e o aviso explica por que o checkbox importa. */}
-      <p className="text-xs text-brand-muted">
-        Um usuário inativo não consegue acessar o sistema, mesmo com a senha correta.
-      </p>
 
       <div className="flex items-center gap-3 pt-2">
         <Button type="submit" loading={enviando} disabled={enviando}>

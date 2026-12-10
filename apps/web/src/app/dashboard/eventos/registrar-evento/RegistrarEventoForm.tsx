@@ -304,9 +304,6 @@ export function RegistrarEventoForm({
           accept={ACCEPT_DOS_ARQUIVOS}
           className={`${getInputClasses(false)} file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white`}
         />
-        <p className="mt-1.5 text-xs text-brand-muted">
-          Até {MAXIMO_DE_ARQUIVOS} arquivos de 10 MB: imagem, PDF, planilha ou ZIP.
-        </p>
       </div>
 
       <div>

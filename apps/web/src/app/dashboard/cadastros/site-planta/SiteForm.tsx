@@ -468,12 +468,8 @@ export function SiteForm({
             rows={2}
             defaultValue={valores.emailsEventos}
             placeholder="contato@cliente.com.br, gerente@cliente.com.br"
-            aria-describedby="emails_eventos_ajuda"
             className={`${getInputClasses(false)} resize-y`}
           />
-          <p id="emails_eventos_ajuda" className="mt-1 text-xs text-brand-muted">
-            Recebem um e-mail quando uma ocorrência deste site abre e quando é finalizada. Separe por vírgula; até 20.
-          </p>
         </Campo>
 
         <Campo id="emails_checklist" rotulo="E-mails Checklist" className="sm:col-span-2">
@@ -483,21 +479,11 @@ export function SiteForm({
             rows={2}
             defaultValue={valores.emailsChecklist}
             placeholder="contato@cliente.com.br"
-            aria-describedby="emails_checklist_ajuda"
             className={`${getInputClasses(false)} resize-y`}
           />
-          <p id="emails_checklist_ajuda" className="mt-1 text-xs text-brand-muted">
-            Recebem o aviso de inspeção, com o PDF, de todo checklist feito neste site. Separe por vírgula; até 20.
-          </p>
         </Campo>
 
         <div className="sm:col-span-2">
-          <span className="mb-1.5 block text-xs font-medium uppercase tracking-wide text-brand-muted">
-            Notificações Eventos
-          </span>
-          <p className="mb-2 text-xs text-brand-muted">
-            Pessoas do portal que recebem um e-mail quando uma ocorrência deste site abre.
-          </p>
           <SelecaoMultipla
             name="notificar_eventos"
             opcoes={opcoes.responsaveis}

@@ -127,14 +127,6 @@ export function ImportarUsuariosForm() {
           onChange={(evento) => setChaveAtual(chaveDoArquivo(evento.target.files?.[0]))}
           className={`${getInputClasses(false)} file:mr-3 file:cursor-pointer file:rounded file:border-0 file:bg-slate-700 file:px-3 file:py-1 file:text-xs file:font-medium file:text-white`}
         />
-        <p className="mt-1.5 text-xs text-brand-muted">
-          Uma linha por usuário. As colunas são achadas pelo nome do cabeçalho; só &quot;Nome&quot; é obrigatória:
-          Nome, Login, E-mail, E-mail de acesso, Função, Nível de Acesso, Tipo, País, Usuário Superior, E-mail
-          Ocorrência, E-mail Checklist, E-mail Evento, Status, CPF, R.E., Telefone, Celular e Grupos de Sites
-          (separados por |, só para Cliente). O acesso é o &quot;E-mail de acesso&quot;; sem ele, o Login quando
-          tem formato de e-mail, senão o E-mail. Quem já existe no portal não é alterado. Nada é gravado antes de
-          Importar. Até 200 linhas.
-        </p>
       </div>
 
       {podeImportar && (
@@ -152,10 +144,6 @@ export function ImportarUsuariosForm() {
             maxLength={16}
             className={getInputClasses(false)}
           />
-          <p className="mt-1.5 text-xs text-brand-muted">
-            Vale para todos os usuários criados agora. De 8 a 16 caracteres, com maiúscula, minúscula, número e
-            símbolo, e que não apareça em vazamentos conhecidos. Cada pessoa troca a sua depois, em Trocar Senha.
-          </p>
         </div>
       )}
 

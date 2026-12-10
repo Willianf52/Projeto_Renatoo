@@ -26,12 +26,10 @@ const TEXTOS = {
   ANALISE: {
     campo: "Análise do Evento",
     botao: "Salvar análise",
-    ajuda: "A primeira análise muda o status da ocorrência para Em Análise.",
   },
   FINALIZACAO: {
     campo: "Ações Realizadas",
     botao: "Finalizar ocorrência",
-    ajuda: "Finalizar encerra a ocorrência: o status passa para Concluído e ela não recebe mais análises.",
   },
 } as const;
 
@@ -168,7 +166,6 @@ export function FormularioDeAndamento({
           </div>
           <div>
             <span className={rotulo}>Apoio</span>
-            <p className="mb-2 text-xs text-brand-muted">Escolha o grupo para preencher os usuários de apoio.</p>
             {/* `key`: ao trocar o grupo, remonta com os membros dele marcados. */}
             <SelecaoMultipla
               key={grupo}
@@ -183,9 +180,6 @@ export function FormularioDeAndamento({
       ) : (
         <div>
           <span className={rotulo}>Avisar sobre a Finalização</span>
-          <p className="mb-2 text-xs text-brand-muted">
-            Cada usuário escolhido recebe um e-mail avisando da finalização.
-          </p>
           <SelecaoMultipla
             name="avisar"
             opcoes={opcoes.usuarios}
@@ -207,12 +201,8 @@ export function FormularioDeAndamento({
           type="file"
           multiple
           accept={ACCEPT_DOS_ARQUIVOS}
-          aria-describedby={`${tipo}-arquivos-ajuda`}
           className="block w-full cursor-pointer rounded-lg border border-slate-800 bg-brand-navy text-sm text-brand-muted file:mr-4 file:cursor-pointer file:border-0 file:bg-slate-800 file:px-4 file:py-3 file:text-sm file:text-white hover:border-slate-700"
         />
-        <p id={`${tipo}-arquivos-ajuda`} className="mt-1.5 text-xs text-brand-muted">
-          Formatos permitidos: jpg, jpeg, png, zip, xls, xlsx e pdf. Até {MAXIMO_DE_ARQUIVOS} arquivos de 10 MB.
-        </p>
       </div>
 
       <div>
@@ -224,16 +214,11 @@ export function FormularioDeAndamento({
           name="emails_externos"
           type="text"
           autoComplete="off"
-          aria-describedby={`${tipo}-emails-ajuda`}
           className={getInputClasses(false)}
         />
-        <p id={`${tipo}-emails-ajuda`} className="mt-1.5 text-xs text-brand-muted">
-          Separe por vírgula. Cada endereço recebe este andamento por e-mail.
-        </p>
       </div>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-brand-muted">{textos.ajuda}</p>
         <Button type="submit" variant={ehAnalise ? "primary" : "danger"} loading={ocupado} disabled={ocupado}>
           {enviandoArquivos ? "Enviando arquivos..." : gravando ? "Salvando..." : textos.botao}
         </Button>

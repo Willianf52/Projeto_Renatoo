@@ -10,7 +10,6 @@ import { MAXIMO_DE_EMAILS, TIPOS_DE_EMAIL } from "./regras";
 const LISTAGEM = "/dashboard/cadastros/site-planta";
 
 const rotuloClasses = "mb-1.5 block text-xs font-medium uppercase tracking-wide text-brand-muted";
-const ajudaClasses = "mt-1.5 text-xs text-brand-muted";
 
 /**
  * "Alterar E-mails em Massa" do sistema antigo (Site/Planta), na mesma ordem:
@@ -52,9 +51,6 @@ export function EmailsEmMassaForm({ grupos, locais }: { grupos: OpcaoDeSelecao[]
           rotuloDoItem="local"
           textoSemOpcoes="Nenhum local cadastrado ainda."
         />
-        <p className={ajudaClasses}>
-          Ao selecionar um grupo, seus locais são incluídos na seleção. Também é possível escolher locais avulsos.
-        </p>
       </div>
 
       <div>
@@ -70,10 +66,6 @@ export function EmailsEmMassaForm({ grupos, locais }: { grupos: OpcaoDeSelecao[]
           placeholder="nome@empresa.com.br; outro@empresa.com.br"
           className={getInputClasses(false)}
         />
-        <p className={ajudaClasses}>
-          Separe por vírgula, ponto e vírgula ou um por linha. No máximo {MAXIMO_DE_EMAILS}. Estes e-mails substituem
-          os que os locais escolhidos já tinham na lista marcada abaixo.
-        </p>
       </div>
 
       <fieldset>
@@ -89,10 +81,6 @@ export function EmailsEmMassaForm({ grupos, locais }: { grupos: OpcaoDeSelecao[]
             </label>
           ))}
         </div>
-        <p className={ajudaClasses}>
-          Checklists: os &quot;E-mails Checklist&quot; do local, que recebem o aviso de inspeção. Eventos: os
-          &quot;E-mails Eventos&quot;, que recebem o aviso de ocorrência.
-        </p>
       </fieldset>
 
       <div className="flex items-center gap-3 pt-2">

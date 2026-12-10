@@ -46,7 +46,6 @@ function Campo({
   rotulo,
   defaultValue,
   obrigatorio,
-  dica,
   erro,
   inputMode,
 }: {
@@ -54,7 +53,6 @@ function Campo({
   rotulo: string;
   defaultValue: string;
   obrigatorio?: boolean;
-  dica?: string;
   erro: boolean;
   inputMode?: "numeric";
 }) {
@@ -73,7 +71,6 @@ function Campo({
         defaultValue={defaultValue}
         className={getInputClasses(erro)}
       />
-      {dica && <p className="mt-1.5 text-xs text-brand-muted">{dica}</p>}
     </div>
   );
 }
@@ -105,7 +102,7 @@ export function VeiculoForm({
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Campo id="placa" rotulo="Placa" defaultValue={valores.placa} obrigatorio dica="ABC-1234 ou ABC-1D23." erro={comErro} />
+        <Campo id="placa" rotulo="Placa" defaultValue={valores.placa} obrigatorio erro={comErro} />
         <Campo id="modelo" rotulo="Modelo" defaultValue={valores.modelo} obrigatorio erro={comErro} />
         <Campo id="cor" rotulo="Cor" defaultValue={valores.cor} erro={comErro} />
         <Campo id="empresa" rotulo="Empresa" defaultValue={valores.empresa} erro={comErro} />
@@ -117,7 +114,6 @@ export function VeiculoForm({
           rotulo="Km da última revisão"
           defaultValue={valores.kmUltimaRevisao}
           inputMode="numeric"
-          dica="Para o veículo que já chega rodado. Depois, a revisão registrada atualiza sozinha."
           erro={comErro}
         />
         <div>

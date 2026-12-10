@@ -59,13 +59,11 @@ function SimNao({ id, rotulo, valor }: { id: string; rotulo: string; valor: bool
 function Prazo({
   prefixo,
   rotulo,
-  ajuda,
   quantidade,
   unidade,
 }: {
   prefixo: string;
   rotulo: string;
-  ajuda: string;
   quantidade: string;
   unidade: string;
 }) {
@@ -83,7 +81,6 @@ function Prazo({
           pattern="\d*"
           maxLength={6}
           defaultValue={quantidade}
-          aria-describedby={`${prefixo}_ajuda`}
           className={getInputClasses(false)}
         />
         <Selecao id={`${prefixo}_unidade`} name={`${prefixo}_unidade`} defaultValue={unidade}>
@@ -94,9 +91,6 @@ function Prazo({
           ))}
         </Selecao>
       </div>
-      <p id={`${prefixo}_ajuda`} className="mt-1.5 text-xs text-brand-muted">
-        {ajuda}
-      </p>
     </div>
   );
 }
@@ -166,11 +160,6 @@ export function EventoForm({
               </option>
             ))}
           </Selecao>
-          <p className="mt-1.5 text-xs text-brand-muted">
-            {temSubtipos
-              ? "Este evento tem subtipos, então fica na raiz."
-              : "Com um superior, este evento vira um SubTipo dele no Registrar Evento."}
-          </p>
         </div>
       </div>
 
@@ -192,14 +181,12 @@ export function EventoForm({
         <Prazo
           prefixo="tempo"
           rotulo="Tempo para Atendimento"
-          ajuda="Prazo para atender a ocorrência, mostrado no cadastro. Vazio ou 0: sem prazo."
           quantidade={valores.tempoQuantidade}
           unidade={valores.tempoUnidade}
         />
         <Prazo
           prefixo="bloqueio"
           rotulo="Bloqueio de Repetição"
-          ajuda="No Registrar Evento, recusa outro deste evento no mesmo site dentro do intervalo. Vazio ou 0: sem bloqueio."
           quantidade={valores.bloqueioQuantidade}
           unidade={valores.bloqueioUnidade}
         />
@@ -214,13 +201,8 @@ export function EventoForm({
           name="emails"
           rows={2}
           defaultValue={valores.emails}
-          aria-describedby="emails_ajuda"
           className={`${getInputClasses(false)} resize-y`}
         />
-        <p id="emails_ajuda" className="mt-1.5 text-xs text-brand-muted">
-          Recebem o aviso quando abre uma ocorrência deste evento, junto com os contatos do site. Separe por vírgula; até{" "}
-          {MAXIMO_DE_EMAILS}.
-        </p>
       </div>
 
       <div>
@@ -232,7 +214,6 @@ export function EventoForm({
           rotuloDoItem="site"
           textoSemOpcoes="Nenhum site cadastrado ainda."
         />
-        <p className="mt-1.5 text-xs text-brand-muted">Nenhum marcado: o evento vale para todos os sites.</p>
       </div>
 
       {/* "Permissoes de visualizacao" do sistema de referencia (0089). */}
@@ -240,10 +221,6 @@ export function EventoForm({
         <legend className="px-1 text-xs font-medium uppercase tracking-wide text-brand-muted">
           Permissões de visualização
         </legend>
-        <p className="text-xs text-brand-muted">
-          Nenhum grupo marcado: o evento aparece para todos. Com Grupo de Locais, só nos sites desses grupos; com Grupo
-          de Usuários, só para quem é de um deles.
-        </p>
         <div className="grid gap-4 md:grid-cols-2">
           {(
             [
@@ -276,14 +253,12 @@ export function EventoForm({
           <Prazo
             prefixo="finalizacao"
             rotulo="Tempo para Finalização"
-            ajuda="Prazo para finalizar a ocorrência. Com a finalização automática, ela é encerrada quando o prazo vence."
             quantidade={valores.finalizacaoQuantidade}
             unidade={valores.finalizacaoUnidade}
           />
           <Prazo
             prefixo="prorrogacao"
             rotulo="Tempo de Prorrogação de Atendimento"
-            ajuda="Quanto o prazo de atendimento pode ser prorrogado. Vazio ou 0: sem prorrogação."
             quantidade={valores.prorrogacaoQuantidade}
             unidade={valores.prorrogacaoUnidade}
           />
