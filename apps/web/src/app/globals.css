@@ -178,6 +178,22 @@ h3 {
 [data-densidade="compacta"] {
   --text-xs: 0.6875rem;
   --text-sm: 0.75rem;
+  /* Espacos 25% menores (dono, 10/12/2026: "quase tudo tenho que ficar
+     arrastando"). Todo padding, margem, vao e altura do Tailwind le
+     `--spacing`, entao a tela inteira encolhe junto, sem mexer em ~150
+     arquivos. Medido no notebook: o Editar Checklist foi de 3,1 para 2,4
+     telas de altura e a lista de checklists parou de rolar para o lado. */
+  --spacing: 0.1875rem;
+}
+
+/* Campos do portal: 33px de altura e texto de 13px (eram 50px e 16px). Vale
+   para todo input, select e textarea dentro do portal, inclusive os filtros;
+   caixa de marcar e radio ficam como estao. O login, fora do portal, segue
+   com os campos grandes. */
+[data-densidade="compacta"] :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea) {
+  padding-top: 0.375rem;
+  padding-bottom: 0.375rem;
+  font-size: 0.8125rem;
 }
 
 [data-densidade="compacta"] :is(h1, h2).text-sm {
