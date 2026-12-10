@@ -23,13 +23,17 @@ type ChecklistDoEmail = {
   tipo: string;
   motivo: string | null;
   criado_em: string;
-  modelos_checklist: { nome: string } | null;
+  modelo_id: number | null;
+  modelos_checklist: { nome: string; tipo_calculo?: string | null } | null;
   visitas: { sites: { nome: string } | null; profiles: { nome_completo: string | null } | null } | null;
   checklist_respostas: { resposta: string; perguntas_checklist: { tipo_resposta: string; peso?: number | null } | null }[];
 };
 
 /** "Nao conforme" e nota, pela mesma regra do Historico (`montarLinha`). */
-export function resumoDasRespostas(respostas: ChecklistDoEmail["checklist_respostas"]): {
+export function resumoDasRespostas(
+  respostas: ChecklistDoEmail["checklist_respostas"],
+  calculo: { tipoCalculo?: string | null; totalPerguntas?: number } = {},
+): {
   naoConformidades: number;
   nota: number | null;
 } {
@@ -43,7 +47,7 @@ export function resumoDasRespostas(respostas: ChecklistDoEmail["checklist_respos
 
   return {
     naoConformidades: comTipo.filter((r) => r.tipo !== "SN" && r.resposta === "NAO").length,
-    nota: notaDoChecklist(comTipo),
+    nota: notaDoChecklist(comTipo, calculo),
   };
 }
 
@@ -76,8 +80,8 @@ export async function processarFilaDeEmailsDeChecklist(
   const { data: checklists, error: erroDeLeitura } = await admin
     .from("checklists_visita")
     .select(
-      `id, tipo, motivo, criado_em,
-       modelos_checklist ( nome ),
+      `id, tipo, motivo, criado_em, modelo_id,
+       modelos_checklist ( nome, tipo_calculo ),
        visitas ( sites ( nome ), profiles ( nome_completo ) ),
        checklist_respostas ( resposta, perguntas_checklist ( tipo_resposta, peso ) )`,
     )
@@ -89,6 +93,19 @@ export async function processarFilaDeEmailsDeChecklist(
   }
 
   const porId = new Map(((checklists ?? []) as unknown as ChecklistDoEmail[]).map((c) => [c.id, c]));
+
+  // Perguntas ativas de cada modelo do lote, para o % de Preenchimento (0125).
+  // Falhou a leitura, a nota desse tipo sai sobre as respondidas.
+  const modelosDoLote = [...new Set([...porId.values()].flatMap((c) => (c.modelo_id === null ? [] : [c.modelo_id])))];
+  const perguntasPorModelo = new Map<number, number>();
+  if (modelosDoLote.length > 0) {
+    const { data: perguntas } = await admin
+      .from("perguntas_checklist")
+      .select("modelo_id")
+      .eq("ativo", true)
+      .in("modelo_id", modelosDoLote);
+    for (const { modelo_id } of perguntas ?? []) perguntasPorModelo.set(modelo_id, (perguntasPorModelo.get(modelo_id) ?? 0) + 1);
+  }
 
   // Um PDF por checklist, e nao por destinatario: o mesmo checklist vai para
   // todos os gestores do lote. Falhou o PDF, o aviso sai sem o anexo -- quem
@@ -127,7 +144,10 @@ export async function processarFilaDeEmailsDeChecklist(
         enviadoEm: c.criado_em,
         motivo: c.motivo,
         link: `${origem}/dashboard/checklistlab/historico-de-checklist/${c.id}`,
-        ...resumoDasRespostas(c.checklist_respostas ?? []),
+        ...resumoDasRespostas(c.checklist_respostas ?? [], {
+          tipoCalculo: c.modelos_checklist?.tipo_calculo,
+          totalPerguntas: c.modelo_id === null ? undefined : perguntasPorModelo.get(c.modelo_id),
+        }),
       });
 
       const idExterno = await enviarEmailDeOcorrencia({

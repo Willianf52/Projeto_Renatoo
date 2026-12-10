@@ -37,7 +37,11 @@ function bancoFalso(lote: Linha[], tentativas = 1) {
   const from = () => ({
     select: () => ({
       in: async () => ({ data: [CHECKLIST], error: null }),
-      eq: () => ({ maybeSingle: async () => ({ data: { tentativas }, error: null }) }),
+      eq: () => ({
+        maybeSingle: async () => ({ data: { tentativas }, error: null }),
+        // Perguntas ativas dos modelos do lote (% de Preenchimento, 0127).
+        in: async () => ({ data: [], error: null }),
+      }),
     }),
     update: (dados: Record<string, unknown>) => ({
       eq: async (_coluna: string, id: number) => {

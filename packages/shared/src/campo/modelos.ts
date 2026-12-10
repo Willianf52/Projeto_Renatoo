@@ -64,28 +64,70 @@ export function rotuloDaResposta(tipo: TipoDeResposta, resposta: RespostaDoCheck
  * Calculada, e nao guardada, por decisao de 30/09/2026: e funcao pura das
  * respostas, entao nao ha coluna para ficar desencontrada delas.
  *
- * PESO (0108): cada resposta conta o peso da pergunta (1 a 10). Ausente ou
- * invalido vale 1, e com peso 1 em todas a conta e a de antes. A mesma regra
- * esta no banco, em `historico_de_checklist`.
+ * PESO (0108): na Media Ponderada e no Somatorio, cada resposta conta o peso
+ * da pergunta (1 a 10). Ausente ou invalido vale 1. Ver `notaDoChecklist`.
  */
 export function pesoDaPergunta(peso: number | null | undefined): number {
   return typeof peso === "number" && Number.isFinite(peso) && peso >= 1 ? Math.min(Math.floor(peso), 10) : 1;
 }
 
+/**
+ * "Tipo Calculo" do cadastro do checklist (0125). Decisao do dono (10/12):
+ * valem Somatorio, Media Aritmetica, Media Ponderada e % de Preenchimento.
+ * Media Harmonica, Desvio Padrao e Notas 0-100 so tem sentido com pergunta de
+ * nota numerica, que o sistema nao tem: ficam salvos e contam como Media
+ * Aritmetica. A mesma regra esta no banco, em `nota_pelo_tipo_de_calculo`.
+ */
+export const TIPOS_DE_CALCULO = [
+  "somatorio",
+  "media_aritmetica",
+  "media_ponderada",
+  "media_harmonica",
+  "desvio_padrao",
+  "notas_0_a_100",
+  "percentual_de_preenchimento",
+] as const;
+export type TipoDeCalculo = (typeof TIPOS_DE_CALCULO)[number];
+
+/** Valor desconhecido ou ausente: Media Aritmetica, o padrao do cadastro. */
+export function tipoDeCalculo(valor: string | null | undefined): TipoDeCalculo {
+  return (TIPOS_DE_CALCULO as readonly string[]).includes(valor ?? "") ? (valor as TipoDeCalculo) : "media_aritmetica";
+}
+
+/**
+ * - Media Aritmetica: % de Conforme entre Conforme e Nao conforme, cada
+ *   pergunta valendo 1 (o peso nao conta).
+ * - Media Ponderada: a mesma fatia, cada pergunta valendo o seu peso.
+ * - Somatorio: a soma dos pesos das perguntas Conforme (pontos, nao %).
+ * - % de Preenchimento: respondidas sobre o total de perguntas do checklist
+ *   (`totalPerguntas`; ausente, as respondidas). Conta todas as respostas,
+ *   inclusive N.A. e Sim/Nao.
+ */
 export function notaDoChecklist(
   respostas: readonly { tipo: TipoDeResposta; resposta: RespostaDoChecklist; peso?: number | null }[],
+  opcoes: { tipoCalculo?: string | null; totalPerguntas?: number } = {},
 ): number | null {
+  const tipo = tipoDeCalculo(opcoes.tipoCalculo);
+
+  if (tipo === "percentual_de_preenchimento") {
+    const total = Math.max(opcoes.totalPerguntas ?? respostas.length, respostas.length);
+    return total === 0 ? null : Math.round((respostas.length / total) * 100);
+  }
+
+  const ponderada = tipo === "media_ponderada" || tipo === "somatorio";
   let medidas = 0;
   let conformes = 0;
 
-  for (const { tipo, resposta, peso } of respostas) {
-    if (tipo === "SN" || resposta === "NA") continue;
-    const p = pesoDaPergunta(peso);
+  for (const { tipo: tipoDaPergunta, resposta, peso } of respostas) {
+    if (tipoDaPergunta === "SN" || resposta === "NA") continue;
+    const p = ponderada ? pesoDaPergunta(peso) : 1;
     medidas += p;
     if (resposta === "SIM") conformes += p;
   }
 
-  return medidas === 0 ? null : Math.round((conformes / medidas) * 100);
+  if (medidas === 0) return null;
+  if (tipo === "somatorio") return conformes;
+  return Math.round((conformes / medidas) * 100);
 }
 
 export type ModeloResumido = {

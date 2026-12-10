@@ -32,6 +32,8 @@ update public.profiles set ativo = true, cargo = 'INSPETOR' where id = 'f0000000
 insert into public.modelos_checklist (nome) values ('Modelo A 0108'), ('Modelo B 0108');
 insert into ids_teste select 'a', id from public.modelos_checklist where nome = 'Modelo A 0108';
 insert into ids_teste select 'b', id from public.modelos_checklist where nome = 'Modelo B 0108';
+-- A nota ponderada passou a ser escolha do modelo (Tipo Calculo, 0127).
+update public.modelos_checklist set tipo_calculo = 'media_ponderada' where nome = 'Modelo A 0108';
 
 insert into public.perguntas_checklist (modelo_id, ordem, texto, tipo_resposta)
   select (select valor from ids_teste where chave = 'a'), o, 'P' || o || ' 0108', case when o = 4 then 'CN' else 'CNA' end
