@@ -2879,6 +2879,18 @@ export type Database = {
         Args: { v: Database["public"]["Tables"]["visitas"]["Row"] }
         Returns: string
       }
+      nota_pelo_tipo_de_calculo: {
+        Args: {
+          p_conformes: number
+          p_conformes_peso: number
+          p_medidas: number
+          p_medidas_peso: number
+          p_respondidas: number
+          p_tipo: string
+          p_total: number
+        }
+        Returns: number
+      }
       ocorrencias_de_evento: {
         Args: {
           p_filtros?: Json

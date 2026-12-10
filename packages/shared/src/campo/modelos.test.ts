@@ -6,6 +6,7 @@ import {
   notaDoChecklist,
   respostasDoTipo,
   rotuloDaResposta,
+  tipoDeCalculo,
   tipoDePreenchimento,
   tipoDeResposta,
   visualizacaoNoApp,
@@ -124,7 +125,7 @@ describe("nota com peso (0108)", () => {
       notaDoChecklist([
         { tipo: "CNA", resposta: "SIM", peso: 3 },
         { tipo: "CNA", resposta: "NAO", peso: 1 },
-      ]),
+      ], { tipoCalculo: "media_ponderada" }),
     ).toBe(75);
   });
 
@@ -134,7 +135,7 @@ describe("nota com peso (0108)", () => {
         { tipo: "CNA", resposta: "SIM" },
         { tipo: "CNA", resposta: "NAO", peso: 0 },
         { tipo: "CN", resposta: "NAO", peso: Number.NaN },
-      ]),
+      ], { tipoCalculo: "media_ponderada" }),
     ).toBe(33);
   });
 
@@ -144,8 +145,42 @@ describe("nota com peso (0108)", () => {
         { tipo: "SN", resposta: "NAO", peso: 10 },
         { tipo: "CNA", resposta: "NA", peso: 10 },
         { tipo: "CNA", resposta: "SIM", peso: 2 },
-      ]),
+      ], { tipoCalculo: "media_ponderada" }),
     ).toBe(100);
+  });
+});
+
+describe("tipo de calculo da nota (0125, etapa 4)", () => {
+  const respostas = [
+    { tipo: "CNA" as const, resposta: "SIM" as const, peso: 3 },
+    { tipo: "CNA" as const, resposta: "NAO" as const, peso: 1 },
+    { tipo: "CNA" as const, resposta: "NA" as const, peso: 1 },
+    { tipo: "SN" as const, resposta: "SIM" as const, peso: 1 },
+  ];
+
+  it("Media Aritmetica (o padrao) ignora o peso", () => {
+    expect(notaDoChecklist(respostas)).toBe(50);
+    expect(notaDoChecklist(respostas, { tipoCalculo: "media_aritmetica" })).toBe(50);
+  });
+
+  it("Media Ponderada conta o peso", () => {
+    expect(notaDoChecklist(respostas, { tipoCalculo: "media_ponderada" })).toBe(75);
+  });
+
+  it("Somatorio soma os pesos dos Conformes", () => {
+    expect(notaDoChecklist(respostas, { tipoCalculo: "somatorio" })).toBe(3);
+  });
+
+  it("% de Preenchimento: respondidas sobre o total de perguntas", () => {
+    expect(notaDoChecklist(respostas, { tipoCalculo: "percentual_de_preenchimento", totalPerguntas: 8 })).toBe(50);
+    expect(notaDoChecklist([], { tipoCalculo: "percentual_de_preenchimento", totalPerguntas: 0 })).toBeNull();
+  });
+
+  it("Harmonica, Desvio Padrao, Notas 0-100 e valor estranho contam como Media Aritmetica", () => {
+    for (const tipo of ["media_harmonica", "desvio_padrao", "notas_0_a_100", "xyz", null]) {
+      expect(notaDoChecklist(respostas, { tipoCalculo: tipo })).toBe(50);
+    }
+    expect(tipoDeCalculo("xyz")).toBe("media_aritmetica");
   });
 });
 

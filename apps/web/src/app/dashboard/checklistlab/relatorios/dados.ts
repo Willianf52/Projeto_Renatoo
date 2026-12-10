@@ -9,6 +9,7 @@ import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
 import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
+import { contarPerguntasAtivasPorModelo } from "../historico-de-checklist/queries";
 
 /**
  * Base dos tres relatorios com nota do ChecklistLab (issue #209): Analitico
@@ -17,8 +18,9 @@ import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
  * outra -- na referencia nao batem (o mesmo checklist sai 0% num relatorio e
  * 100 no medidor do outro).
  *
- * A CONTA E A DA NOTA (`notaDoChecklist`, shared): % de Conforme entre as
- * respostas Conforme e Nao conforme. "Nao se aplica" e perguntas Sim/Nao
+ * A CONTA E A DA NOTA (`notaDoChecklist`, shared), pelo Tipo Calculo de cada
+ * modelo (0125); no padrao, % de Conforme entre as respostas Conforme e Nao
+ * conforme. "Nao se aplica" e perguntas Sim/Nao
  * ficam de fora, e sem nada para medir o valor e vazio, nao zero. Na
  * referencia o percentual sai do "valor" cadastrado em cada resposta, que a
  * maioria dos checklists de la nem preencheu -- por isso la so aparece 0 ou
@@ -127,13 +129,17 @@ export type ChecklistLido = {
   siteId: number;
   site: string;
   respostas: { pergunta: PerguntaLida; resposta: string }[];
+  /** Tipo Calculo do modelo (0125); ausente vale Media Aritmetica. */
+  tipoCalculo?: string | null;
+  /** Perguntas ativas do modelo hoje, para o % de Preenchimento. */
+  totalPerguntas?: number;
 };
 
 type ChecklistDoBanco = {
   id: number;
   criado_em: string;
   modelo_id: number;
-  modelos_checklist: { nome: string; ativo: boolean } | null;
+  modelos_checklist: { nome: string; ativo: boolean; tipo_calculo?: string | null } | null;
   visitas: { sites: { id: number; nome: string; grupos_sites: { nome: string } | null } | null } | null;
   checklist_respostas: {
     resposta: string;
@@ -150,7 +156,7 @@ type ChecklistDoBanco = {
 };
 
 const SELECT = `id, criado_em, modelo_id,
-  modelos_checklist!inner ( nome, ativo ),
+  modelos_checklist!inner ( nome, ativo, tipo_calculo ),
   visitas!inner ( funcionario_id, sites!inner ( id, nome, grupo_site_id, grupos_sites ( nome ) ) ),
   checklist_respostas ( resposta, perguntas_checklist ( id, ordem, texto, tipo_resposta, peso, grupo_pergunta_id,
     grupos_perguntas ( nome, ordem ) ) )`;
@@ -169,6 +175,7 @@ export function paraChecklist(c: ChecklistDoBanco): ChecklistLido {
     dia: diaEmBrasilia(c.criado_em),
     modeloId: c.modelo_id,
     modelo: c.modelos_checklist?.nome ?? "",
+    tipoCalculo: c.modelos_checklist?.tipo_calculo ?? null,
     siteId: site?.id ?? 0,
     site: site ? (site.grupos_sites?.nome ? `${site.grupos_sites.nome} - ${site.nome}` : site.nome) : "",
     respostas: c.checklist_respostas
@@ -212,7 +219,11 @@ export async function getChecklists(filtros: Filtros): Promise<ChecklistLido[]> 
   if (atingiuTeto) {
     erro(gerarIdDeRequisicao(), "Relatórios do ChecklistLab: teto de leitura atingido; o período está incompleto.");
   }
-  return recortarPorAtividade(linhas.map(paraChecklist), filtros.atividade);
+  const perguntasPorModelo = await contarPerguntasAtivasPorModelo(supabase);
+  return recortarPorAtividade(
+    linhas.map((linha) => ({ ...paraChecklist(linha), totalPerguntas: perguntasPorModelo.get(linha.modelo_id) ?? 0 })),
+    filtros.atividade,
+  );
 }
 
 /**
@@ -249,6 +260,7 @@ function nota(c: ChecklistLido): number | null {
   return notaDoChecklist(
     // O banco so guarda SIM, NAO e NA (check da 0042); o cast so nomeia isso.
     c.respostas.map((r) => ({ tipo: r.pergunta.tipo, resposta: r.resposta as RespostaDoChecklist, peso: r.pergunta.peso })),
+    { tipoCalculo: c.tipoCalculo, totalPerguntas: c.totalPerguntas },
   );
 }
 

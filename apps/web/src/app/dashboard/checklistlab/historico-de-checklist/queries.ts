@@ -301,7 +301,7 @@ export type ChecklistBruto = {
   criado_em: string;
   /** Nulo na CORRETIVA (check `checklists_visita_modelo_por_tipo`, 0061). */
   modelo_id: number | null;
-  modelos_checklist: { nome: string } | null;
+  modelos_checklist: { nome: string; tipo_calculo?: string | null } | null;
   visitas: {
     criado_em: string;
     /** So na listagem: o link "Visualizar Inspecao" filtra as coletas dele. */
@@ -349,8 +349,8 @@ export type HistoricoLinha = {
   respondidas: number;
   totalPerguntas: number;
   naoConformidades: number;
-  /** `notaDoChecklist` do shared: percentual de Conforme entre as perguntas
-   * de conformidade, sem "Nao se aplica" nem Sim/Nao. `null` sem o que medir. */
+  /** `notaDoChecklist` do shared, pelo Tipo Calculo do modelo. `null` sem o
+   * que medir. */
   nota: number | null;
   /** A agenda que o checklist cumpre (0087); vazio no avulso. */
   agenda: string;
@@ -414,7 +414,7 @@ export function montarLinha(bruto: ChecklistBruto, totalPerguntas: number): Hist
     respondidas: respostas.length,
     totalPerguntas,
     naoConformidades: nao,
-    nota: notaDoChecklist(comTipo),
+    nota: notaDoChecklist(comTipo, { tipoCalculo: bruto.modelos_checklist?.tipo_calculo, totalPerguntas }),
     // A agenda vem da funcao do banco (0087); a linha montada aqui (detalhe)
     // nao a consulta.
     agenda: "",
@@ -540,7 +540,7 @@ export type Historico = {
  * `buscarEmPaginas` porque o cadastro importado passa das mil linhas do
  * `max_rows` do PostgREST, e o corte seria calado.
  */
-async function contarPerguntasAtivasPorModelo(
+export async function contarPerguntasAtivasPorModelo(
   supabase: SupabaseClient<Database>,
 ): Promise<Map<number, number>> {
   const { linhas } = await buscarEmPaginas<{ modelo_id: number }>(
@@ -908,7 +908,7 @@ type ChecklistDetalheBruto = Omit<ChecklistBruto, "checklist_respostas"> & {
  */
 const SELECT_DO_DETALHE = `
   id, numero, ano, tipo, motivo, criado_em, visita_id, assinatura_path, modelo_id,
-  modelos_checklist ( nome ),
+  modelos_checklist ( nome, tipo_calculo ),
   checklist_assinaturas ( ordem, nome ),
   visitas (
     criado_em,
