@@ -167,7 +167,7 @@ jobs:
       # So os servicos que `gen types` e o pgTAP precisam. O resto (studio,
       # realtime, storage, edge runtime...) e imagem baixada e container subido
       # a toa.
-      - run: pnpm exec supabase start -x studio,realtime,storage-api,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor
+      - run: bash .github/scripts/subir-supabase.sh -x studio,realtime,storage-api,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor
 
       - run: pnpm run types:generate
 
@@ -234,7 +234,7 @@ jobs:
       # checklist sobe a assinatura no bucket e o painel a le de volta. O
       # `seed.sql` roda sozinho no start e traz os sites e QR codes em que os
       # specs se apoiam.
-      - run: pnpm exec supabase start -x studio,realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - run: bash .github/scripts/subir-supabase.sh -x studio,realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
 
       # `status -o env` escreve `NOME="valor"`; o $GITHUB_ENV guardaria as
       # aspas como parte do valor, entao elas saem aqui. Tudo local e
@@ -310,7 +310,7 @@ jobs:
 
       # Mesmo stack do `e2e`, com storage: o cenario de campo do teste de carga
       # sobe a assinatura do checklist no bucket, como o app faz.
-      - run: pnpm exec supabase start -x studio,realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
+      - run: bash .github/scripts/subir-supabase.sh -x studio,realtime,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor,postgres-meta
 
       - name: Credenciais do stack local
         run: |

@@ -1,0 +1,76 @@
+name: Vigia da CI
+
+# Quando a CI falha na `main` (depois de um merge), olha o log e decide:
+#
+# - FALHA DA MAQUINA (Docker que nao liga o banco, limite do registro de
+#   imagens, rede): roda de novo so o que falhou, UMA vez. Nao e defeito do
+#   codigo e rodar de novo costuma passar.
+# - QUALQUER OUTRA FALHA, ou a maquina falhando de novo na segunda tentativa:
+#   abre (ou comenta) uma issue "CI falhou na main", que chega ao dono pelo
+#   GitHub, com o nome dos jobs e passos que falharam e o link da execucao.
+#
+# Sem IA e sem custo (dono, 14/12/2026). PR nao entra: la a falha aparece na
+# propria PR para quem esta mexendo.
+#
+# O REPOSITORIO E PUBLICO: a issue leva so nome de job, nome de passo e link,
+# nunca trecho de log.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+
+permissions:
+  actions: write
+  issues: write
+  contents: read
+
+jobs:
+  vigiar:
+    if: ${{ github.event.workflow_run.conclusion == 'failure' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      RUN_ID: ${{ github.event.workflow_run.id }}
+      TENTATIVA: ${{ github.event.workflow_run.run_attempt }}
+      LINK: ${{ github.event.workflow_run.html_url }}
+      COMMIT: ${{ github.event.workflow_run.head_sha }}
+    steps:
+      - name: Falha da maquina ou do codigo?
+        id: tipo
+        run: |
+          gh run view "$RUN_ID" --log-failed > log.txt 2>/dev/null || true
+          if grep -qiE "failed to start docker container|Error response from daemon|toomanyrequests|Rate exceeded|ECONNRESET|ETIMEDOUT|502 Bad Gateway|503 Service Unavailable|The runner has received a shutdown signal|lost communication with the server" log.txt; then
+            echo "tipo=maquina" >> "$GITHUB_OUTPUT"
+          else
+            echo "tipo=codigo" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Maquina, primeira vez -> rodar de novo
+        if: ${{ steps.tipo.outputs.tipo == 'maquina' && github.event.workflow_run.run_attempt == 1 }}
+        run: |
+          gh run rerun "$RUN_ID" --failed
+          echo "Falha da maquina do GitHub: rodando de novo o que falhou." >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Codigo, ou maquina de novo -> avisar o dono
+        if: ${{ steps.tipo.outputs.tipo == 'codigo' || github.event.workflow_run.run_attempt > 1 }}
+        run: |
+          falhas=$(gh api "repos/$GH_REPO/actions/runs/$RUN_ID/attempts/$TENTATIVA/jobs" \
+            --jq '.jobs[] | select(.conclusion=="failure") | "- **\(.name)**: \([.steps[] | select(.conclusion=="failure") | .name] | join(", "))"')
+          if [ "${{ steps.tipo.outputs.tipo }}" = "maquina" ]; then
+            motivo="A maquina do GitHub falhou de novo na tentativa $TENTATIVA (Docker, rede ou limite de imagens). Vale rodar de novo mais tarde."
+          else
+            motivo="Parece erro de codigo ou de teste: abrir o link e ver o passo que falhou."
+          fi
+          corpo=$(printf 'Execucao: %s\nCommit: %s\nTentativa: %s\n\n%s\n\nO que falhou:\n%s\n' \
+            "$LINK" "${COMMIT:0:7}" "$TENTATIVA" "$motivo" "$falhas")
+
+          aberta=$(gh issue list --state open --search 'in:title "CI falhou na main"' --json number --jq '.[0].number // empty')
+          if [ -n "$aberta" ]; then
+            gh issue comment "$aberta" --body "$corpo"
+          else
+            gh issue create --title "CI falhou na main" --body "$corpo"
+          fi
