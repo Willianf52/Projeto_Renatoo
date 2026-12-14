@@ -17,7 +17,7 @@
     "apresentar": "node scripts/apresentar.mjs"
   },
   "dependencies": {
-    "@expo-google-fonts/inter": "^0.4.2",
+    "@expo-google-fonts/inter": "^0.4.3",
     "@projeto-renatoo/shared": "workspace:*",
     "@react-navigation/native": "^7.4.1",
     "@react-navigation/native-stack": "^7.19.2",
