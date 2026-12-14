@@ -46,7 +46,7 @@
     "react-native-svg": "15.16.0"
   },
   "devDependencies": {
-    "@sentry/cli": "2.58.6",
+    "@sentry/cli": "4.6.0",
     "@types/react": "~19.3.0",
     "@vitest/coverage-v8": "^5.1.2",
     "typescript": "~6.0.3",
