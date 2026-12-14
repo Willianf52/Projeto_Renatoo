@@ -219,6 +219,31 @@ h3 {
   --spacing: 0.25rem;
 }
 
+/* Tabelas como as do sistema de referencia (dono, 14/12/2026, testado ao
+   vivo no Cadastro de Eventos): o texto das linhas ja era identico (12px);
+   o que deixava a tela com cara de letra pequena era o cabecalho em
+   maiusculas espacadas e os botoes de editar/apagar menores. Cabecalho em
+   escrita normal e botoes das linhas em 28px com icone de 14px. */
+[data-densidade="compacta"] main thead th {
+  text-transform: none;
+  letter-spacing: 0.02em;
+}
+
+html[data-tema="escuro"] [data-densidade="compacta"] main thead th {
+  color: rgb(176 188 200);
+}
+
+[data-densidade="compacta"] main tbody td :is(a, button):has(> svg) {
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+}
+
+[data-densidade="compacta"] main tbody td :is(a, button) > svg {
+  width: 14px;
+  height: 14px;
+}
+
 /* O tema escuro imprime mal: sem isto, "Exportar para PDF" (window.print())
    sairia com fundo navy cobrindo a folha inteira. Vale para qualquer tela, nao
    so as de exportar -- imprimir a aplicacao, de onde for, deve sair legivel
