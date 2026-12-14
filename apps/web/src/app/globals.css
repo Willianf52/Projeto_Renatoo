@@ -244,6 +244,21 @@ html[data-tema="escuro"] [data-densidade="compacta"] main thead th {
   height: 14px;
 }
 
+/* Rotulos dos campos dos formularios como no sistema de referencia (dono,
+   14/12/2026, testado ao vivo no Registrar Evento): escrita normal, 12px e
+   negrito, no lugar de maiusculas espacadas de 11px. Os campos ja eram
+   iguais (36px, texto de 12px). */
+[data-densidade="compacta"] main label.uppercase {
+  text-transform: none;
+  letter-spacing: normal;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+html[data-tema="escuro"] [data-densidade="compacta"] main label.uppercase {
+  color: rgb(176 188 200);
+}
+
 /* O tema escuro imprime mal: sem isto, "Exportar para PDF" (window.print())
    sairia com fundo navy cobrindo a folha inteira. Vale para qualquer tela, nao
    so as de exportar -- imprimir a aplicacao, de onde for, deve sair legivel
