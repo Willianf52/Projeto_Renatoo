@@ -34,7 +34,10 @@ import {
 import { formatarMinutos, LISTAGEM } from "./regras";
 
 const TABLE_COLUMNS = [...COLUNAS, "Ações"];
-const MIN_WIDTH = "min-w-[1280px]";
+// Sem largura minima (dono, 16/12/2026): com a largura fixa a tabela passava
+// da tela e as ultimas colunas so apareciam rolando de lado; na referencia
+// todas cabem. A coluna de texto longo quebra linha no lugar.
+const MIN_WIDTH = "min-w-0";
 
 type SearchParamsPromise = Promise<SearchParams>;
 
@@ -198,7 +201,7 @@ async function TabelaDeEventos({ searchParams }: { searchParams: SearchParamsPro
 
   const linhas = eventos.map((e) => [
     String(e.id),
-    e.nome,
+    <span key="nome" className="block min-w-36 whitespace-normal">{e.nome}</span>,
     e.descricao,
     e.superior,
     resumoDosSites(e.sites),
