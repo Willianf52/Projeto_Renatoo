@@ -148,6 +148,9 @@ chamou nem trava o cron:
   -- inclusive se a tabela nunca recebeu nada -- avisa. Protegida por
   `CRON_SECRET`: a Vercel manda `Authorization: Bearer <valor>` sozinha
   quando a variável está configurada no projeto.
+  **Desligado em 16/12/2026:** o agendamento saiu do `vercel.json` porque a
+  integração nunca foi usada e o aviso chegava todo dia. Para religar, devolver
+  a entrada `/api/cron/verificar-importacoes` (`0 12 * * *`) ao `vercel.json`.
 
 **Sem domínio verificado no Resend, os dois só entregam se
 `ALERTA_OPERACAO_EMAIL` for o mesmo e-mail do dono da conta Resend** -- ver o
