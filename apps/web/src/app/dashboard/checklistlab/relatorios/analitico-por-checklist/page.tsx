@@ -13,10 +13,10 @@ import {
   formatarData,
   formatarPercentual,
   getChecklists,
-  primeiro,
   type SearchParams,
 } from "../dados";
 import { FiltrosDosRelatorios } from "../FiltrosDosRelatorios";
+import { querystringCompleta } from "@/lib/filtros-multiplos";
 
 const ROTA = "/dashboard/checklistlab/relatorios/analitico-por-checklist";
 type SearchParamsPromise = Promise<SearchParams>;
@@ -56,12 +56,9 @@ export default function AnaliticoPorChecklistPage({ searchParams }: { searchPara
 }
 
 async function Exportar({ searchParams }: { searchParams: SearchParamsPromise }) {
-  const query = new URLSearchParams();
-  for (const [chave, valor] of Object.entries(await searchParams)) {
-    const v = primeiro(valor);
-    if (v) query.set(chave, v);
-  }
-  const sufixo = query.toString() ? `?${query.toString()}` : "";
+  // Todos os valores de cada filtro: com varias escolhas, so o primeiro
+  // mudaria o que o arquivo traz.
+  const sufixo = querystringCompleta(await searchParams);
   return (
     <div className="flex items-center gap-2">
       <Acao titulo="Exportar para Excel" href={`${ROTA}/export/excel${sufixo}`} tom="excel" target="_blank">

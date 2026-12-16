@@ -4,7 +4,7 @@ import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { filtrosParaRpc } from "@/lib/relatorios";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
-import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
+import { itensDaLista, listaDeIds, listaDeUuids } from "@/lib/filtros-multiplos";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -31,10 +31,10 @@ export function extrairFiltros(params: SearchParams): Filtros {
   return {
     dataInicial: dataValida(primeiro(params.data_inicial)),
     dataFinal: dataValida(primeiro(params.data_final)),
-    grupoUsuario: filtroDeId(primeiro(params.grupo_usuario)),
-    sites: filtroDeId(primeiro(params.sites)),
-    evento: filtroDeId(primeiro(params.evento)),
-    usuario: filtroDeUuid(primeiro(params.usuario)),
+    grupoUsuario: listaDeIds(params.grupo_usuario),
+    sites: listaDeIds(params.sites),
+    evento: listaDeIds(params.evento),
+    usuario: listaDeUuids(params.usuario),
   };
 }
 
@@ -202,7 +202,7 @@ export async function getMapaDeEventosPorSite(filtros: Filtros): Promise<MapaDeE
   // contagens -- um site sem evento com o filtro aplicado continua na tela, em
   // verde, como os demais.
   let consultaDeSites = supabase.from("sites").select("id, nome, grupos_sites ( nome )").eq("ativo", true);
-  if (filtros.sites) consultaDeSites = consultaDeSites.eq("id", Number(filtros.sites));
+  if (filtros.sites) consultaDeSites = consultaDeSites.in("id", itensDaLista(filtros.sites).map(Number));
 
   const p_filtros = filtrosParaRpc({
     site: filtros.sites,

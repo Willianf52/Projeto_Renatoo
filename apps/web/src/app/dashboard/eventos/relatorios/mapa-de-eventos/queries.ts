@@ -4,7 +4,7 @@ import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { filtrosParaRpc } from "@/lib/relatorios";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
-import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
+import { listaDeIds, listaDeUuids } from "@/lib/filtros-multiplos";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -53,14 +53,14 @@ export function extrairFiltros(params: SearchParams): Filtros {
   const tipo = primeiro(params.tipo_grafico);
   return {
     mes: mesValido(mes) ? mes : undefined,
-    evento: filtroDeId(primeiro(params.evento)),
+    evento: listaDeIds(params.evento),
     // Valor desconhecido na URL vira "sem grafico", nao um terceiro tipo.
     tipoDeGrafico: tipo === "barras" || tipo === "linhas" ? tipo : undefined,
-    sites: filtroDeId(primeiro(params.sites)),
-    usuario: filtroDeUuid(primeiro(params.usuario)),
-    atividade: filtroDeId(primeiro(params.atividade)),
-    grupoSite: filtroDeId(primeiro(params.grupo_site)),
-    grupoUsuario: filtroDeId(primeiro(params.grupo_usuario)),
+    sites: listaDeIds(params.sites),
+    usuario: listaDeUuids(params.usuario),
+    atividade: listaDeIds(params.atividade),
+    grupoSite: listaDeIds(params.grupo_site),
+    grupoUsuario: listaDeIds(params.grupo_usuario),
   };
 }
 

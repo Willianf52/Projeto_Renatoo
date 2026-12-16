@@ -12,14 +12,9 @@ import { FilterSelect } from "@/components/dashboard/FilterField";
 import { BarChartIcon, ExcelIcon, FilterIcon, PdfIcon, SearchIcon } from "@/components/dashboard/icons";
 import { formatarDiaCurto } from "@/lib/data-hora";
 import { ArvoreDoMapa } from "./ArvoreDoMapa";
-import {
-  extrairFiltros,
-  getMapaDeEventosPorSite,
-  getOpcoesFiltros,
-  LIMITE_DIAS,
-  primeiro,
-  type SearchParams,
-} from "./queries";
+import { FilterMultiSelect } from "@/components/dashboard/FilterMultiSelect";
+import { itensDaLista, querystringCompleta } from "@/lib/filtros-multiplos";
+import { extrairFiltros, getMapaDeEventosPorSite, getOpcoesFiltros, LIMITE_DIAS, type SearchParams } from "./queries";
 
 type SearchParamsPromise = Promise<SearchParams>;
 
@@ -59,13 +54,7 @@ export default function MapaDeEventosPorSitePage({ searchParams }: { searchParam
 }
 
 function montarQueryDeExportacao(params: SearchParams): string {
-  const query = new URLSearchParams();
-  for (const [chave, valor] of Object.entries(params)) {
-    const v = primeiro(valor);
-    if (v) query.set(chave, v);
-  }
-  const texto = query.toString();
-  return texto ? `?${texto}` : "";
+  return querystringCompleta(params);
 }
 
 async function AcoesDeExportacao({ searchParams }: { searchParams: SearchParamsPromise }) {
@@ -116,22 +105,22 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
         <FilterSelect label="Status" name="status" options={[]} />
       </div>
       <div className="xl:col-span-3">
-        <FilterSelect
+        <FilterMultiSelect
           label="Grupos Usuários"
           name="grupo_usuario"
-          defaultValue={filtros.grupoUsuario}
+          defaultValues={itensDaLista(filtros.grupoUsuario)}
           options={opcoes.gruposUsuarios}
         />
       </div>
 
       <div className="xl:col-span-3 xl:col-start-1">
-        <FilterSelect label="Sites" name="sites" defaultValue={filtros.sites} options={opcoes.sites} />
+        <FilterMultiSelect label="Sites" name="sites" defaultValues={itensDaLista(filtros.sites)} options={opcoes.sites} />
       </div>
       <div className="xl:col-span-3">
-        <FilterSelect label="Eventos" name="evento" defaultValue={filtros.evento} options={opcoes.eventos} />
+        <FilterMultiSelect label="Eventos" name="evento" defaultValues={itensDaLista(filtros.evento)} options={opcoes.eventos} />
       </div>
       <div className="xl:col-span-4">
-        <FilterSelect label="Usuários" name="usuario" defaultValue={filtros.usuario} options={opcoes.usuarios} />
+        <FilterMultiSelect label="Usuários" name="usuario" defaultValues={itensDaLista(filtros.usuario)} options={opcoes.usuarios} />
       </div>
       <Button type="submit" className="group w-full xl:col-span-2">
         <FilterIcon className="h-4 w-4 transition-transform duration-300 group-hover:rotate-12" />

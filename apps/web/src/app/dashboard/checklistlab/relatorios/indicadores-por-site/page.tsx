@@ -28,7 +28,7 @@ export default function IndicadoresPorSitePage({ searchParams }: { searchParams:
           </h1>
         </div>
         <Suspense fallback={<FiltrosEmGradeEsqueleto celulas={7} colunas="xl:grid-cols-4" />}>
-          <FiltrosDosRelatorios searchParams={searchParams} local="site" />
+          <FiltrosDosRelatorios searchParams={searchParams} local="site" variosChecklists />
         </Suspense>
       </div>
 

@@ -135,4 +135,13 @@ describe("recortarPorAtividade", () => {
     // A nota passa a ser a da atividade: Nao conforme no 1, Conforme no 2.
     expect(mediaDasNotas(soPortaria)).toBe(50);
   });
+
+  it("varias atividades: as respostas de todos os grupos escolhidos", () => {
+    const todos = new Set(dados.flatMap((c) => c.respostas.map((r) => r.pergunta.grupoId)));
+    const lista = [...todos].filter((g): g is number => g !== null).join(",");
+    const recortado = recortarPorAtividade(dados, lista);
+    expect(recortado.flatMap((c) => c.respostas).length).toBe(
+      dados.flatMap((c) => c.respostas).filter((r) => r.pergunta.grupoId !== null).length,
+    );
+  });
 });

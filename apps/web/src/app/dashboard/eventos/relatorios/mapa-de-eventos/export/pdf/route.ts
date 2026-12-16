@@ -1,4 +1,5 @@
 import { baixarPdfDeTabela } from "@/lib/pdf-de-tabela";
+import { paramsDaUrl } from "@/lib/filtros-multiplos";
 import {
   extrairFiltros,
   getMapaDeEventos,
@@ -8,7 +9,7 @@ import {
 } from "../../queries";
 
 export async function GET(request: Request) {
-  const filtros = extrairFiltros(Object.fromEntries(new URL(request.url).searchParams));
+  const filtros = extrairFiltros(paramsDaUrl(new URL(request.url).searchParams));
   return baixarPdfDeTabela("Mapa_de_Eventos.pdf", "Mapa de Eventos", async () => {
     const mapa = await getMapaDeEventos(filtros);
     return {

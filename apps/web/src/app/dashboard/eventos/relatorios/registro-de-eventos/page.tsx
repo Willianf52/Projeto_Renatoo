@@ -10,6 +10,8 @@ import {
 } from "@/components/dashboard/EsqueletosDeListagem";
 import { FilterDatePicker } from "@/components/dashboard/FilterDatePicker";
 import { FilterSelect } from "@/components/dashboard/FilterField";
+import { FilterMultiSelect } from "@/components/dashboard/FilterMultiSelect";
+import { itensDaLista, querystringCompleta } from "@/lib/filtros-multiplos";
 import {
   ChevronRightIcon,
   ClipboardListIcon,
@@ -18,18 +20,7 @@ import {
   PdfIcon,
   SearchIcon,
 } from "@/components/dashboard/icons";
-import {
-  BASES_DE_DATA,
-  extrairFiltros,
-  formatarPercentual,
-  getOpcoesFiltros,
-  getRegistroDeEventos,
-  primeiro,
-  TABLE_COLUMNS,
-  type Filtros,
-  type LinhaDeEvento,
-  type SearchParams,
-} from "./queries";
+import { BASES_DE_DATA, extrairFiltros, formatarPercentual, getOpcoesFiltros, getRegistroDeEventos, TABLE_COLUMNS, type Filtros, type LinhaDeEvento, type SearchParams } from "./queries";
 
 const MIN_WIDTH = "min-w-[880px]";
 const COLUNAS_DA_TELA = [...TABLE_COLUMNS, "Ações"];
@@ -78,14 +69,7 @@ export default function RegistroDeEventosPage({
 /** Mesmos filtros da tela, sem a paginacao -- exportar traz o periodo inteiro,
  * nao so a pagina visivel. */
 function montarQueryDeExportacao(params: SearchParams): string {
-  const query = new URLSearchParams();
-  for (const [chave, valor] of Object.entries(params)) {
-    if (chave === "pagina") continue;
-    const v = primeiro(valor);
-    if (v) query.set(chave, v);
-  }
-  const texto = query.toString();
-  return texto ? `?${texto}` : "";
+  return querystringCompleta(params, ["pagina"]);
 }
 
 async function AcoesDeExportacao({ searchParams }: { searchParams: SearchParamsPromise }) {
@@ -143,16 +127,16 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
           />
         </div>
         <div className="min-w-0 flex-1">
-          <FilterSelect label="Sites" name="sites" defaultValue={filtros.sites} options={opcoes.sites} />
+          <FilterMultiSelect label="Sites" name="sites" defaultValues={itensDaLista(filtros.sites)} options={opcoes.sites} />
         </div>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row">
         <div className="min-w-0 flex-1">
-          <FilterSelect label="Eventos" name="evento" defaultValue={filtros.evento} options={opcoes.eventos} />
+          <FilterMultiSelect label="Eventos" name="evento" defaultValues={itensDaLista(filtros.evento)} options={opcoes.eventos} />
         </div>
         <div className="min-w-0 flex-1">
-          <FilterSelect label="Usuários" name="usuario" defaultValue={filtros.usuario} options={opcoes.usuarios} />
+          <FilterMultiSelect label="Usuários" name="usuario" defaultValues={itensDaLista(filtros.usuario)} options={opcoes.usuarios} />
         </div>
         <div className="w-full lg:w-44">
           {/* Sem situacao de tratativa no schema: nem `leituras` nem `eventos`

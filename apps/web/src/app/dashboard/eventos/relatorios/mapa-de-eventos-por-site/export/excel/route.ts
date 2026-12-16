@@ -1,5 +1,6 @@
 import { paraCsv } from "@/lib/csv";
 import { colunasDeExportacao, extrairFiltros, getMapaDeEventosPorSite, paraLinhasDeExportacao } from "../../queries";
+import { paramsDaUrl } from "@/lib/filtros-multiplos";
 
 /**
  * "Exportar para Excel" desta tela: a arvore inteira aberta (organizacao,
@@ -9,7 +10,7 @@ import { colunasDeExportacao, extrairFiltros, getMapaDeEventosPorSite, paraLinha
  */
 export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams;
-  const filtros = extrairFiltros(Object.fromEntries(searchParams));
+  const filtros = extrairFiltros(paramsDaUrl(searchParams));
 
   const mapa = await getMapaDeEventosPorSite(filtros);
   const colunas = colunasDeExportacao(mapa?.dias ?? []);

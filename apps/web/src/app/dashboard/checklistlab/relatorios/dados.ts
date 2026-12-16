@@ -5,7 +5,8 @@ import {
   type TipoDeResposta,
 } from "@projeto-renatoo/shared";
 import { dataValida, listarDias, periodoEntreDatas } from "@/lib/data-hora";
-import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
+import { itensDaLista, listaDeIds } from "@/lib/filtros-multiplos";
+import { filtroDeUuid } from "@/lib/id-na-url";
 import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
@@ -68,10 +69,10 @@ export function extrairFiltros(params: SearchParams, agora: Date): Filtros {
     dataInicial: dataValida(primeiro(params.data_inicial)) ?? padrao.dataInicial,
     dataFinal: dataValida(primeiro(params.data_final)) ?? padrao.dataFinal,
     usuario: filtroDeUuid(primeiro(params.usuario)),
-    site: filtroDeId(primeiro(params.site)),
-    grupoSite: filtroDeId(primeiro(params.grupo_site)),
-    modelo: filtroDeId(primeiro(params.modelo)),
-    atividade: filtroDeId(primeiro(params.atividade)),
+    site: listaDeIds(params.site),
+    grupoSite: listaDeIds(params.grupo_site),
+    modelo: listaDeIds(params.modelo),
+    atividade: listaDeIds(params.atividade),
     situacao: situacao === "inativos" || situacao === "todos" ? situacao : "ativos",
   };
 }
@@ -207,12 +208,12 @@ export async function getChecklists(filtros: Filtros): Promise<ChecklistLido[]> 
 
   const { linhas, atingiuTeto } = await buscarEmPaginas<ChecklistDoBanco>((de, ate) => {
     let q = supabase.from("checklists_visita").select(SELECT).gte("criado_em", inicio).lt("criado_em", fim);
-    if (filtros.modelo) q = q.eq("modelo_id", Number(filtros.modelo));
+    if (filtros.modelo) q = q.in("modelo_id", itensDaLista(filtros.modelo).map(Number));
     if (filtros.situacao === "ativos") q = q.eq("modelos_checklist.ativo", true);
     if (filtros.situacao === "inativos") q = q.eq("modelos_checklist.ativo", false);
     if (filtros.usuario) q = q.eq("visitas.funcionario_id", filtros.usuario);
-    if (filtros.site) q = q.eq("visitas.sites.id", Number(filtros.site));
-    if (filtros.grupoSite) q = q.eq("visitas.sites.grupo_site_id", Number(filtros.grupoSite));
+    if (filtros.site) q = q.in("visitas.sites.id", itensDaLista(filtros.site).map(Number));
+    if (filtros.grupoSite) q = q.in("visitas.sites.grupo_site_id", itensDaLista(filtros.grupoSite).map(Number));
     return q.order("id", { ascending: true }).range(de, ate);
   });
 
@@ -228,15 +229,16 @@ export async function getChecklists(filtros: Filtros): Promise<ChecklistLido[]> 
 
 /**
  * Filtro "Atividades" (11/11/2026): so as respostas das perguntas daquele
- * Grupo de Perguntas, e so os checklists que tem alguma. A nota e o % de
+ * Grupo de Perguntas (ou daqueles grupos), e so os checklists que tem alguma. A nota e o % de
  * Conforme passam a ser os da atividade, como na referencia. Pura, para
  * testar.
  */
 export function recortarPorAtividade(checklists: ChecklistLido[], atividade: string | undefined): ChecklistLido[] {
   if (!atividade) return checklists;
-  const grupo = Number(atividade);
+  // Varias escolhas (16/12/2026): "1,2" vale para as perguntas dos dois grupos.
+  const grupos = new Set(itensDaLista(atividade).map(Number));
   return checklists
-    .map((c) => ({ ...c, respostas: c.respostas.filter((r) => r.pergunta.grupoId === grupo) }))
+    .map((c) => ({ ...c, respostas: c.respostas.filter((r) => r.pergunta.grupoId !== null && grupos.has(r.pergunta.grupoId)) }))
     .filter((c) => c.respostas.length > 0);
 }
 
