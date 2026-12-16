@@ -120,7 +120,7 @@ export default function HistoricoDeChecklistPage({
 
 /** Dependem so do `searchParams`, nao do banco -- por isso tem fronteira
  * propria e resolvem antes das outras duas. Na ordem e nas cores da
- * referencia: Excel, Respostas para Excel, PDF Unificado, PDF. */
+ * referencia: Excel, Respostas para Excel, Tela, PDF Unificado, PDF. */
 async function AcoesDeExportacao({ searchParams }: { searchParams: SearchParamsPromise }) {
   // Exportar traz o resultado inteiro do filtro, nao so a pagina visivel.
   const texto = querystringDe(await lerParams(searchParams), ["pagina", "salvo"]);
@@ -140,6 +140,17 @@ async function AcoesDeExportacao({ searchParams }: { searchParams: SearchParamsP
         target="_blank"
       >
         <ExcelIcon className="h-4 w-4" />
+      </Acao>
+      {/* "Exportar para Tela": o mesmo PDF Unificado, aberto numa aba nova
+          em vez de baixar (16/12/2026); no antigo e uma pagina com os
+          checklists do filtro um embaixo do outro, o mesmo conteudo. */}
+      <Acao
+        titulo="Exportar para Tela"
+        href={`${LISTAGEM}/export/pdf-unificado${query ? `${query}&tela=1` : "?tela=1"}`}
+        tom="excel"
+        target="_blank"
+      >
+        <ClipboardListIcon className="h-4 w-4" />
       </Acao>
       <Acao
         titulo="Exportar para PDF Unificado"
