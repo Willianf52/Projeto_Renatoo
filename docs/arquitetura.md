@@ -293,8 +293,9 @@ multiempresa), o que não existe no novo.
 `POST /api/importar/coletas`, autenticado por `x-importacao-secret` comparado
 em tempo constante. Escreve com `service_role` e registra **toda tentativa**
 em `importacoes` (0033), inclusive as recusadas. O cron diário da Vercel
-(`/api/cron/verificar-importacoes`, 12:00 UTC) alerta quando a integração
-fica em silêncio. Contrato completo em `docs/importacao-de-coletas.md`.
+(`/api/cron/verificar-importacoes`) alertava quando a integração
+ficava em silêncio; o agendamento saiu do `vercel.json` em 16/12/2026 (a
+integração nunca foi usada e o alerta chegava todo dia sem motivo). Contrato completo em `docs/importacao-de-coletas.md`.
 
 ### Aviso de troca de senha
 
