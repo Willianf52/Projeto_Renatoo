@@ -20,6 +20,7 @@ import {
 } from "@/components/dashboard/icons";
 import { FUSO_DO_PROJETO } from "@/lib/data-hora";
 import { podeVerTodaAOperacao } from "@/lib/permissoes";
+import { AlternarFiltros } from "./AlternarFiltros";
 import { aceitaAndamento } from "./andamentos";
 import { DescricaoDoEvento } from "./DescricaoDoEvento";
 import { QuadroArrastavel, type CartaoArrastavel } from "./QuadroArrastavel";
@@ -57,6 +58,7 @@ const COLUNAS = [
   "Ações",
 ];
 const MIN_WIDTH = "min-w-[1180px]";
+const ID_DOS_FILTROS = "filtros-do-painel";
 
 type SearchParamsPromise = Promise<SearchParams>;
 
@@ -96,6 +98,9 @@ async function Conteudo({ searchParams }: { searchParams: SearchParamsPromise })
     quadro ? getTodasAsLinhas(filtros) : Promise.resolve(null),
   ]);
   const consulta = consultaDosFiltros(params);
+  // Filtros fechados, como no sistema de referencia (16/12/2026); abertos
+  // quando ha filtro na URL, para quem filtrou ver o que esta filtrando.
+  const filtrosAbertos = consulta !== "";
 
   return (
     <>
@@ -128,11 +133,12 @@ async function Conteudo({ searchParams }: { searchParams: SearchParamsPromise })
             >
               <ExcelIcon className="h-4 w-4" />
             </Acao>
+            <AlternarFiltros alvo={ID_DOS_FILTROS} abertoNoInicio={filtrosAbertos} />
           </div>
         </div>
 
-        <Suspense fallback={<FiltrosEmGradeEsqueleto celulas={19} colunas="xl:grid-cols-4" />}>
-          <FormularioDeFiltros filtros={filtros} />
+        <Suspense fallback={filtrosAbertos ? <FiltrosEmGradeEsqueleto celulas={19} colunas="xl:grid-cols-4" /> : null}>
+          <FormularioDeFiltros filtros={filtros} aberto={filtrosAbertos} />
         </Suspense>
 
         <ModoDeVisualizacao params={params} visao={filtros.visao} />
@@ -148,7 +154,7 @@ async function Conteudo({ searchParams }: { searchParams: SearchParamsPromise })
             totalItems={painel.total}
             buildPageHref={(pagina) => hrefDaPagina(params, pagina)}
             emptyTitle="Nenhum evento encontrado"
-            emptyDescription="Ajuste o período ou os filtros acima para localizar registros."
+            emptyDescription="Ajuste o período ou os filtros no botão de funil para localizar registros."
             minWidth={MIN_WIDTH}
             rotulo="Painel de eventos"
           />
@@ -273,11 +279,11 @@ function ResumoPorStatus({ painel }: { painel: Painel }) {
   );
 }
 
-async function FormularioDeFiltros({ filtros }: { filtros: Filtros }) {
+async function FormularioDeFiltros({ filtros, aberto }: { filtros: Filtros; aberto: boolean }) {
   const opcoes = await getOpcoesFiltros();
 
   return (
-    <form method="get" className="grid grid-cols-1 gap-3 border-b border-slate-800 p-4 sm:grid-cols-2 xl:grid-cols-4">
+    <form id={ID_DOS_FILTROS} hidden={!aberto} method="get" className="grid grid-cols-1 gap-3 border-b border-slate-800 p-4 sm:grid-cols-2 xl:grid-cols-4">
       <FilterDatePicker label="Data Inicial" name="data_inicial" defaultValue={filtros.dataInicial} />
       <FilterDatePicker label="Data Final" name="data_final" defaultValue={filtros.dataFinal} />
       <div className="sm:col-span-2">
