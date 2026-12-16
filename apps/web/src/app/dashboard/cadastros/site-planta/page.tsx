@@ -75,7 +75,7 @@ function Hierarquia({ site }: { site: SiteRow }) {
   const niveis = montarHierarquia(site);
 
   return (
-    <span className="inline-flex flex-wrap items-center gap-1">
+    <span className="inline-flex min-w-24 flex-wrap items-center gap-1 whitespace-normal">
       {niveis.map((nivel, indice) => (
         <span key={indice} className="inline-flex items-center gap-1">
           {indice > 0 && <span className="text-brand-muted">›</span>}
@@ -91,7 +91,18 @@ function Hierarquia({ site }: { site: SiteRow }) {
 // A ultima coluna so existe na tela: a exportacao (COLUNAS_EXPORTACAO) nao a
 // tem, pelo mesmo motivo que a de coletas nao tem.
 const TABLE_COLUMNS = [...COLUNAS_EXPORTACAO, "Ações"];
-const MIN_WIDTH = "min-w-[1100px]";
+// Sem largura minima e com Nome, Sigla, Hierarquia, Observacao e Cidade
+// quebrando linha (dono, 16/12/2026): com 1100px a tabela passava da tela e
+// Status e Cidade so apareciam rolando de lado; na referencia todas as colunas
+// cabem. Nome, Sigla e Hierarquia ficam com ao menos 96px para nao virarem
+// uma palavra por linha.
+const MIN_WIDTH = "min-w-0";
+const COLUNAS_QUE_QUEBRAM = new Map<number, string>([
+  [COLUNAS_EXPORTACAO.indexOf("Nome"), "block min-w-24 whitespace-normal"],
+  [COLUNAS_EXPORTACAO.indexOf("Sigla"), "block min-w-24 whitespace-normal"],
+  [COLUNAS_EXPORTACAO.indexOf("Observação"), "block whitespace-normal"],
+  [COLUNAS_EXPORTACAO.indexOf("Cidade"), "block whitespace-normal"],
+]);
 
 /** `auto-fit` pelo mesmo motivo da tela de Usuarios: sao cinco campos e um
  * numero fixo de colunas por breakpoint quebraria a linha. */
@@ -317,6 +328,8 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
     ...toTableRow(site).map((celula, indice) => {
       if (indice === INDICE_HIERARQUIA) return <Hierarquia key="hierarquia" site={site} />;
       if (indice === INDICE_LAT_LONG) return <PinoDoMapa key="lat-long" site={site} />;
+      const quebra = COLUNAS_QUE_QUEBRAM.get(indice);
+      if (quebra && celula) return <span key={indice} className={quebra}>{celula}</span>;
       return celula;
     }),
     podeAdministrar ? (
