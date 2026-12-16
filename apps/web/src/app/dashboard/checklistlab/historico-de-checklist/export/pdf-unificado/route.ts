@@ -15,7 +15,10 @@ import { TETO_DO_PDF_UNIFICADO, extrairFiltros, getHistorico } from "../../queri
 export const maxDuration = 60;
 
 export async function GET(request: Request) {
-  const filtros = extrairFiltros(Object.fromEntries(new URL(request.url).searchParams));
+  const parametros = new URL(request.url).searchParams;
+  // `tela=1` e o "Exportar para Tela": o mesmo PDF, aberto no navegador.
+  const naTela = parametros.get("tela") === "1";
+  const filtros = extrairFiltros(Object.fromEntries(parametros));
 
   try {
     const historico = await getHistorico(filtros);
@@ -25,7 +28,7 @@ export async function GET(request: Request) {
     return new Response(Buffer.from(pdf), {
       headers: {
         "Content-Type": "application/pdf",
-        "Content-Disposition": 'attachment; filename="pdf-unificado.pdf"',
+        "Content-Disposition": `${naTela ? "inline" : "attachment"}; filename="pdf-unificado.pdf"`,
         "Cache-Control": "private, no-store",
       },
     });
