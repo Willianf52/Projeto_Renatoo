@@ -179,20 +179,29 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
             semOpcaoVazia
           />
         </div>
-        <FilterDatePicker label="Data Inicial" name="data_inicial" defaultValue={filtros.dataInicial} />
-        <FilterDatePicker label="Data Final" name="data_final" defaultValue={filtros.dataFinal} />
-        <FilterInput label="Número/Ano" name="numero_ano" defaultValue={filtros.numeroAno} />
-        <div className="xl:col-span-5">
+        {/* Datas e Numero/Ano com 2 colunas (dono, 16/12/2026): com 1 a data
+            aparecia cortada; na referencia esses campos tem ~150px. Origem
+            desce para a segunda linha, como la. */}
+        <div className="xl:col-span-2">
+          <FilterDatePicker label="Data Inicial" name="data_inicial" defaultValue={filtros.dataInicial} />
+        </div>
+        <div className="xl:col-span-2">
+          <FilterDatePicker label="Data Final" name="data_final" defaultValue={filtros.dataFinal} />
+        </div>
+        <div className="xl:col-span-2">
+          <FilterInput label="Número/Ano" name="numero_ano" defaultValue={filtros.numeroAno} />
+        </div>
+        <div className="xl:col-span-4">
           <FilterMultiSelect label="Checklists" name="modelo" options={opcoes.modelos} defaultValues={filtros.modelos} />
         </div>
+
         <div className="xl:col-span-2">
           <FilterSelect label="Origem" name="origem" defaultValue={filtros.origem} options={ORIGEM_OPCOES} />
         </div>
-
         <div className="xl:col-span-4">
           <FilterMultiSelect label="Sites" name="site" options={opcoes.sites} defaultValues={filtros.sites} />
         </div>
-        <div className="xl:col-span-4">
+        <div className="xl:col-span-3">
           <FilterMultiSelect
             label="Grupos Sites"
             name="grupo_site"
@@ -200,7 +209,7 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
             defaultValues={filtros.gruposSites}
           />
         </div>
-        <div className="xl:col-span-4">
+        <div className="xl:col-span-3">
           <FilterMultiSelect
             label="Grupos Usuários"
             name="grupo_usuario"
