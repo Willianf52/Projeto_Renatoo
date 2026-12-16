@@ -205,7 +205,7 @@ async function TabelaDeEventos({ searchParams }: { searchParams: SearchParamsPro
     e.descricao,
     e.superior,
     resumoDosSites(e.sites),
-    e.emails.join(", "),
+    <span key="emails" className="block whitespace-normal">{e.emails.join(", ")}</span>,
     formatarMinutos(e.tempoAtendimentoMinutos),
     formatarMinutos(e.bloqueioRepeticaoMinutos),
     e.ativo ? "ATIVO" : "INATIVO",
@@ -232,6 +232,7 @@ async function TabelaDeEventos({ searchParams }: { searchParams: SearchParamsPro
       totalPages={1}
       totalItems={eventos.length}
       minWidth={MIN_WIDTH}
+      titulosQuebram
       emptyTitle={filtros.busca ? "Nenhum evento encontrado" : "Nenhum evento nesta situação"}
       emptyDescription="Ajuste a busca ou o status acima."
     />

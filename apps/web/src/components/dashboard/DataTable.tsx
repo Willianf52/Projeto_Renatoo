@@ -47,6 +47,7 @@ export function DataTable({
   rotulo = "Resultados",
   rodape,
   cartaoCompacto,
+  titulosQuebram = false,
 }: {
   columns: string[];
   /** ReactNode e nao string: a coluna "Acoes" das telas de cadastro leva
@@ -85,6 +86,9 @@ export function DataTable({
    * Nao vale para o rodape: so use em tela sem linha de total.
    */
   cartaoCompacto?: CartaoCompacto;
+  /** Titulo longo ("Tempo para Atendimento") quebra em duas linhas em vez de
+   * alargar a coluna: para a tabela caber na tela sem rolar de lado. */
+  titulosQuebram?: boolean;
 }) {
   const podeVoltar = page > 1;
   const podeAvancar = totalPages > 0 && page < totalPages;
@@ -134,7 +138,7 @@ export function DataTable({
                     <th
                       key={column}
                       scope="col"
-                      className={`sticky top-0 whitespace-nowrap border-b border-slate-800 px-4 py-3.5 ${FUNDO_FIXO} ${
+                      className={`sticky top-0 ${titulosQuebram ? "whitespace-normal" : "whitespace-nowrap"} border-b border-slate-800 px-4 py-3.5 ${FUNDO_FIXO} ${
                         indice === 0
                           ? `left-0 z-20 ${DIVISORIA_DO_CANTO}`
                           : column === COLUNA_DE_ACOES
