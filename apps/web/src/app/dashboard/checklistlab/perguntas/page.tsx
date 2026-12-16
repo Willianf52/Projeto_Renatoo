@@ -26,7 +26,11 @@ import { getPerguntas, modeloDoFiltro, toTableRow, PAGE_SIZE, type PerguntaFiltr
 import { CLASSES_DO_TOM, HOVER_DO_TOM } from "@/components/dashboard/tons-de-acao";
 
 const TABLE_COLUMNS = ["Checklist", "Ordem", "Pergunta", "Grupo", "Respostas", "Obrigatória", "Tipo de Evento", "Status", "Ações"];
-const MIN_WIDTH = "min-w-[1100px]";
+// Sem largura minima (dono, 16/12/2026): com a largura fixa a tabela passava
+// da tela e as ultimas colunas so apareciam rolando de lado; na referencia
+// todas cabem. A coluna de texto longo quebra linha no lugar.
+const MIN_WIDTH = "min-w-0";
+const QUEBRA = "block min-w-40 whitespace-normal";
 
 /** Modelo e busca dividem a sobra; Status fica com a largura do botao Filtrar. */
 const GRADE_DE_FILTROS = "grid grid-cols-1 gap-3 xl:grid-cols-[1fr_1fr_13rem]";
@@ -188,9 +192,11 @@ async function TabelaDePerguntas({ searchParams }: { searchParams: SearchParamsP
   const filtradoPorModelo = modeloDoFiltro(filtros.modelo) !== null;
 
   const rows = resultado.rows.map((pergunta) => [
-    ...toTableRow(pergunta).slice(0, 3),
+    ...toTableRow(pergunta).slice(0, 2),
+    <span key="pergunta" className={QUEBRA}>{toTableRow(pergunta)[2]}</span>,
     <Grupo key="grupo" pergunta={pergunta} />,
-    ...toTableRow(pergunta).slice(3),
+    <span key="respostas" className={QUEBRA}>{toTableRow(pergunta)[3]}</span>,
+    ...toTableRow(pergunta).slice(4),
     podeAdministrar ? (
       <div key={pergunta.id} className="flex items-center gap-2">
         <Acao
