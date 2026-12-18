@@ -110,7 +110,7 @@ function Linha({
     <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
       <label htmlFor={id} className="text-sm font-semibold text-white sm:pt-2">
         {rotulo}
-        {obrigatorio && <span className="text-red-400">*</span>}
+        {obrigatorio && <span aria-hidden="true" className="text-red-400">*</span>}
       </label>
       <div className="min-w-0">{children}</div>
     </div>
@@ -122,7 +122,7 @@ function RotuloNaLinha({ id, rotulo, obrigatorio }: { id: string; rotulo: string
   return (
     <label htmlFor={id} className="shrink-0 text-sm font-semibold text-white sm:pt-2">
       {rotulo}
-      {obrigatorio && <span className="text-red-400">*</span>}
+      {obrigatorio && <span aria-hidden="true" className="text-red-400">*</span>}
     </label>
   );
 }

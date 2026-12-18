@@ -76,7 +76,7 @@ const TELAS_COM_SESSAO: [nome: string, caminho: string][] = [
   ["coletas-importadas", "/dashboard/inspecoes/coletas-importadas"],
   ["registro-de-rondas", "/dashboard/inspecoes/relatorios/registro-de-rondas"],
   ["site-planta", "/dashboard/cadastros/site-planta"],
-  ["site-planta-novo", "/dashboard/cadastros/site-planta/novo"],
+  ["site-planta-novo", "/dashboard/cadastros/site-planta?novo=1"],
   ["historico-de-checklist", "/dashboard/checklistlab/historico-de-checklist"],
   // Revisao de 30/11/2026: a tela que a gestao mais abre em Eventos.
   ["painel-de-eventos", "/dashboard/eventos/painel-de-eventos"],
