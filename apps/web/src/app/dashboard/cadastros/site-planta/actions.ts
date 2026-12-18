@@ -17,6 +17,8 @@ export type ValoresDoSite = {
   nome: string;
   sigla: string;
   grupoSiteId: string;
+  /** Grupos a mais (0130): so cadastro, nao mudam escopo nem checklist. */
+  gruposExtras: string[];
   tipoServicoId: string;
   responsavelId: string;
   siteSuperiorId: string;
@@ -67,11 +69,31 @@ export type EstadoDoFormulario = {
   valores?: ValoresDoSite;
 };
 
+/**
+ * "Grupo de Sites" e de varias escolhas, como no antigo (0130). O principal
+ * (`sites.grupo_site_id`, que decide o escopo do cliente e o checklist) fica
+ * o que ja era, se continuar marcado; senao, o primeiro marcado. Os outros
+ * viram extras. Sem `grupos_site` no envio (planilha, chamadas antigas), vale
+ * o `grupo_site_id` de sempre.
+ */
+export function separarGrupos(formData: FormData): { principal: string; extras: string[] } {
+  const marcados = Array.from(
+    new Set(formData.getAll("grupos_site").map((v) => String(v).trim()).filter((v) => /^[0-9]+$/.test(v))),
+  );
+  if (marcados.length === 0) return { principal: texto(formData, "grupo_site_id"), extras: [] };
+
+  const atual = texto(formData, "grupo_principal");
+  const principal = marcados.includes(atual) ? atual : marcados[0];
+  return { principal, extras: marcados.filter((g) => g !== principal) };
+}
+
 function extrairValores(formData: FormData): ValoresDoSite {
+  const grupos = separarGrupos(formData);
   return {
     nome: texto(formData, "nome"),
     sigla: texto(formData, "sigla"),
-    grupoSiteId: texto(formData, "grupo_site_id"),
+    grupoSiteId: grupos.principal,
+    gruposExtras: grupos.extras,
     tipoServicoId: texto(formData, "tipo_servico_id"),
     responsavelId: texto(formData, "responsavel_id"),
     siteSuperiorId: texto(formData, "site_superior_id"),
@@ -353,10 +375,12 @@ export async function salvarSite(
 
   const supabase = await createClient();
 
+  let idDoSite: number;
   if (id === null) {
-    const { error } = await supabase.from("sites").insert(validacao.linha);
+    const { data, error } = await supabase.from("sites").insert(validacao.linha).select("id").single();
 
-    if (error) return { erro: traduzirErroPostgres(error.code, MENSAGENS_DE_ERRO), valores };
+    if (error || !data) return { erro: traduzirErroPostgres(error?.code, MENSAGENS_DE_ERRO), valores };
+    idDoSite = data.id;
   } else {
     // `.select()` nao e enfeite -- ver `lib/escrita-rls.ts`: um UPDATE barrado
     // pelo RLS nao devolve erro, devolve zero linhas alteradas.
@@ -368,10 +392,40 @@ export async function salvarSite(
       "Você não tem permissão para editar este site, ou ele não existe mais.",
     );
     if (!verificacao.ok) return { erro: verificacao.erro, valores };
+    idDoSite = id;
+  }
+
+  const extras = await gravarGruposExtras(supabase, idDoSite, valores.gruposExtras.map(Number));
+  if (!extras.ok) {
+    return { erro: "O site foi salvo, mas os grupos a mais não. Abra o site e salve de novo.", valores };
   }
 
   revalidatePath(LISTAGEM);
   redirect(`${LISTAGEM}?salvo=1`);
+}
+
+/**
+ * Deixa os grupos extras do site iguais a `grupos` (0130): apaga os que
+ * sairam e inclui os que entraram. O RLS da tabela decide quem pode.
+ */
+async function gravarGruposExtras(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  siteId: number,
+  grupos: number[],
+): Promise<{ ok: boolean }> {
+  let apagar = supabase.from("sites_grupos_extras").delete().eq("site_id", siteId);
+  if (grupos.length > 0) apagar = apagar.not("grupo_site_id", "in", `(${grupos.join(",")})`);
+  const { error: erroAoApagar } = await apagar;
+  if (erroAoApagar) return { ok: false };
+
+  if (grupos.length === 0) return { ok: true };
+  const { error } = await supabase
+    .from("sites_grupos_extras")
+    .upsert(
+      grupos.map((grupo) => ({ site_id: siteId, grupo_site_id: grupo })),
+      { onConflict: "site_id,grupo_site_id", ignoreDuplicates: true },
+    );
+  return { ok: !error };
 }
 
 /** Colunas que a "Cópia completa" leva do site original (todas menos id,
@@ -406,12 +460,21 @@ export async function duplicarSite(_estado: EstadoDaCopia, formData: FormData): 
   if (erroLeitura || !original) return { erro: "O site não existe mais. Recarregue a página." };
 
   const copia = original as unknown as Database["public"]["Tables"]["sites"]["Insert"];
-  const { error } = await supabase.from("sites").insert({
-    ...copia,
-    nome: `${copia.nome} cópia`,
-    sigla: copia.sigla ? `${copia.sigla} cópia` : null,
-  });
-  if (error) return { erro: traduzirErroPostgres(error.code, MENSAGENS_DE_ERRO) };
+  const { data: nova, error } = await supabase
+    .from("sites")
+    .insert({
+      ...copia,
+      nome: `${copia.nome} cópia`,
+      sigla: copia.sigla ? `${copia.sigla} cópia` : null,
+    })
+    .select("id")
+    .single();
+  if (error || !nova) return { erro: traduzirErroPostgres(error?.code, MENSAGENS_DE_ERRO) };
+
+  // Os grupos a mais (0130) vao junto: e uma copia completa.
+  const { data: extras } = await supabase.from("sites_grupos_extras").select("grupo_site_id").eq("site_id", id);
+  const gravados = await gravarGruposExtras(supabase, nova.id, (extras ?? []).map((e) => e.grupo_site_id));
+  if (!gravados.ok) return { erro: "A cópia foi criada, mas os grupos a mais não. Abra a cópia e salve de novo." };
 
   revalidatePath(LISTAGEM);
   redirect(`${LISTAGEM}?salvo=1`);

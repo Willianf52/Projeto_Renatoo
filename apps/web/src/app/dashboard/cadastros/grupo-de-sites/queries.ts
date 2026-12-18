@@ -113,7 +113,7 @@ export async function getGruposSites(filtros: GrupoSiteFiltros): Promise<{
   if (grupos.length === 0) return { rows: [], totalItems: count ?? 0 };
 
   const idsDosPais = [...new Set(grupos.map((g) => g.grupo_pai_id).filter((id): id is number => id !== null))];
-  const [pais, sites] = await Promise.all([
+  const [pais, sites, extras] = await Promise.all([
     idsDosPais.length === 0
       ? Promise.resolve({ data: [], error: null })
       : supabase.from("grupos_sites").select("id, nome").in("id", idsDosPais),
@@ -128,11 +128,25 @@ export async function getGruposSites(filtros: GrupoSiteFiltros): Promise<{
         .order("id")
         .range(de, ate),
     ),
+    // Sites em que o grupo e extra (0130): contam no grupo, como no antigo,
+    // onde o site pode estar em varios grupos.
+    buscarEmPaginas<{ grupo_site_id: number }>((de, ate) =>
+      supabase
+        .from("sites_grupos_extras")
+        .select("grupo_site_id, sites!inner ( ativo )")
+        .in("grupo_site_id", grupos.map((g) => g.id))
+        .eq("sites.ativo", true)
+        .order("id")
+        .range(de, ate),
+    ),
   ]);
   if (pais.error) throw pais.error;
 
   return {
-    rows: montarLinhasDaLista(grupos, (pais.data ?? []) as { id: number; nome: string }[], sites.linhas),
+    rows: montarLinhasDaLista(grupos, (pais.data ?? []) as { id: number; nome: string }[], [
+      ...sites.linhas,
+      ...extras.linhas,
+    ]),
     totalItems: count ?? 0,
   };
 }
@@ -153,7 +167,7 @@ export async function getGruposSitesParaExportar(
     supabase
       .from("grupos_sites")
       // `sites ( nome, ativo )`: so o Excel usa (coluna "Sites"); o PDF ignora.
-      .select("id, nome, descricao, ativo, sites ( nome, ativo )")
+      .select("id, nome, descricao, ativo, sites ( nome, ativo ), extras:sites_grupos_extras ( sites ( nome, ativo ) )")
       .order("nome", { ascending: true })
       .range(0, LIMITE_EXPORTACAO),
     busca,
@@ -163,7 +177,16 @@ export async function getGruposSitesParaExportar(
   const { data, error } = await query;
   if (error) throw error;
 
-  return resultadoExportacao((data ?? []) as unknown as GrupoSiteParaExportar[]);
+  // Os sites em que o grupo e extra (0130) entram na mesma coluna "Sites".
+  type ComExtras = GrupoSiteParaExportar & { extras?: { sites: { nome: string; ativo: boolean } | null }[] };
+  const linhas = ((data ?? []) as unknown as ComExtras[]).map(({ extras, ...grupo }) => ({
+    ...grupo,
+    sites: [
+      ...(grupo.sites ?? []),
+      ...(extras ?? []).flatMap((e) => (e.sites ? [e.sites] : [])),
+    ],
+  }));
+  return resultadoExportacao(linhas);
 }
 
 export async function getGrupoSite(id: number): Promise<GrupoSiteDetalhe | null> {

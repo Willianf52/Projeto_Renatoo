@@ -423,15 +423,18 @@ export function SiteForm({
         </div>
       </Linha>
 
-      <Linha id="grupo_site_id" rotulo="Grupo de Sites" obrigatorio>
+      <Linha rotulo="Grupo de Sites" obrigatorio>
+        {/* Varias escolhas, como no antigo (0130). O grupo principal (o que
+            decide o que o cliente ve e o checklist) fica o atual, se continuar
+            marcado; os outros sao so cadastro. Ver `separarGrupos`. */}
+        <input type="hidden" name="grupo_principal" value={valores.grupoSiteId} />
         <div className="max-w-sm">
-          <Select
-            id="grupo_site_id"
-            name="grupo_site_id"
-            required
+          <FilterMultiSelect
+            label="Grupo de Sites"
+            name="grupos_site"
             options={opcoes.gruposSites}
-            defaultValue={valores.grupoSiteId}
-            vazio=""
+            defaultValues={[valores.grupoSiteId, ...valores.gruposExtras].filter(Boolean)}
+            textoVazio=""
           />
         </div>
       </Linha>

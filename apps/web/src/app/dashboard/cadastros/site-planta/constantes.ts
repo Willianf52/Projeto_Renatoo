@@ -11,6 +11,8 @@ export const VALORES_VAZIOS = {
   nome: "",
   sigla: "",
   grupoSiteId: "",
+  /** Grupos a mais (0130). `as string[]`: sem ele o tipo seria `never[]`. */
+  gruposExtras: [] as string[],
   tipoServicoId: "",
   responsavelId: "",
   siteSuperiorId: "",
@@ -61,6 +63,8 @@ export type SiteParaFormulario = {
   nome: string;
   sigla: string | null;
   grupo_site_id: number;
+  /** Embed de `sites_grupos_extras` (0130); ausente em consulta antiga. */
+  grupos_extras?: { grupo_site_id: number }[];
   tipo_servico_id: number | null;
   responsavel_id: string | null;
   site_superior_id: number | null;
@@ -114,6 +118,7 @@ export function valoresDoSite(site: SiteParaFormulario): typeof VALORES_VAZIOS {
     nome: site.nome,
     sigla: site.sigla ?? "",
     grupoSiteId: String(site.grupo_site_id),
+    gruposExtras: (site.grupos_extras ?? []).map((g) => String(g.grupo_site_id)),
     tipoServicoId: site.tipo_servico_id === null ? "" : String(site.tipo_servico_id),
     responsavelId: site.responsavel_id ?? "",
     siteSuperiorId: site.site_superior_id === null ? "" : String(site.site_superior_id),

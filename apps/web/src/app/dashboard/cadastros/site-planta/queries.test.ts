@@ -26,7 +26,7 @@ const { createClientMock, fromResultado, chamadas } = vi.hoisted(() => {
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 
-const { caminhosDosSites, extrairFiltros, getSitesParaExportar, montarOpcoesDeSuperior, ordenarPelaArvore, toTableRow, COLUNAS_EXPORTACAO, LIMITE_EXPORTACAO } =
+const { caminhosDosSites, doGrupo, extrairFiltros, getSitesParaExportar, montarOpcoesDeSuperior, ordenarPelaArvore, toTableRow, COLUNAS_EXPORTACAO, LIMITE_EXPORTACAO } =
   await import("./queries");
 
 /** Filtros minimos para as consultas; `situacao` e obrigatoria desde que
@@ -236,7 +236,8 @@ describe("getSitesParaExportar", () => {
     );
 
     const eqs = chamadas.filter((c) => c.metodo === "eq").map((c) => c.args);
-    expect(eqs).toContainEqual(["grupo_site_id", "1"]);
+    // O grupo filtra em memoria (principal ou extra, 0130): ver `doGrupo`.
+    expect(eqs).not.toContainEqual(["grupo_site_id", "1"]);
     expect(eqs).toContainEqual(["tipo_servico_id", "2"]);
     expect(eqs).toContainEqual(["responsavel_id", "e75fb18e-35e4-4a7f-82ec-7ec3b2fed0a3"]);
     expect(eqs).toContainEqual(["ativo", false]);
@@ -339,5 +340,22 @@ describe("arvore de sites", () => {
       { id: 2, nome: "B", site_superior_id: 1 },
     ];
     expect(caminhosDosSites(ciclo).get(1)!.length).toBeLessThanOrEqual(11);
+  });
+});
+
+describe("filtro Grupo de Sites (principal ou extra, 0130)", () => {
+  const site = (id: number, grupo: number, extras: number[] = []) =>
+    ({ id, grupo_site_id: grupo, grupos_extras: extras.map((g) => ({ grupo_site_id: g })) }) as unknown as Parameters<typeof doGrupo>[0][number];
+
+  it("acha o site pelo grupo principal e pelo extra", () => {
+    const linhas = [site(1, 10), site(2, 20, [10]), site(3, 20), site(4, 30, [40])];
+
+    expect(doGrupo(linhas, "10").map((s) => s.id)).toEqual([1, 2]);
+  });
+
+  it("sem filtro devolve tudo", () => {
+    const linhas = [site(1, 10), site(2, 20)];
+
+    expect(doGrupo(linhas, undefined)).toHaveLength(2);
   });
 });

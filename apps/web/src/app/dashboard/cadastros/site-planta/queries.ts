@@ -70,6 +70,8 @@ export type SiteRow = {
   gerar_qrcode_automatico: boolean;
   gerar_registro_coletas: boolean;
   grupos_sites: { nome: string } | null;
+  // Migration 0130: os grupos a mais (so cadastro).
+  grupos_extras?: { grupo_site_id: number }[];
   tipos_servico: { nome: string } | null;
   responsavel: { nome_completo: string } | null;
   /** Caminho pelo Site Superior, da raiz ao proprio site (preenchido em
@@ -96,6 +98,7 @@ const COLUNAS = `
   recebe_visita, gerar_qrcode_automatico, gerar_registro_coletas,
   grupo_site_id, tipo_servico_id, responsavel_id,
   grupos_sites ( nome ),
+  grupos_extras:sites_grupos_extras ( grupo_site_id ),
   tipos_servico ( nome ),
   responsavel:profiles!responsavel_id ( nome_completo )
 `;
@@ -227,7 +230,8 @@ function comBusca<Q extends { or(filtro: string): unknown }>(query: Q, busca: st
 function aplicarFiltros(query: any, filtros: Omit<SiteFiltros, "pagina">) {
   let q = comBusca(query, filtros.busca);
 
-  if (filtros.grupoSite) q = q.eq("grupo_site_id", filtros.grupoSite);
+  // Grupo de Sites: fora daqui, em `doGrupo` -- o grupo pode ser o principal
+  // ou um extra (0130), e a lista ja vem inteira para a ordem da arvore.
   if (filtros.tipoServico) q = q.eq("tipo_servico_id", filtros.tipoServico);
   if (filtros.responsavel) q = q.eq("responsavel_id", filtros.responsavel);
 
@@ -236,6 +240,16 @@ function aplicarFiltros(query: any, filtros: Omit<SiteFiltros, "pagina">) {
   if (filtros.situacao === "inativos") q = q.eq("ativo", false);
 
   return q;
+}
+
+/** Filtro "Grupo de Sites": o site entra se o grupo e o principal ou um dos
+ * extras (0130), como no antigo, onde o site pode estar em varios grupos. */
+export function doGrupo(rows: SiteRow[], grupoDoFiltro: string | undefined): SiteRow[] {
+  if (!grupoDoFiltro) return rows;
+  const grupo = Number(grupoDoFiltro);
+  return rows.filter(
+    (site) => site.grupo_site_id === grupo || (site.grupos_extras ?? []).some((g) => g.grupo_site_id === grupo),
+  );
 }
 
 /** Linha minima de `sites` para montar o caminho pelo Site Superior. */
@@ -304,7 +318,7 @@ export async function getSites(filtros: SiteFiltros): Promise<{
   const { data, error } = resposta;
   if (error) throw error;
 
-  const ordenadas = ordenarPelaArvore((data ?? []) as unknown as SiteRow[], caminhos);
+  const ordenadas = ordenarPelaArvore(doGrupo((data ?? []) as unknown as SiteRow[], filtros.grupoSite), caminhos);
   const { from, to } = paginar(filtros.pagina, PAGE_SIZE);
   return { rows: ordenadas.slice(from, to + 1), totalItems: ordenadas.length };
 }
@@ -326,7 +340,7 @@ export async function getSitesParaExportar(
   const { data, error } = resposta;
   if (error) throw error;
 
-  const ordenadas = ordenarPelaArvore((data ?? []) as unknown as SiteRow[], caminhos);
+  const ordenadas = ordenarPelaArvore(doGrupo((data ?? []) as unknown as SiteRow[], filtros.grupoSite), caminhos);
   return resultadoExportacao(ordenadas.slice(0, LIMITE_EXPORTACAO + 1));
 }
 

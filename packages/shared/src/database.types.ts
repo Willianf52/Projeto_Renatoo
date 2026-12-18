@@ -2495,6 +2495,42 @@ export type Database = {
           },
         ]
       }
+      sites_grupos_extras: {
+        Row: {
+          criado_em: string
+          grupo_site_id: number
+          id: number
+          site_id: number
+        }
+        Insert: {
+          criado_em?: string
+          grupo_site_id: number
+          id?: never
+          site_id: number
+        }
+        Update: {
+          criado_em?: string
+          grupo_site_id?: number
+          id?: never
+          site_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "sites_grupos_extras_grupo_site_id_fkey"
+            columns: ["grupo_site_id"]
+            isOneToOne: false
+            referencedRelation: "grupos_sites"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "sites_grupos_extras_site_id_fkey"
+            columns: ["site_id"]
+            isOneToOne: false
+            referencedRelation: "sites"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tipos_alerta_panico: {
         Row: {
           ativo: boolean
