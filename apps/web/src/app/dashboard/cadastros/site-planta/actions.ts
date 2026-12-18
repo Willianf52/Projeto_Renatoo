@@ -178,6 +178,12 @@ function validar(
     return { ok: false, erro: textoValidado.error.issues[0].message };
   }
 
+  // Obrigatoria no formulario, como no antigo (18/12/2026). Fica fora do
+  // `esquemaDeTexto` porque a importacao de planilha usa o mesmo esquema.
+  if (valores.regional === "") {
+    return { ok: false, erro: "Informe a regional." };
+  }
+
   // `uf` e char(2) no banco: um valor maior seria truncado em silencio pelo
   // Postgres, e o cadastro sairia com a UF errada sem ninguem perceber.
   if (valores.uf !== "" && !/^[A-Z]{2}$/.test(valores.uf)) {

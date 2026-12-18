@@ -62,7 +62,10 @@ overrides:
   # launch-editor cuja checagem de arquivo se contorna no Windows. Entra so
   # pelo vitest (testes do portal e do app), nunca em producao. A 8.2.4 saiu
   # em 06/10/2026 (patch compativel).
-  vite: ^8.2.4
+  # GHSA-p4f5-76q4-ffq7 (critical, 18/12/2026): vite 8.3.0 a 8.3.6 com o
+  # servidor de desenvolvimento exposto na rede permite executar codigo. Mesmo
+  # caminho (so vitest, nunca producao); a 8.3.7 corrige (patch compativel).
+  vite: ^8.3.7
   # GHSA-7wch-p9px-956x, GHSA-jc66-7q78-782g, GHSA-8hrf-8g6f-7xwp,
   # GHSA-hqq3-7jhf-c5jx e GHSA-5x38-2vff-x55p (high; reprovaram a CI em 31/10/2026),
   # mais seis moderate/low: node-forge <= 1.4.0 (TLS, PKCS#12, PEM, X.509).
