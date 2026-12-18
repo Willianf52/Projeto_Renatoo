@@ -20,17 +20,25 @@ export function SelectComBusca({
   id,
   name,
   options,
-  defaultValue,
+  defaultValue = "",
+  value,
+  onChange,
   vazio,
+  rotuloDaBusca = "Buscar",
 }: {
   id: string;
   name: string;
   options: OpcaoComBusca[];
-  defaultValue: string;
+  defaultValue?: string;
+  /** Com `value`, quem manda e o pai (UF e Cidade, que o CEP preenche). */
+  value?: string;
+  onChange?: (valor: string) => void;
   /** Rotulo da opcao vazia, a primeira da lista ("Raiz"). */
   vazio: string;
+  rotuloDaBusca?: string;
 }) {
-  const [valor, setValor] = useState(defaultValue);
+  const [valorInterno, setValorInterno] = useState(defaultValue);
+  const valor = value ?? valorInterno;
   const [aberto, setAberto] = useState(false);
   const [busca, setBusca] = useState("");
   const [ativo, setAtivo] = useState(0);
@@ -50,7 +58,8 @@ export function SelectComBusca({
   }
 
   function escolher(opcao: OpcaoComBusca) {
-    setValor(opcao.value);
+    setValorInterno(opcao.value);
+    onChange?.(opcao.value);
     setAberto(false);
   }
 
@@ -109,7 +118,7 @@ export function SelectComBusca({
                   if (visiveis[ativo]) escolher(visiveis[ativo]);
                 }
               }}
-              aria-label="Buscar site superior"
+              aria-label={rotuloDaBusca}
               autoFocus
               className="h-8 w-full rounded border border-slate-800 bg-brand-navy px-2 text-sm text-white outline-none focus:border-brand-green"
             />
