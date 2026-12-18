@@ -24,6 +24,7 @@ test.describe("Cadastros de site e QR code", () => {
 
     await page.goto("/dashboard/cadastros/site-planta/novo");
 
+    await page.getByLabel("Regional").fill("SP");
     await page.getByLabel("Nome do Site").fill(nome);
     await page.getByLabel("Nome abreviado do site").fill("E2E");
     await page.getByLabel("Grupo de Sites").selectOption({ label: "Rede Bom Preço" });
@@ -46,6 +47,7 @@ test.describe("Cadastros de site e QR code", () => {
   test("site sem grupo e recusado sem sair do formulario", async ({ page }) => {
     await page.goto("/dashboard/cadastros/site-planta/novo");
 
+    await page.getByLabel("Regional").fill("SP");
     await page.getByLabel("Nome do Site").fill(`Site sem grupo ${sufixoUnico()}`);
     await page.getByRole("button", { name: "Salvar" }).click();
 
