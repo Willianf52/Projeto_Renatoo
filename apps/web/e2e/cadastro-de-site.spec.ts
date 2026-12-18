@@ -22,17 +22,26 @@ test.describe("Cadastros de site e QR code", () => {
   test("site cadastrado pela tela aparece na listagem", async ({ page }) => {
     const nome = `Site E2E ${sufixoUnico()}`;
 
-    await page.goto("/dashboard/cadastros/site-planta/novo");
+    await page.goto("/dashboard/cadastros/site-planta?novo=1");
+    // O formulario abre dentro da lista, que tem filtros com rotulos parecidos.
+    // O "*" dos obrigatorios entra no texto do rotulo: os de nome exato vao
+    // pelo papel, que ignora o asterisco (aria-hidden).
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Salvar" }) });
 
-    await page.getByLabel("Regional").fill("SP");
-    await page.getByLabel("Nome do Site").fill(nome);
-    await page.getByLabel("Nome abreviado do site").fill("E2E");
-    await page.getByLabel("Grupo de Sites").selectOption({ label: "Rede Bom Preço" });
+    await form.getByRole("textbox", { name: "Regional", exact: true }).fill("SP");
+    await form.getByLabel("Nome do Site").fill(nome);
+    await form.getByLabel("Nome abreviado do site").fill("E2E");
+    await form.getByLabel("Grupo de Sites").selectOption({ label: "Rede Bom Preço" });
+    // Obrigatorios como no antigo: responsavel, Perda, Prevencao e Status.
+    await form.getByLabel("Responsável").selectOption({ index: 1 });
+    await form.getByLabel("Perda").selectOption({ index: 1 });
+    await form.getByLabel("Prevenção").selectOption({ index: 1 });
+    await form.getByLabel("Status").selectOption("ativo");
     // UF e Cidade sao listas com busca; a Cidade so mostra as do estado.
-    await page.getByLabel("UF", { exact: true }).click();
+    await form.getByRole("button", { name: "UF", exact: true }).click();
     await page.getByRole("option", { name: "São Paulo", exact: true }).click();
-    await page.getByLabel("Cidade", { exact: true }).click();
-    await page.getByLabel("Buscar cidade").fill("Campinas");
+    await form.getByRole("button", { name: "Cidade", exact: true }).click();
+    await form.getByLabel("Buscar cidade").fill("Campinas");
     await page.getByRole("option", { name: "Campinas", exact: true }).click();
     await page.getByRole("button", { name: "Salvar" }).click();
 
@@ -48,15 +57,19 @@ test.describe("Cadastros de site e QR code", () => {
   });
 
   test("site sem grupo e recusado sem sair do formulario", async ({ page }) => {
-    await page.goto("/dashboard/cadastros/site-planta/novo");
+    await page.goto("/dashboard/cadastros/site-planta?novo=1");
+    // O formulario abre dentro da lista, que tem filtros com rotulos parecidos.
+    // O "*" dos obrigatorios entra no texto do rotulo: os de nome exato vao
+    // pelo papel, que ignora o asterisco (aria-hidden).
+    const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Salvar" }) });
 
-    await page.getByLabel("Regional").fill("SP");
-    await page.getByLabel("Nome do Site").fill(`Site sem grupo ${sufixoUnico()}`);
+    await form.getByRole("textbox", { name: "Regional", exact: true }).fill("SP");
+    await form.getByLabel("Nome do Site").fill(`Site sem grupo ${sufixoUnico()}`);
     await page.getByRole("button", { name: "Salvar" }).click();
 
     // `required` no select segura o envio no navegador; a URL nao muda.
-    await expect(page).toHaveURL("/dashboard/cadastros/site-planta/novo");
-    const semValor = await page
+    await expect(page).toHaveURL("/dashboard/cadastros/site-planta?novo=1");
+    const semValor = await form
       .getByLabel("Grupo de Sites")
       .evaluate((select: HTMLSelectElement) => select.validity.valueMissing);
     expect(semValor).toBe(true);

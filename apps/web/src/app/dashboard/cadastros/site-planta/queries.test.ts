@@ -26,7 +26,7 @@ const { createClientMock, fromResultado, chamadas } = vi.hoisted(() => {
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 
-const { extrairFiltros, getSitesParaExportar, montarOpcoesDeSuperior, toTableRow, COLUNAS_EXPORTACAO, LIMITE_EXPORTACAO } =
+const { caminhosDosSites, extrairFiltros, getSitesParaExportar, montarOpcoesDeSuperior, ordenarPelaArvore, toTableRow, COLUNAS_EXPORTACAO, LIMITE_EXPORTACAO } =
   await import("./queries");
 
 /** Filtros minimos para as consultas; `situacao` e obrigatoria desde que
@@ -164,16 +164,18 @@ describe("toTableRow", () => {
     expect(toTableRow(siteRow({ ativo: false }))[COL["Status"]]).toBe("Inativo");
   });
 
-  it("monta a hierarquia organizacao > grupo > site", () => {
-    expect(toTableRow(siteRow())[COL["Hierarquia"]]).toBe(
-      "UP Serviços > Cooplivre > Agência Centro",
-    );
+  it("hierarquia e o caminho pelo Site Superior, com setas como no antigo", () => {
+    expect(
+      toTableRow(siteRow({ hierarquia: ["UP Serviços", "Cooplivre", "Agência Centro"] }))[COL["Hierarquia"]],
+    ).toBe("UP Serviços → Cooplivre → Agência Centro");
   });
 
-  it("omite o nivel do grupo quando a relacao nao veio, sem separador solto", () => {
-    expect(toTableRow(siteRow({ grupos_sites: null }))[COL["Hierarquia"]]).toBe(
-      "UP Serviços > Agência Centro",
-    );
+  it("sem caminho calculado, cai em organizacao, grupo e site", () => {
+    expect(toTableRow(siteRow({ grupos_sites: null }))[COL["Hierarquia"]]).toBe("UP Serviços → Agência Centro");
+  });
+
+  it("data de criacao no formato do antigo", () => {
+    expect(toTableRow(siteRow())[COL["Data Criação"]]).toBe("17/03/2026 - 15:09 hs");
   });
 
   /** No antigo a coluna "Usuário" e o responsavel pelo site, nao quem o
@@ -244,20 +246,10 @@ describe("getSitesParaExportar", () => {
     expect(eqs).not.toContain("ativo");
   });
 
-  it("ordena por nome com desempate por id", async () => {
-    // `sites.nome` nao e unico (a unicidade e do par com o grupo), entao sem o
-    // desempate a paginacao pode repetir uma linha e pular outra.
+  it("ordena pela arvore em memoria, sem order do banco", async () => {
     await getSitesParaExportar(filtros());
 
-    const orders = chamadas.filter((c) => c.metodo === "order").map((c) => c.args[0]);
-    expect(orders).toEqual(["nome", "id"]);
-  });
-
-  it("pede LIMITE_EXPORTACAO + 1 linhas, para detectar truncamento sem um count a mais", async () => {
-    await getSitesParaExportar(filtros());
-
-    const range = chamadas.find((c) => c.metodo === "range");
-    expect(range?.args).toEqual([0, LIMITE_EXPORTACAO]);
+    expect(chamadas.some((c) => c.metodo === "order")).toBe(false);
   });
 
   it("nao truncado quando o resultado cabe no limite", async () => {
@@ -315,5 +307,34 @@ describe("montarOpcoesDeSuperior", () => {
       { id: 2, nome: "B", site_superior_id: 1, ativo: true },
     ];
     expect(montarOpcoesDeSuperior(ciclo)).toHaveLength(2);
+  });
+});
+
+describe("arvore de sites", () => {
+  const nos = [
+    { id: 1, nome: "UP Serviços", site_superior_id: null },
+    { id: 2, nome: "Villa Flora", site_superior_id: 1 },
+    { id: 3, nome: "Condomínio das Acacias", site_superior_id: 2 },
+    { id: 4, nome: "ACE Limpeza", site_superior_id: 1 },
+  ];
+
+  it("caminho da raiz ao site", () => {
+    const caminhos = caminhosDosSites(nos);
+    expect(caminhos.get(3)).toEqual(["UP Serviços", "Villa Flora", "Condomínio das Acacias"]);
+    expect(caminhos.get(1)).toEqual(["UP Serviços"]);
+  });
+
+  it("ordena cada site logo abaixo do seu superior", () => {
+    const linhas = nos.map((no) => siteRow({ id: no.id, nome: no.nome })) as never[];
+    const ordem = ordenarPelaArvore(linhas, caminhosDosSites(nos)).map((site) => site.id);
+    expect(ordem).toEqual([1, 4, 2, 3]);
+  });
+
+  it("ciclo nao trava", () => {
+    const ciclo = [
+      { id: 1, nome: "A", site_superior_id: 2 },
+      { id: 2, nome: "B", site_superior_id: 1 },
+    ];
+    expect(caminhosDosSites(ciclo).get(1)!.length).toBeLessThanOrEqual(11);
   });
 });

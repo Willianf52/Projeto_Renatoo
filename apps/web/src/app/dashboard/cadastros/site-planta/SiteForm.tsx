@@ -5,41 +5,11 @@ import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { ChevronDownIcon } from "@/components/dashboard/icons";
 import { getInputClasses } from "@/components/FormField";
-import { FilterDatePicker } from "@/components/dashboard/FilterDatePicker";
-import { SelecaoMultipla } from "@/components/dashboard/SelecaoMultipla";
+import { FilterMultiSelect } from "@/components/dashboard/FilterMultiSelect";
 import { SelectComBusca } from "@/components/dashboard/SelectComBusca";
 import { carregarCidades, ESTADOS_DO_BRASIL, type CidadesPorUf } from "@/lib/estados-e-cidades";
-import { TIPOS_DE_INTERVENCAO } from "./constantes";
 import { salvarSite, type EstadoDoFormulario, type ValoresDoSite } from "./actions";
 import type { Opcao } from "./queries";
-
-const LISTAGEM = "/dashboard/cadastros/site-planta";
-
-const rotuloClasses = "mb-1.5 block text-xs font-medium uppercase tracking-wide text-brand-muted";
-
-function Campo({
-  id,
-  rotulo,
-  obrigatorio,
-  children,
-  className = "",
-}: {
-  id: string;
-  rotulo: string;
-  obrigatorio?: boolean;
-  children: React.ReactNode;
-  className?: string;
-}) {
-  return (
-    <div className={className}>
-      <label htmlFor={id} className={rotuloClasses}>
-        {rotulo}
-        {obrigatorio && <span className="text-red-400"> *</span>}
-      </label>
-      {children}
-    </div>
-  );
-}
 
 /**
  * Select do formulario, nao do filtro. `FilterSelect` nao serve aqui: ele usa
@@ -87,41 +57,6 @@ function Select({
   );
 }
 
-/** Campo de texto simples -- o formulario tem mais de uma dezena deles, e
- * repetir a marcacao inteira em cada um so espalha oportunidade de divergir.
- * `inputRef` e separado de `resto` porque `ref` nao passa por spread de props
- * comuns sem `forwardRef`; aqui basta encaminhar manualmente. */
-function Texto({
-  id,
-  rotulo,
-  valor,
-  obrigatorio,
-  inputRef,
-  className = "",
-  ...resto
-}: {
-  id: string;
-  rotulo: string;
-  valor: string;
-  obrigatorio?: boolean;
-  inputRef?: React.Ref<HTMLInputElement>;
-  className?: string;
-} & React.InputHTMLAttributes<HTMLInputElement>) {
-  return (
-    <Campo id={id} rotulo={rotulo} obrigatorio={obrigatorio} className={className}>
-      <input
-        id={id}
-        name={id}
-        type="text"
-        ref={inputRef}
-        defaultValue={valor}
-        className={getInputClasses(false)}
-        {...resto}
-      />
-    </Campo>
-  );
-}
-
 function Checkbox({ id, rotulo, marcado }: { id: string; rotulo: string; marcado: boolean }) {
   return (
     <label htmlFor={id} className="flex items-center gap-2 text-sm text-white">
@@ -138,9 +73,88 @@ function Checkbox({ id, rotulo, marcado }: { id: string; rotulo: string; marcado
 }
 
 const STATUS_OPCOES: Opcao[] = [
-  { value: "ativo", label: "Ativo" },
-  { value: "inativo", label: "Inativo" },
+  { value: "ativo", label: "ATIVO" },
+  { value: "inativo", label: "INATIVO" },
 ];
+
+/** Os paises da lista do antigo (18/12/2026), na mesma ordem. */
+const PAISES: Opcao[] = [
+  "Argentina",
+  "Bolívia",
+  "Brasil",
+  "Chile",
+  "Colômbia",
+  "Costa Rica",
+  "Equador",
+  "México",
+  "Peru",
+].map((nome) => ({ value: nome, label: nome }));
+
+/**
+ * Uma linha do formulario como no antigo (18/12/2026): o nome do campo a
+ * esquerda, numa coluna fixa, e o campo a direita. No celular o nome sobe
+ * para cima do campo.
+ */
+function Linha({
+  id,
+  rotulo,
+  obrigatorio,
+  children,
+}: {
+  id?: string;
+  rotulo: string;
+  obrigatorio?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-[10rem_1fr] sm:gap-4">
+      <label htmlFor={id} className="text-sm font-semibold text-white sm:pt-2">
+        {rotulo}
+        {obrigatorio && <span aria-hidden="true" className="text-red-400">*</span>}
+      </label>
+      <div className="min-w-0">{children}</div>
+    </div>
+  );
+}
+
+/** Nome de campo no meio da linha (Bairro, Longitude, Cód. Posto...). */
+function RotuloNaLinha({ id, rotulo, obrigatorio }: { id: string; rotulo: string; obrigatorio?: boolean }) {
+  return (
+    <label htmlFor={id} className="shrink-0 text-sm font-semibold text-white sm:pt-2">
+      {rotulo}
+      {obrigatorio && <span aria-hidden="true" className="text-red-400">*</span>}
+    </label>
+  );
+}
+
+/** Campo de texto simples, sem rotulo (a `Linha` poe o rotulo). */
+function Entrada({
+  id,
+  valor,
+  className = "",
+  inputRef,
+  ...resto
+}: {
+  id: string;
+  valor: string;
+  className?: string;
+  inputRef?: React.Ref<HTMLInputElement>;
+} & React.InputHTMLAttributes<HTMLInputElement>) {
+  return (
+    // A largura vai num envoltorio: na classe do campo o `w-full` venceria.
+    <div className={className}>
+      <input
+        id={id}
+        name={id}
+        type="text"
+        ref={inputRef}
+        defaultValue={valor}
+        className={getInputClasses(false)}
+        {...resto}
+      />
+    </div>
+  );
+}
 
 export function SiteForm({
   id,
@@ -256,9 +270,27 @@ export function SiteForm({
     );
   }
 
+  // Site novo abre com o Status em ":: Selecione ::", como no antigo; na
+  // edicao (ou depois de uma recusa) vem o que ja estava.
+  const statusInicial = id === undefined && !estado.valores ? "" : valores.ativo ? "ativo" : "inativo";
+
   return (
     <form action={formAction} className="space-y-4 p-4">
       {id !== undefined && <input type="hidden" name="id" value={id} />}
+      {/* Fora do formulario no antigo, mas guardados no site: vao escondidos
+          para salvar nao apaga-los. Os e-mails se editam na linha da lista. */}
+      <input type="hidden" name="emails_eventos" value={valores.emailsEventos} />
+      <input type="hidden" name="emails_checklist" value={valores.emailsChecklist} />
+      <input type="hidden" name="tipo_intervencao" value={valores.tipoIntervencao} />
+      <input type="hidden" name="data_instalacao" value={valores.dataInstalacao} />
+      <input type="hidden" name="dias_instalacao" value={valores.diasInstalacao} />
+      <input type="hidden" name="data_desinstalacao" value={valores.dataDesinstalacao} />
+
+      <div className="border-b border-slate-800">
+        <span className="inline-block rounded-t-md border border-b-0 border-slate-700 px-4 py-2 text-sm text-white">
+          Site
+        </span>
+      </div>
 
       {estado.erro && (
         <p
@@ -269,12 +301,12 @@ export function SiteForm({
         </p>
       )}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Texto id="regional" rotulo="Regional" valor={valores.regional} obrigatorio required />
+      <Linha id="regional" rotulo="Regional" obrigatorio>
+        <Entrada id="regional" valor={valores.regional} required placeholder="Digite o Nome da Regional" className="max-w-md" />
+      </Linha>
 
-        {/* Como no antigo (18/12/2026): obrigatorio com "Raiz" de padrao, o
-            caminho inteiro de cada site e busca no topo da lista. */}
-        <Campo id="site_superior_id" rotulo="Site Superior" obrigatorio>
+      <Linha id="site_superior_id" rotulo="Site Superior" obrigatorio>
+        <div className="max-w-2xl">
           <SelectComBusca
             id="site_superior_id"
             name="site_superior_id"
@@ -283,139 +315,188 @@ export function SiteForm({
             vazio="Raiz"
             rotuloDaBusca="Buscar site superior"
           />
-        </Campo>
-
-        <Campo id="nome" rotulo="Nome do Site" obrigatorio>
-          <input
-            id="nome"
-            name="nome"
-            type="text"
-            required
-            defaultValue={valores.nome}
-            className={getInputClasses(Boolean(estado.erro))}
-          />
-        </Campo>
-
-        {/* Junto do Nome do Site, como na referencia -- as duas flags mais
-            comuns de um site novo, sem precisar rolar ate o fim do formulario
-            para achá-las. */}
-        <div className="flex items-center gap-5 sm:pt-6">
-          <Checkbox id="recebe_visita" rotulo="Recebe visita" marcado={valores.recebeVisita} />
-          <Checkbox
-            id="gerar_qrcode_automatico"
-            rotulo="Gerar QR-Code automático"
-            marcado={valores.gerarQrcodeAutomatico}
-          />
         </div>
+      </Linha>
 
-        <Texto id="sigla" rotulo="Nome abreviado do site" valor={valores.sigla} />
+      <Linha id="nome" rotulo="Nome do Site" obrigatorio>
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-2">
+          <Entrada
+            id="nome"
+            valor={valores.nome}
+            required
+            placeholder="Digite o Nome do Local"
+            className="max-w-md flex-1"
+          />
+          <Checkbox id="recebe_visita" rotulo="Recebe visita" marcado={valores.recebeVisita} />
+          <Checkbox id="gerar_qrcode_automatico" rotulo="Gerar QRCode Automático" marcado={valores.gerarQrcodeAutomatico} />
+        </div>
+      </Linha>
 
-        <Campo id="responsavel_id" rotulo="Responsável">
+      <Linha id="sigla" rotulo="Nome abreviado do site" obrigatorio>
+        <div className="flex items-center gap-2">
+          <Entrada id="sigla" valor={valores.sigla} required placeholder="Digite o Nome da Sigla do Local" className="max-w-56" />
+          <span
+            title="Este nome será utilizado na etiqueta QrCode"
+            className="flex h-4 w-4 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-300 text-[10px] font-bold text-brand-navy"
+          >
+            ?
+          </span>
+        </div>
+      </Linha>
+
+      <Linha id="responsavel_id" rotulo="Responsável" obrigatorio>
+        <div className="max-w-sm">
           <Select
             id="responsavel_id"
             name="responsavel_id"
+            required
             options={opcoes.responsaveis}
             defaultValue={valores.responsavelId}
-            vazio="Nenhum"
+            vazio=""
           />
-        </Campo>
+        </div>
+      </Linha>
 
-        <Campo id="observacao" rotulo="Observação" className="sm:col-span-2">
-          {/* Negrito, italico e lista, como o editor do sistema de referencia. */}
-          <EditorDeTextoFormatado
-            id="observacao"
-            name="observacao"
-            rows={3}
-            defaultValue={valores.observacao}
-            className={`${getInputClasses(false)} resize-y`}
-          />
-        </Campo>
+      <Linha rotulo="E-mails de Classificação">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:gap-3">
+            <RotuloNaLinha id="responsavel_perda_id" rotulo="Perda" obrigatorio />
+            <div className="flex-1">
+              <Select
+                id="responsavel_perda_id"
+                name="responsavel_perda_id"
+                required
+                options={opcoes.responsaveis}
+                defaultValue={valores.responsavelPerdaId}
+                vazio=""
+              />
+            </div>
+          </div>
+          <div className="flex flex-col gap-1.5 sm:flex-row sm:gap-3">
+            <RotuloNaLinha id="responsavel_prevencao_id" rotulo="Prevenção" obrigatorio />
+            <div className="flex-1">
+              <Select
+                id="responsavel_prevencao_id"
+                name="responsavel_prevencao_id"
+                required
+                options={opcoes.responsaveis}
+                defaultValue={valores.responsavelPrevencaoId}
+                vazio=""
+              />
+            </div>
+          </div>
+        </div>
+      </Linha>
 
-        <Campo id="tipo_servico_id" rotulo="Tipo de Serviço">
+      <Linha id="observacao" rotulo="Observação">
+        {/* Negrito, italico e lista, como o editor do antigo. */}
+        <EditorDeTextoFormatado
+          id="observacao"
+          name="observacao"
+          rows={5}
+          defaultValue={valores.observacao}
+          className={`${getInputClasses(false)} resize-y`}
+        />
+      </Linha>
+
+      <Linha id="tipo_servico_id" rotulo="Tipo Serviços">
+        <div className="max-w-sm">
           <Select
             id="tipo_servico_id"
             name="tipo_servico_id"
             options={opcoes.tiposServico}
             defaultValue={valores.tipoServicoId}
-            vazio="Nenhum"
+            vazio=""
           />
-        </Campo>
+        </div>
+      </Linha>
 
-        <Campo id="grupo_site_id" rotulo="Grupo de Sites" obrigatorio>
+      <Linha rotulo="Notificações Eventos">
+        <div className="max-w-sm">
+          <FilterMultiSelect
+            label="Notificações Eventos"
+            name="notificar_eventos"
+            options={opcoes.responsaveis}
+            defaultValues={valores.notificarEventos}
+            textoVazio=""
+          />
+        </div>
+      </Linha>
+
+      <Linha id="grupo_site_id" rotulo="Grupo de Sites" obrigatorio>
+        <div className="max-w-sm">
           <Select
             id="grupo_site_id"
             name="grupo_site_id"
             required
             options={opcoes.gruposSites}
             defaultValue={valores.grupoSiteId}
-            vazio="Selecione..."
+            vazio=""
           />
-        </Campo>
-
-        <div>
-          <label htmlFor="cep" className={rotuloClasses}>
-            CEP
-          </label>
-          <div className="flex gap-2">
-            <input
-              id="cep"
-              name="cep"
-              type="text"
-              ref={cepRef}
-              inputMode="numeric"
-              defaultValue={valores.cep}
-              className={getInputClasses(false)}
-            />
-            <button
-              type="button"
-              onClick={buscarCep}
-              disabled={buscandoCep}
-              className="shrink-0 rounded-md bg-brand-blue px-4 text-sm font-medium text-branco transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {buscandoCep ? "Buscando..." : "Procurar CEP"}
-            </button>
-          </div>
-          {erroCep && <p className="mt-1.5 text-xs text-red-400">{erroCep}</p>}
         </div>
+      </Linha>
 
-        <Texto id="endereco" rotulo="Endereço" valor={valores.endereco} inputRef={enderecoRef} />
-
-        <div className="grid grid-cols-3 gap-3 sm:col-span-2">
-          <div>
-            <label htmlFor="numero" className={rotuloClasses}>
-              Número
-            </label>
-            <div className="flex gap-2">
-              {/* Texto e nao number: "123-A", "s/n" e "km 12" sao numeros de
-                  porta legitimos, e nenhum deles cabe num campo numerico. */}
-              <input
-                id="numero"
-                name="numero"
-                type="text"
-                defaultValue={valores.numero}
-                className={getInputClasses(false)}
-              />
-              <button
-                type="button"
-                onClick={capturarGps}
-                disabled={buscandoGps}
-                className="shrink-0 rounded-md bg-brand-blue px-3 text-sm font-medium text-branco transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {buscandoGps ? "..." : "GPS"}
-              </button>
-            </div>
-          </div>
-
-          <Texto id="bairro" rotulo="Bairro" valor={valores.bairro} inputRef={bairroRef} />
-          <Texto id="complemento" rotulo="Complemento" valor={valores.complemento} />
+      <Linha id="tipo_curva_id" rotulo="Tipo de Curva">
+        <div className="max-w-sm">
+          <Select
+            id="tipo_curva_id"
+            name="tipo_curva_id"
+            options={opcoes.tiposCurva}
+            defaultValue={valores.tipoCurvaId}
+            vazio="Tipo de Curva"
+          />
         </div>
-        {erroGps && <p className="-mt-2 text-xs text-red-400 sm:col-span-2">{erroGps}</p>}
+      </Linha>
 
-        <Texto id="pais" rotulo="País" valor={valores.pais} />
-        <div />
+      <Linha id="cep" rotulo="CEP">
+        <div className="flex flex-wrap items-center gap-3">
+          <Entrada id="cep" valor={valores.cep} inputRef={cepRef} inputMode="numeric" placeholder="Digite o CEP" className="max-w-56" />
+          <button
+            type="button"
+            onClick={buscarCep}
+            disabled={buscandoCep}
+            className="h-10 w-full max-w-xs rounded-md bg-brand-blue px-4 text-sm font-medium text-branco transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {buscandoCep ? "Buscando..." : "Procurar CEP"}
+          </button>
+        </div>
+        {erroCep && <p className="mt-1.5 text-xs text-red-400">{erroCep}</p>}
+      </Linha>
 
-        <div className="grid grid-cols-3 gap-3 sm:col-span-2">
-          <Campo id="uf" rotulo="UF">
+      <Linha id="endereco" rotulo="Endereço">
+        <Entrada id="endereco" valor={valores.endereco} inputRef={enderecoRef} className="max-w-md" />
+      </Linha>
+
+      <Linha id="numero" rotulo="Número">
+        <div className="flex flex-wrap items-start gap-3">
+          {/* Texto e nao number: "123-A", "s/n" e "km 12" sao numeros de
+              porta legitimos, e nenhum deles cabe num campo numerico. */}
+          <Entrada id="numero" valor={valores.numero} className="w-16" />
+          <button
+            type="button"
+            onClick={capturarGps}
+            disabled={buscandoGps}
+            className="h-10 shrink-0 rounded-md bg-brand-blue px-3 text-sm font-medium text-branco transition-colors hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            {buscandoGps ? "..." : "GPS"}
+          </button>
+          <RotuloNaLinha id="bairro" rotulo="Bairro" />
+          <Entrada id="bairro" valor={valores.bairro} inputRef={bairroRef} className="w-56" />
+          <RotuloNaLinha id="complemento" rotulo="Complemento" />
+          <Entrada id="complemento" valor={valores.complemento} className="w-36" />
+        </div>
+        {erroGps && <p className="mt-1.5 text-xs text-red-400">{erroGps}</p>}
+      </Linha>
+
+      <Linha id="pais" rotulo="País" obrigatorio>
+        <div className="max-w-2xl">
+          <Select id="pais" name="pais" required options={PAISES} defaultValue={valores.pais || "Brasil"} vazio="" />
+        </div>
+      </Linha>
+
+      <Linha id="uf" rotulo="UF" obrigatorio>
+        <div className="flex flex-wrap items-start gap-3">
+          <div className="w-40">
             <SelectComBusca
               id="uf"
               name="uf"
@@ -426,183 +507,85 @@ export function SiteForm({
                 if (nova !== uf) setCidade("");
                 setUf(nova);
               }}
-              vazio="Selecione"
+              vazio="Estado"
               rotuloDaBusca="Buscar estado"
             />
-          </Campo>
-
-          <Campo id="cidade" rotulo="Cidade" className="col-span-2">
+          </div>
+          <RotuloNaLinha id="cidade" rotulo="Cidade" obrigatorio />
+          <div className="w-56">
             <SelectComBusca
               id="cidade"
               name="cidade"
               options={opcoesDeCidade}
               value={cidade}
               onChange={setCidade}
-              vazio="Selecione"
+              vazio="Cidade"
               rotuloDaBusca="Buscar cidade"
             />
-          </Campo>
+          </div>
         </div>
+      </Linha>
 
-        <div className="grid grid-cols-3 gap-3 sm:col-span-2">
-          <Texto
-            id="latitude"
-            rotulo="Latitude"
-            valor={valores.latitude}
-            inputRef={latitudeRef}
-            inputMode="decimal"
-          />
-          <Texto
-            id="longitude"
-            rotulo="Longitude"
-            valor={valores.longitude}
-            inputRef={longitudeRef}
-            inputMode="decimal"
-          />
-          <Texto
-            id="raio_metros"
-            rotulo="Raio (metros)"
-            valor={valores.raioMetros}
-            inputMode="numeric"
-          />
+      <Linha id="latitude" rotulo="Latitude">
+        <div className="flex flex-wrap items-start gap-3">
+          <Entrada id="latitude" valor={valores.latitude} inputRef={latitudeRef} inputMode="decimal" className="w-36" />
+          <RotuloNaLinha id="longitude" rotulo="Longitude" />
+          <Entrada id="longitude" valor={valores.longitude} inputRef={longitudeRef} inputMode="decimal" className="w-36" />
+          <RotuloNaLinha id="raio_metros" rotulo="Raio (metros)" />
+          <Entrada id="raio_metros" valor={valores.raioMetros} inputMode="numeric" className="w-16" />
         </div>
+      </Linha>
 
-        <div className="grid grid-cols-3 gap-3 sm:col-span-2">
-          <Texto id="cod_cliente" rotulo="Cód. Cliente" valor={valores.codCliente} />
-          <Texto id="cod_posto" rotulo="Cód. Posto" valor={valores.codPosto} />
-          <Texto id="filial" rotulo="Filial" valor={valores.filial} />
+      <Linha id="cod_cliente" rotulo="Cód. Cliente">
+        <div className="flex flex-wrap items-start gap-3">
+          <Entrada id="cod_cliente" valor={valores.codCliente} className="w-24" />
+          <RotuloNaLinha id="cod_posto" rotulo="Cód. Posto" />
+          <Entrada id="cod_posto" valor={valores.codPosto} className="w-24" />
+          <RotuloNaLinha id="filial" rotulo="Filial" />
+          <Entrada id="filial" valor={valores.filial} className="w-24" />
         </div>
+      </Linha>
 
-        <Texto
-          id="info_adicional_1"
-          rotulo="Informações Adicionais 1"
-          valor={valores.infoAdicional1}
-          className="sm:col-span-2"
-        />
-        <Texto
-          id="info_adicional_2"
-          rotulo="Informações Adicionais 2"
-          valor={valores.infoAdicional2}
-          className="sm:col-span-2"
-        />
+      <Linha id="info_adicional_1" rotulo="Informações Adicionais 1">
+        <Entrada id="info_adicional_1" valor={valores.infoAdicional1} />
+      </Linha>
 
-        <Campo id="emails_eventos" rotulo="E-mails Eventos" className="sm:col-span-2">
-          <textarea
-            id="emails_eventos"
-            name="emails_eventos"
-            rows={2}
-            defaultValue={valores.emailsEventos}
-            placeholder="contato@cliente.com.br, gerente@cliente.com.br"
-            className={`${getInputClasses(false)} resize-y`}
-          />
-        </Campo>
+      <Linha id="info_adicional_2" rotulo="Informações Adicionais 2">
+        <Entrada id="info_adicional_2" valor={valores.infoAdicional2} />
+      </Linha>
 
-        <Campo id="emails_checklist" rotulo="E-mails Checklist" className="sm:col-span-2">
-          <textarea
-            id="emails_checklist"
-            name="emails_checklist"
-            rows={2}
-            defaultValue={valores.emailsChecklist}
-            placeholder="contato@cliente.com.br"
-            className={`${getInputClasses(false)} resize-y`}
-          />
-        </Campo>
-
-        <div className="sm:col-span-2">
-          <SelecaoMultipla
-            name="notificar_eventos"
-            opcoes={opcoes.responsaveis}
-            iniciais={valores.notificarEventos}
-            rotuloDoItem="pessoa"
-            textoSemOpcoes="Nenhum usuário cadastrado ainda."
-          />
-        </div>
-
-        <Campo id="responsavel_perda_id" rotulo="Perda">
-          <Select
-            id="responsavel_perda_id"
-            name="responsavel_perda_id"
-            options={opcoes.responsaveis}
-            defaultValue={valores.responsavelPerdaId}
-            vazio="Nenhum"
-          />
-        </Campo>
-
-        <Campo id="responsavel_prevencao_id" rotulo="Prevenção">
-          <Select
-            id="responsavel_prevencao_id"
-            name="responsavel_prevencao_id"
-            options={opcoes.responsaveis}
-            defaultValue={valores.responsavelPrevencaoId}
-            vazio="Nenhum"
-          />
-        </Campo>
-
-        <Campo id="tipo_curva_id" rotulo="Tipo de Curva">
-          <Select
-            id="tipo_curva_id"
-            name="tipo_curva_id"
-            options={opcoes.tiposCurva}
-            defaultValue={valores.tipoCurvaId}
-            vazio="Nenhum"
-          />
-        </Campo>
-
-        <Campo id="tipo_intervencao" rotulo="Tipo Intervenção">
-          <Select
-            id="tipo_intervencao"
-            name="tipo_intervencao"
-            options={TIPOS_DE_INTERVENCAO}
-            defaultValue={valores.tipoIntervencao}
-            vazio="Nenhum"
-          />
-        </Campo>
-
-        <div className="grid grid-cols-3 gap-3">
-          <Campo id="data_instalacao" rotulo="Data Instalação">
-            <FilterDatePicker label="Data Instalação" name="data_instalacao" defaultValue={valores.dataInstalacao} />
-          </Campo>
-          <Texto
-            id="dias_instalacao"
-            rotulo="Dias de Instalação"
-            valor={valores.diasInstalacao}
-            inputMode="numeric"
-          />
-          <Campo id="data_desinstalacao" rotulo="Data Desinstalação">
-            <FilterDatePicker
-              label="Data Desinstalação"
-              name="data_desinstalacao"
-              defaultValue={valores.dataDesinstalacao}
-            />
-          </Campo>
-        </div>
-
-        <Campo id="status" rotulo="Status">
+      <Linha id="status" rotulo="Status" obrigatorio>
+        <div className="max-w-xs">
           <Select
             id="status"
             name="status"
+            required
             options={STATUS_OPCOES}
-            defaultValue={valores.ativo ? "ativo" : "inativo"}
-            vazio="Selecione"
-            comVazio={false}
-          />
-        </Campo>
-
-        <div className="flex items-center sm:pt-6">
-          <Checkbox
-            id="gerar_registro_coletas"
-            rotulo="Gerar registro em Coletas Importadas"
-            marcado={valores.gerarRegistroColetas}
+            defaultValue={statusInicial}
+            vazio=":: Selecione ::"
           />
         </div>
-      </div>
+      </Linha>
 
-      <div className="flex items-center gap-3 pt-2">
-        <Button type="submit" loading={enviando} disabled={enviando}>
+      <Linha rotulo="">
+        <div className="flex items-center gap-2">
+          <Checkbox
+            id="gerar_registro_coletas"
+            rotulo="Gerar Registro em Coletas Importadas"
+            marcado={valores.gerarRegistroColetas}
+          />
+          <span
+            title="Ao marcar este campo, será criado automaticamente um registro adicional do local"
+            className="flex h-4 w-4 shrink-0 cursor-help items-center justify-center rounded-full bg-slate-300 text-[10px] font-bold text-brand-navy"
+          >
+            ?
+          </span>
+        </div>
+      </Linha>
+
+      <div className="flex justify-end pt-2">
+        <Button type="submit" loading={enviando} disabled={enviando} className="w-full sm:w-36">
           {enviando ? "Salvando..." : "Salvar"}
-        </Button>
-        <Button href={LISTAGEM} variant="secondary" disabled={enviando}>
-          Cancelar
         </Button>
       </div>
     </form>

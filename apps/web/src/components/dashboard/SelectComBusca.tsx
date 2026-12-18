@@ -83,6 +83,7 @@ export function SelectComBusca({
         aria-haspopup="listbox"
         aria-expanded={aberto}
         title={escolhida.label}
+        data-campo=""
         className={`${getInputClasses(false)} flex items-center pr-9 text-left`}
       >
         <span className="truncate">{escolhida.label}</span>

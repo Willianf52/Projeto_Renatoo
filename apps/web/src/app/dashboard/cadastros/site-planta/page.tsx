@@ -1,4 +1,10 @@
 import { cache, Suspense } from "react";
+import { idNaUrl } from "@/lib/id-na-url";
+import { createClient } from "@/lib/supabase/server";
+import { AnexosDoSite } from "./AnexosDoSite";
+import { BotaoDuplicarSite } from "./BotaoDuplicarSite";
+import { SiteForm } from "./SiteForm";
+import { valoresDoSite, valoresParaDuplicar } from "./constantes";
 import { AvisoDeSalvo } from "@/components/dashboard/AvisoDeSalvo";
 import { Acao } from "@/components/dashboard/Acao";
 import { AcaoDesabilitada } from "@/components/dashboard/AcaoDesabilitada";
@@ -19,6 +25,8 @@ import {
   FilterIcon,
   MailIcon,
   MapPinIcon,
+  MapPinOffIcon,
+  MinusCircleIcon,
   PdfIcon,
   PencilIcon,
   PlusCircleIcon,
@@ -29,7 +37,9 @@ import { podeAdministrarCadastros } from "@/lib/permissoes";
 import {
   extrairFiltros,
   getOpcoes,
+  getSite,
   getSites,
+  getSitesParaSuperior,
   montarHierarquia,
   primeiro,
   toTableRow,
@@ -44,8 +54,6 @@ import {
   type SiteRow,
 } from "./queries";
 
-/** Cadeia organizacao > grupo > site, com o ultimo nivel destacado: e o
- * registro da linha, os anteriores sao contexto. */
 /**
  * Pino que abre o ponto no mapa, como na coluna Lat/Long da referencia.
  *
@@ -55,7 +63,15 @@ import {
  */
 function PinoDoMapa({ site }: { site: SiteRow }) {
   const coordenadas = formatarLatLong(site);
-  if (!coordenadas) return null;
+  // Sem coordenada, o pino riscado vermelho, como no antigo.
+  if (!coordenadas) {
+    return (
+      <span title="Sem latitude e longitude" className="inline-flex text-red-400">
+        <MapPinOffIcon className="h-4 w-4" />
+        <span className="sr-only">Sem latitude e longitude</span>
+      </span>
+    );
+  }
 
   return (
     <a
@@ -71,21 +87,10 @@ function PinoDoMapa({ site }: { site: SiteRow }) {
   );
 }
 
+/** Caminho pelo Site Superior, texto corrido com setas, como no antigo:
+ * "UP Serviços → Coopertativa de Credito Cooplivre → RAFARD". */
 function Hierarquia({ site }: { site: SiteRow }) {
-  const niveis = montarHierarquia(site);
-
-  return (
-    <span className="inline-flex min-w-24 flex-wrap items-center gap-1 whitespace-normal">
-      {niveis.map((nivel, indice) => (
-        <span key={indice} className="inline-flex items-center gap-1">
-          {indice > 0 && <span className="text-brand-muted">›</span>}
-          <span className={indice === niveis.length - 1 ? "text-white" : "text-brand-muted"}>
-            {nivel}
-          </span>
-        </span>
-      ))}
-    </span>
-  );
+  return <span className="block min-w-24 whitespace-normal">{montarHierarquia(site).join(" → ")}</span>;
 }
 
 // A ultima coluna so existe na tela: a exportacao (COLUNAS_EXPORTACAO) nao a
@@ -102,6 +107,8 @@ const COLUNAS_QUE_QUEBRAM = new Map<number, string>([
   [COLUNAS_EXPORTACAO.indexOf("Sigla"), "block min-w-24 whitespace-normal"],
   [COLUNAS_EXPORTACAO.indexOf("Observação"), "block whitespace-normal"],
   [COLUNAS_EXPORTACAO.indexOf("Cidade"), "block whitespace-normal"],
+  // A data "16/03/2026 - 14:52 hs" quebra em duas linhas para o Status caber.
+  [COLUNAS_EXPORTACAO.indexOf("Data Criação"), "block min-w-20 whitespace-normal"],
 ]);
 
 /** `auto-fit` pelo mesmo motivo da tela de Usuarios: sao cinco campos e um
@@ -152,7 +159,7 @@ export default function SitePlantaPage({ searchParams }: { searchParams: SearchP
               titulo da tela aparece de imediato, sem esperar a consulta. */}
           <h1 className="flex items-center gap-2 text-sm font-semibold text-white">
             <BuildingIcon className="h-4 w-4" />
-            Site / Planta{" "}
+            Sites{" "}
             <Suspense fallback={<Skeleton as="span" className="inline-block h-3 w-12" />}>
               <ContadorDeSites searchParams={searchParams} />
             </Suspense>
@@ -161,6 +168,11 @@ export default function SitePlantaPage({ searchParams }: { searchParams: SearchP
             <AcoesDoCabecalho searchParams={searchParams} />
           </Suspense>
         </div>
+
+        {/* Novo e Editar abrem aqui, em cima da lista, como no antigo. */}
+        <Suspense fallback={null}>
+          <FormularioNaLista searchParams={searchParams} />
+        </Suspense>
 
         <Suspense fallback={<FiltrosEmLinhaEsqueleto campos={5} gradeInterna={GRADE_DE_FILTROS} />}>
           <FormularioDeFiltros searchParams={searchParams} />
@@ -179,6 +191,9 @@ async function ContadorDeSites({ searchParams }: { searchParams: SearchParamsPro
   return <>({resultado.totalItems})</>;
 }
 
+/** Chaves da URL que abrem o formulario em cima da lista. */
+const CHAVES_DO_FORMULARIO: string[] = ["novo", "editar", "duplicar"];
+
 /**
  * Mesmos filtros da listagem, sem a paginacao -- getSitesParaExportar ignora
  * pagina de proposito (ver queries.ts).
@@ -186,7 +201,7 @@ async function ContadorDeSites({ searchParams }: { searchParams: SearchParamsPro
 function montarQueryDeExportacao(params: SearchParams): string {
   const query = new URLSearchParams();
   for (const [chave, valor] of Object.entries(params)) {
-    if (chave === "pagina") continue;
+    if (["pagina", "salvo", ...CHAVES_DO_FORMULARIO].includes(chave)) continue;
     const v = primeiro(valor);
     if (v) query.set(chave, v);
   }
@@ -194,13 +209,43 @@ function montarQueryDeExportacao(params: SearchParams): string {
   return texto ? `?${texto}` : "";
 }
 
+function formularioAberto(params: SearchParams): boolean {
+  return CHAVES_DO_FORMULARIO.some((chave) => Boolean(primeiro(params[chave])));
+}
+
+/** A mesma lista (filtros e pagina), com ou sem o formulario aberto. */
+function hrefDaLista(params: SearchParams, abrir?: [string, string]): string {
+  const query = new URLSearchParams();
+  for (const [chave, valor] of Object.entries(params)) {
+    if (CHAVES_DO_FORMULARIO.includes(chave) || chave === "salvo") continue;
+    const v = primeiro(valor);
+    if (v) query.set(chave, v);
+  }
+  if (abrir) query.set(abrir[0], abrir[1]);
+  const texto = query.toString();
+  return texto ? `?${texto}` : LISTAGEM;
+}
+
+const LISTAGEM = "/dashboard/cadastros/site-planta";
+
 async function AcoesDoCabecalho({ searchParams }: { searchParams: SearchParamsPromise }) {
-  const queryExportacao = montarQueryDeExportacao(await searchParams);
+  const params = await searchParams;
+  const queryExportacao = montarQueryDeExportacao(params);
+  const aberto = formularioAberto(params);
   const podeAdministrar = await podeAdministrarCadastros();
 
   return (
     <div className="flex items-center gap-2">
-      {/* Mesma regua do Grupo de Sites: importar antes de exportar. */}
+      {/* Ordem do antigo (18/12/2026): e-mails em massa, importar, Excel, PDF, novo. */}
+      {podeAdministrar ? (
+        <Acao titulo="Alterar E-mails em Massa" href="/dashboard/cadastros/site-planta/emails-em-massa" tom="amarelo">
+          <MailIcon className="h-4 w-4" />
+        </Acao>
+      ) : (
+        <AcaoDesabilitada titulo="Alterar E-mails em Massa" motivo="você não tem permissão" tom="amarelo">
+          <MailIcon className="h-4 w-4" />
+        </AcaoDesabilitada>
+      )}
       {podeAdministrar ? (
         <Acao titulo="Importar sites" href="/dashboard/cadastros/site-planta/importar" tom="importar">
           <UploadIcon className="h-4 w-4" />
@@ -208,16 +253,6 @@ async function AcoesDoCabecalho({ searchParams }: { searchParams: SearchParamsPr
       ) : (
         <AcaoDesabilitada titulo="Importar sites" motivo="você não tem permissão" tom="importar">
           <UploadIcon className="h-4 w-4" />
-        </AcaoDesabilitada>
-      )}
-      {/* "Alterar E-mails em Massa" do sistema antigo (25/11/2026). */}
-      {podeAdministrar ? (
-        <Acao titulo="Alterar E-mails em Massa" href="/dashboard/cadastros/site-planta/emails-em-massa" tom="neutro">
-          <MailIcon className="h-4 w-4" />
-        </Acao>
-      ) : (
-        <AcaoDesabilitada titulo="Alterar E-mails em Massa" motivo="você não tem permissão" tom="neutro">
-          <MailIcon className="h-4 w-4" />
         </AcaoDesabilitada>
       )}
       <Acao
@@ -234,11 +269,14 @@ async function AcoesDoCabecalho({ searchParams }: { searchParams: SearchParamsPr
       >
         <PdfIcon className="h-4 w-4" />
       </Acao>
-      {podeAdministrar ? (
-        <Acao
-          titulo="Novo site"
-          href="/dashboard/cadastros/site-planta/novo" tom="novo"
-        >
+      {/* Como no antigo: o + abre o formulario em cima da lista e vira -,
+          que fecha. */}
+      {podeAdministrar && aberto ? (
+        <Acao titulo="Fechar o formulário" href={hrefDaLista(params)} tom="novo">
+          <MinusCircleIcon className="h-4 w-4" />
+        </Acao>
+      ) : podeAdministrar ? (
+        <Acao titulo="Novo site" href={hrefDaLista(params, ["novo", "1"])} tom="novo">
           <PlusCircleIcon className="h-4 w-4" />
         </Acao>
       ) : (
@@ -336,16 +374,11 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
       <div key={site.id} className="flex items-center gap-2">
         <Acao
           titulo={`Editar ${site.nome}`}
-          href={`/dashboard/cadastros/site-planta/${site.id}/editar`} tom="neutro"
+          href={hrefDaLista(params, ["editar", String(site.id)])} tom="neutro"
         >
           <PencilIcon className="h-4 w-4" />
         </Acao>
-        <Acao
-          titulo={`Duplicar o cadastro de ${site.nome}`}
-          href={`/dashboard/cadastros/site-planta/novo?duplicar=${site.id}`} tom="neutro"
-        >
-          <CopyIcon className="h-4 w-4" />
-        </Acao>
+        <BotaoDuplicarSite siteId={site.id} nome={site.nome} />
       </div>
     ) : (
       <div key={site.id} className="flex items-center gap-2">
@@ -368,6 +401,7 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
   const buildPageHref = (pagina: number) => {
     const query = new URLSearchParams();
     for (const [chave, valor] of Object.entries(params)) {
+      if (["salvo", ...CHAVES_DO_FORMULARIO].includes(chave)) continue;
       const v = primeiro(valor);
       if (v) query.set(chave, v);
     }
@@ -395,5 +429,69 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
         descricaoFiltrada: "Ajuste os filtros acima para localizar cadastros.",
       })}
     />
+  );
+}
+
+/**
+ * Formulario de Novo/Editar dentro da lista, como no antigo (18/12/2026):
+ * `?novo=1`, `?editar=<id>` ou `?duplicar=<id>` (Duplicar abre o formulario
+ * ja preenchido, ver `constantes.ts`). Quem nao administra nao ve.
+ */
+async function FormularioNaLista({ searchParams }: { searchParams: SearchParamsPromise }) {
+  const params = await searchParams;
+  if (!formularioAberto(params) || !(await podeAdministrarCadastros())) return null;
+
+  const idEditar = idNaUrl(primeiro(params.editar) ?? "");
+  const idDuplicar = idNaUrl(primeiro(params.duplicar) ?? "");
+  const idDoSite = idEditar ?? idDuplicar;
+
+  const [opcoes, sitesSuperiores, site] = await Promise.all([
+    getOpcoes(),
+    getSitesParaSuperior(idEditar ?? undefined),
+    idDoSite !== null ? getSite(idDoSite) : Promise.resolve(null),
+  ]);
+
+  return (
+    <div className="border-b border-slate-800">
+      {idEditar !== null && site ? (
+        <>
+          <SiteForm
+            key={`editar-${site.id}`}
+            id={site.id}
+            opcoes={opcoes}
+            sitesSuperiores={sitesSuperiores}
+            valoresIniciais={valoresDoSite(site)}
+          />
+          <AnexosNaLista siteId={site.id} />
+        </>
+      ) : (
+        <SiteForm
+          key={idDuplicar !== null ? `duplicar-${idDuplicar}` : "novo"}
+          opcoes={opcoes}
+          sitesSuperiores={sitesSuperiores}
+          valoresIniciais={valoresParaDuplicar(idDuplicar !== null ? site : null)}
+        />
+      )}
+    </div>
+  );
+}
+
+/** Anexos do site em edicao (0089), logo abaixo do formulario. */
+async function AnexosNaLista({ siteId }: { siteId: number }) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("site_anexos")
+    .select("id, nome_original, criado_em")
+    .eq("site_id", siteId)
+    .order("criado_em", { ascending: false });
+
+  return (
+    <div className="px-4 pb-4">
+      <h2 className="mb-2 text-sm font-semibold text-white">Anexos</h2>
+      <AnexosDoSite
+        siteId={siteId}
+        anexos={(data ?? []).map((a) => ({ id: a.id, nome: a.nome_original, criadoEm: a.criado_em }))}
+      />
+    </div>
   );
 }

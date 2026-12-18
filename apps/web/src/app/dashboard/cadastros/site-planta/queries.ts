@@ -8,7 +8,8 @@ import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
 
 export { LIMITE_EXPORTACAO };
 
-export const PAGE_SIZE = 25;
+// 10 por pagina, como no antigo (18/12/2026).
+export const PAGE_SIZE = 10;
 
 export type Situacao = "ativos" | "inativos" | "todos";
 
@@ -67,6 +68,9 @@ export type SiteRow = {
   grupos_sites: { nome: string } | null;
   tipos_servico: { nome: string } | null;
   responsavel: { nome_completo: string } | null;
+  /** Caminho pelo Site Superior, da raiz ao proprio site (preenchido em
+   * `getSites`/`getSitesParaExportar`, nao vem do banco). */
+  hierarquia?: string[];
 };
 
 /**
@@ -229,60 +233,96 @@ function aplicarFiltros(query: any, filtros: Omit<SiteFiltros, "pagina">) {
   return q;
 }
 
+/** Linha minima de `sites` para montar o caminho pelo Site Superior. */
+export type NoDaArvore = { id: number; nome: string; site_superior_id: number | null };
+
+/**
+ * Caminho de cada site pelo Site Superior, da raiz ao proprio site: "UP
+ * Serviços", "Villa Flora", "Condomínio das Acacias". E a coluna Hierarquia e
+ * a lista de Site Superior do antigo. Para em 10 niveis, para um ciclo
+ * A > B > A nao travar a tela. Pura, para testar sem o Supabase.
+ */
+export function caminhosDosSites(nos: readonly NoDaArvore[]): Map<number, string[]> {
+  const porId = new Map(nos.map((no) => [no.id, no]));
+  const caminhos = new Map<number, string[]>();
+  for (const no of nos) {
+    const nomes = [no.nome];
+    let atual = no.site_superior_id === null ? undefined : porId.get(no.site_superior_id);
+    for (let i = 0; atual && i < 10; i += 1) {
+      nomes.unshift(atual.nome);
+      atual = atual.site_superior_id === null ? undefined : porId.get(atual.site_superior_id);
+    }
+    caminhos.set(no.id, nomes);
+  }
+  return caminhos;
+}
+
+/** Ordem do texto byte a byte, a mesma da lista de Site Superior do antigo
+ * ("SICOOB VINHEDO" antes de "Sicoob Boituva"). */
+function compararTexto(a: string, b: string): number {
+  return a < b ? -1 : a > b ? 1 : 0;
+}
+
+/**
+ * Poe o caminho em cada linha e ordena pela arvore: cada site logo abaixo do
+ * seu superior, em ordem alfabetica, desempate pelo id. Pura.
+ */
+export function ordenarPelaArvore(rows: SiteRow[], caminhos: Map<number, string[]>): SiteRow[] {
+  return rows
+    .map((site) => ({ ...site, hierarquia: caminhos.get(site.id) ?? [site.nome] }))
+    .sort((a, b) => compararTexto(a.hierarquia.join(" -> "), b.hierarquia.join(" -> ")) || a.id - b.id);
+}
+
+async function getArvore(): Promise<Map<number, string[]>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("sites").select("id, nome, site_superior_id").range(0, 4999);
+  if (error) throw error;
+  return caminhosDosSites((data ?? []) as NoDaArvore[]);
+}
+
+/**
+ * Lista da tela. A ordem e a da arvore (pelo Site Superior), que o PostgREST
+ * nao sabe fazer: busca todas as linhas do filtro, ordena aqui e corta a
+ * pagina. Sao algumas centenas de sites; se passar de milhares, a ordem vai
+ * para uma funcao no banco.
+ */
 export async function getSites(filtros: SiteFiltros): Promise<{
   rows: SiteRow[];
   totalItems: number;
 }> {
   const supabase = await createClient();
 
-  const { from, to } = paginar(filtros.pagina, PAGE_SIZE);
-
-  const query = aplicarFiltros(
-    supabase
-      .from("sites")
-      .select(COLUNAS, { count: "exact" })
-      .order("nome", { ascending: true })
-      // Desempate obrigatorio, ao contrario de `grupos_sites`: a unicidade de
-      // `sites.nome` e do par com o grupo (migration 0012), nao da coluna --
-      // dois grupos podem ter uma "Agencia Centro" cada. Sem o desempate, a
-      // ordem entre elas nao e garantida e a paginacao pode repetir uma e
-      // pular outra.
-      .order("id", { ascending: true })
-      .range(from, to),
-    filtros,
-  );
-
-  const { data, error, count } = await query;
+  const [resposta, caminhos] = await Promise.all([
+    aplicarFiltros(supabase.from("sites").select(COLUNAS).range(0, 4999), filtros),
+    getArvore(),
+  ]);
+  const { data, error } = resposta;
   if (error) throw error;
 
-  return { rows: (data ?? []) as unknown as SiteRow[], totalItems: count ?? 0 };
+  const ordenadas = ordenarPelaArvore((data ?? []) as unknown as SiteRow[], caminhos);
+  const { from, to } = paginar(filtros.pagina, PAGE_SIZE);
+  return { rows: ordenadas.slice(from, to + 1), totalItems: ordenadas.length };
 }
 
 /**
  * Mesma consulta de `getSites`, sem paginacao -- para os botoes de exportar,
  * que precisam do resultado inteiro dentro do filtro, nao so a pagina atual.
- * Pede um a mais que o limite para saber, sem uma segunda consulta de `count`,
- * se o resultado foi cortado.
+ * Pede um a mais que o limite para saber se o resultado foi cortado.
  */
 export async function getSitesParaExportar(
   filtros: Omit<SiteFiltros, "pagina">,
 ): Promise<{ rows: SiteRow[]; truncado: boolean }> {
   const supabase = await createClient();
 
-  const query = aplicarFiltros(
-    supabase
-      .from("sites")
-      .select(COLUNAS)
-      .order("nome", { ascending: true })
-      .order("id", { ascending: true })
-      .range(0, LIMITE_EXPORTACAO),
-    filtros,
-  );
-
-  const { data, error } = await query;
+  const [resposta, caminhos] = await Promise.all([
+    aplicarFiltros(supabase.from("sites").select(COLUNAS).range(0, 4999), filtros),
+    getArvore(),
+  ]);
+  const { data, error } = resposta;
   if (error) throw error;
 
-  return resultadoExportacao((data ?? []) as unknown as SiteRow[]);
+  const ordenadas = ordenarPelaArvore((data ?? []) as unknown as SiteRow[], caminhos);
+  return resultadoExportacao(ordenadas.slice(0, LIMITE_EXPORTACAO + 1));
 }
 
 export async function getSite(id: number): Promise<SiteRow | null> {
@@ -402,15 +442,18 @@ export async function getSitesParaSuperior(excluirId?: number): Promise<Opcao[]>
 }
 
 /**
- * Cadeia organizacao > grupo de sites > site, como na coluna "Hierarquia" do
- * sistema de referencia.
- *
- * Sao tres niveis e nao mais: `grupos_sites` nao tem pai (migration 0003) --
- * ela ja E o cliente, conforme o comentario da propria tabela. A referencia
- * mostra a mesma profundidade.
+ * Coluna "Hierarquia": o caminho pelo Site Superior, como no antigo
+ * (18/12/2026). Sem o caminho calculado (linha que nao passou por `getSites`),
+ * cai na cadeia antiga organizacao > grupo > site.
  */
 export function montarHierarquia(site: SiteRow): string[] {
-  return niveisDoSite(site.grupos_sites?.nome, site.nome);
+  return site.hierarquia ?? niveisDoSite(site.grupos_sites?.nome, site.nome);
+}
+
+/** "17/03/2026 - 15:09 hs", o formato da coluna Data Criação do antigo. */
+export function formatarDataDeCriacao(valor: string): string {
+  const texto = formatarDataHora(valor);
+  return texto ? `${texto.replace(", ", " - ")} hs` : "";
 }
 
 /** Colunas de texto da linha; a coluna "Ações" e montada na pagina. */
@@ -421,7 +464,7 @@ export function toTableRow(site: SiteRow): string[] {
     site.nome,
     site.sigla ?? "",
     formatarLatLong(site),
-    montarHierarquia(site).join(" > "),
+    montarHierarquia(site).join(" → "),
     site.observacao ?? "",
     site.cidade ?? "",
     site.uf ?? "",
@@ -429,7 +472,7 @@ export function toTableRow(site: SiteRow): string[] {
     // formulario de la), e nao quem cadastrou: os sites importados mostravam
     // o nome de quem rodou a importacao (auditoria de paridade de 28/10/2026).
     site.responsavel?.nome_completo ?? "",
-    formatarDataHora(site.criado_em),
+    formatarDataDeCriacao(site.criado_em),
     site.ativo ? "Ativo" : "Inativo",
   ];
 }

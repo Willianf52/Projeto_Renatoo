@@ -25,11 +25,15 @@ export function FilterMultiSelect({
   name,
   options,
   defaultValues = [],
+  textoVazio,
 }: {
   label: string;
   name: string;
   options: OpcaoDoFiltro[];
   defaultValues?: string[];
+  /** O que aparece sem nada marcado; padrao e o proprio `label` (filtros).
+   * Num formulario, com o rotulo ao lado, fica em branco como no antigo. */
+  textoVazio?: string;
 }) {
   const [marcados, setMarcados] = useState<Set<string>>(() => new Set(defaultValues));
   const [aberto, setAberto] = useState(false);
@@ -44,7 +48,7 @@ export function FilterMultiSelect({
   const escolhidos = options.filter((opcao) => marcados.has(opcao.value));
   const resumo =
     escolhidos.length === 0
-      ? label
+      ? (textoVazio ?? label)
       : escolhidos.length <= 2
         ? escolhidos.map((opcao) => opcao.label).join(", ")
         : `${escolhidos.length} selecionados`;
