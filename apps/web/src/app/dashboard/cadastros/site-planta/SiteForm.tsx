@@ -1,13 +1,14 @@
 "use client";
 
 import { EditorDeTextoFormatado } from "@/components/dashboard/TextoFormatado";
-import { useActionState, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { ChevronDownIcon } from "@/components/dashboard/icons";
 import { getInputClasses } from "@/components/FormField";
 import { FilterDatePicker } from "@/components/dashboard/FilterDatePicker";
 import { SelecaoMultipla } from "@/components/dashboard/SelecaoMultipla";
 import { SelectComBusca } from "@/components/dashboard/SelectComBusca";
+import { carregarCidades, ESTADOS_DO_BRASIL, type CidadesPorUf } from "@/lib/estados-e-cidades";
 import { TIPOS_DE_INTERVENCAO } from "./constantes";
 import { salvarSite, type EstadoDoFormulario, type ValoresDoSite } from "./actions";
 import type { Opcao } from "./queries";
@@ -167,10 +168,28 @@ export function SiteForm({
   const cepRef = useRef<HTMLInputElement>(null);
   const enderecoRef = useRef<HTMLInputElement>(null);
   const bairroRef = useRef<HTMLInputElement>(null);
-  const cidadeRef = useRef<HTMLInputElement>(null);
-  const ufRef = useRef<HTMLInputElement>(null);
   const latitudeRef = useRef<HTMLInputElement>(null);
   const longitudeRef = useRef<HTMLInputElement>(null);
+
+  // UF e Cidade sao listas, como no antigo (18/12/2026): a Cidade mostra so
+  // as do estado escolhido. Controladas aqui porque a busca de CEP preenche as
+  // duas.
+  const [uf, setUf] = useState(valores.uf);
+  const [cidade, setCidade] = useState(valores.cidade);
+  const [cidadesPorUf, setCidadesPorUf] = useState<CidadesPorUf | null>(null);
+  useEffect(() => {
+    carregarCidades().then(setCidadesPorUf, () => setCidadesPorUf({}));
+  }, []);
+  const opcoesDeUf: { value: string; label: string }[] = ESTADOS_DO_BRASIL.map((estado) => ({
+    value: estado.sigla,
+    label: estado.nome,
+  }));
+  // UF antiga fora da lista (texto livre de antes) continua aparecendo, para
+  // salvar nao apaga-la sem ninguem pedir. O mesmo vale para a cidade.
+  if (uf && !opcoesDeUf.some((opcao) => opcao.value === uf)) opcoesDeUf.unshift({ value: uf, label: uf });
+  const nomesDasCidades = cidadesPorUf?.[uf] ?? [];
+  const opcoesDeCidade = nomesDasCidades.map((nome) => ({ value: nome, label: nome }));
+  if (cidade && !nomesDasCidades.includes(cidade)) opcoesDeCidade.unshift({ value: cidade, label: cidade });
 
   const [buscandoCep, setBuscandoCep] = useState(false);
   const [erroCep, setErroCep] = useState<string | null>(null);
@@ -205,8 +224,8 @@ export function SiteForm({
 
       if (enderecoRef.current) enderecoRef.current.value = dados.logradouro ?? "";
       if (bairroRef.current) bairroRef.current.value = dados.bairro ?? "";
-      if (cidadeRef.current) cidadeRef.current.value = dados.localidade ?? "";
-      if (ufRef.current) ufRef.current.value = dados.uf ?? "";
+      setUf(dados.uf ?? "");
+      setCidade(dados.localidade ?? "");
     } catch {
       setErroCep("Não foi possível buscar o CEP agora. Tente novamente.");
     } finally {
@@ -262,6 +281,7 @@ export function SiteForm({
             options={sitesSuperiores}
             defaultValue={valores.siteSuperiorId}
             vazio="Raiz"
+            rotuloDaBusca="Buscar site superior"
           />
         </Campo>
 
@@ -396,28 +416,30 @@ export function SiteForm({
 
         <div className="grid grid-cols-3 gap-3 sm:col-span-2">
           <Campo id="uf" rotulo="UF">
-            <input
+            <SelectComBusca
               id="uf"
               name="uf"
-              type="text"
-              maxLength={2}
-              ref={ufRef}
-              defaultValue={valores.uf}
-              // `uf` e char(2) no banco: maxLength evita a viagem ao servidor
-              // no caso comum, mas quem valida de verdade e a action --
-              // maxLength nao sobrevive a um POST montado a mao.
-              className={`${getInputClasses(false)} uppercase`}
+              options={opcoesDeUf}
+              value={uf}
+              onChange={(nova) => {
+                // Trocar de estado limpa a cidade: a de antes nao e dele.
+                if (nova !== uf) setCidade("");
+                setUf(nova);
+              }}
+              vazio="Selecione"
+              rotuloDaBusca="Buscar estado"
             />
           </Campo>
 
           <Campo id="cidade" rotulo="Cidade" className="col-span-2">
-            <input
+            <SelectComBusca
               id="cidade"
               name="cidade"
-              type="text"
-              ref={cidadeRef}
-              defaultValue={valores.cidade}
-              className={getInputClasses(false)}
+              options={opcoesDeCidade}
+              value={cidade}
+              onChange={setCidade}
+              vazio="Selecione"
+              rotuloDaBusca="Buscar cidade"
             />
           </Campo>
         </div>

@@ -28,8 +28,12 @@ test.describe("Cadastros de site e QR code", () => {
     await page.getByLabel("Nome do Site").fill(nome);
     await page.getByLabel("Nome abreviado do site").fill("E2E");
     await page.getByLabel("Grupo de Sites").selectOption({ label: "Rede Bom Preço" });
-    await page.getByLabel("Cidade", { exact: true }).fill("Campinas");
-    await page.getByLabel("UF", { exact: true }).fill("sp");
+    // UF e Cidade sao listas com busca; a Cidade so mostra as do estado.
+    await page.getByLabel("UF", { exact: true }).click();
+    await page.getByRole("option", { name: "São Paulo", exact: true }).click();
+    await page.getByLabel("Cidade", { exact: true }).click();
+    await page.getByLabel("Buscar cidade").fill("Campinas");
+    await page.getByRole("option", { name: "Campinas", exact: true }).click();
     await page.getByRole("button", { name: "Salvar" }).click();
 
     // O `?salvo=1` do redirect vira toast e sai da URL (`AvisoDeSalvo`).
@@ -39,7 +43,6 @@ test.describe("Cadastros de site e QR code", () => {
     await page.goto(`/dashboard/cadastros/site-planta?busca=${encodeURIComponent(nome)}`);
     const linha = page.getByRole("row").filter({ hasText: nome });
     await expect(linha).toHaveCount(1);
-    // UF sai em maiusculas: a action normaliza, e a coluna e char(2).
     await expect(linha).toContainText("SP");
     await expect(linha).toContainText("Campinas");
   });
