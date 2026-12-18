@@ -176,15 +176,33 @@ export default function SitePlantaPage({ searchParams }: { searchParams: SearchP
           <FormularioNaLista searchParams={searchParams} />
         </Suspense>
 
-        <Suspense fallback={<FiltrosEmLinhaEsqueleto campos={5} gradeInterna={GRADE_DE_FILTROS} />}>
-          <FormularioDeFiltros searchParams={searchParams} />
-        </Suspense>
-
-        <Suspense fallback={<TabelaEsqueleto colunas={TABLE_COLUMNS.length} minWidth={MIN_WIDTH} />}>
-          <TabelaDeSites searchParams={searchParams} />
+        <Suspense fallback={null}>
+          <ListaDeSites searchParams={searchParams} />
         </Suspense>
       </div>
     </div>
+  );
+}
+
+/**
+ * Filtros e tabela. Com o formulario aberto (Novo, Editar, Duplicar) somem,
+ * como no antigo (dono, 18/12/2026): la, abrir o cadastro esconde a lista, e o
+ * "-" do topo fecha o formulario e traz a lista de volta.
+ */
+async function ListaDeSites({ searchParams }: { searchParams: SearchParamsPromise }) {
+  const params = await searchParams;
+  if (formularioAberto(params) && (await podeAdministrarCadastros())) return null;
+
+  return (
+    <>
+      <Suspense fallback={<FiltrosEmLinhaEsqueleto campos={5} gradeInterna={GRADE_DE_FILTROS} />}>
+        <FormularioDeFiltros searchParams={searchParams} />
+      </Suspense>
+
+      <Suspense fallback={<TabelaEsqueleto colunas={TABLE_COLUMNS.length} minWidth={MIN_WIDTH} />}>
+        <TabelaDeSites searchParams={searchParams} />
+      </Suspense>
+    </>
   );
 }
 
