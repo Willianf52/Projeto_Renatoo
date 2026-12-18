@@ -6,6 +6,7 @@ import { verificarEscritaComRls } from "@/lib/escrita-rls";
 import { texto } from "@/lib/form-data";
 import { lerListaDeEmails } from "@/lib/lista-de-emails";
 import { traduzirErroPostgres } from "@/lib/postgrest-errors";
+import type { Database } from "@projeto-renatoo/shared";
 import { createClient } from "@/lib/supabase/server";
 import { TIPOS_DE_INTERVENCAO } from "./constantes";
 import { esquemaDeTexto, lerCoordenada, lerRaio } from "./esquema";
@@ -56,6 +57,8 @@ export type ValoresDoSite = {
   gerarQrcodeAutomatico: boolean;
   gerarRegistroColetas: boolean;
   ativo: boolean;
+  /** Status enviado em ":: Selecione ::" (o antigo obriga a escolher). */
+  statusEmBranco?: boolean;
 };
 
 export type EstadoDoFormulario = {
@@ -107,6 +110,7 @@ function extrairValores(formData: FormData): ValoresDoSite {
     // "status" e um Select ("ativo"/"inativo"), nao um checkbox -- ver
     // grupo-de-sites/actions.ts, mesmo padrao.
     ativo: String(formData.get("status") ?? "") !== "inativo",
+    statusEmBranco: formData.get("status") === "",
   };
 }
 
@@ -183,6 +187,20 @@ function validar(
   if (valores.regional === "") {
     return { ok: false, erro: "Informe a regional." };
   }
+
+  // Os demais obrigatorios do formulario do antigo (18/12/2026).
+  const obrigatorios: [string, string][] = [
+    [valores.sigla, "Informe o nome abreviado do site."],
+    [valores.responsavelId, "Selecione o responsável."],
+    [valores.responsavelPerdaId, "Selecione o responsável de Perda."],
+    [valores.responsavelPrevencaoId, "Selecione o responsável de Prevenção."],
+    [valores.uf, "Selecione a UF."],
+    [valores.cidade, "Selecione a cidade."],
+  ];
+  for (const [valor, erro] of obrigatorios) {
+    if (valor === "") return { ok: false, erro };
+  }
+  if (valores.statusEmBranco) return { ok: false, erro: "Selecione o status." };
 
   // `uf` e char(2) no banco: um valor maior seria truncado em silencio pelo
   // Postgres, e o cadastro sairia com a UF errada sem ninguem perceber.
@@ -351,6 +369,49 @@ export async function salvarSite(
     );
     if (!verificacao.ok) return { erro: verificacao.erro, valores };
   }
+
+  revalidatePath(LISTAGEM);
+  redirect(`${LISTAGEM}?salvo=1`);
+}
+
+/** Colunas que a "Cópia completa" leva do site original (todas menos id,
+ * criacao e quem criou). */
+const COLUNAS_DA_COPIA = [
+  "grupo_site_id", "nome", "sigla", "regional", "cidade", "uf", "observacao", "tipo_servico_id",
+  "responsavel_id", "ativo", "site_superior_id", "cep", "endereco", "numero", "bairro", "complemento",
+  "pais", "raio_metros", "cod_cliente", "cod_posto", "filial", "info_adicional_1", "info_adicional_2",
+  "recebe_visita", "gerar_qrcode_automatico", "gerar_registro_coletas", "latitude", "longitude",
+  "emails_eventos", "emails_checklist", "notificar_eventos", "responsavel_perda_id",
+  "responsavel_prevencao_id", "tipo_intervencao", "data_instalacao", "dias_instalacao",
+  "data_desinstalacao", "tipo_curva_id",
+].join(", ");
+
+export type EstadoDaCopia = { erro?: string };
+
+/**
+ * "Cópia completa" do Duplicar, como no antigo (18/12/2026): cria na hora um
+ * site com todos os campos do original e " cópia" no fim do Nome do Site e do
+ * Nome abreviado. O RLS decide quem pode (mesma regra do cadastro).
+ */
+export async function duplicarSite(_estado: EstadoDaCopia, formData: FormData): Promise<EstadoDaCopia> {
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return { erro: "Registro inválido." };
+
+  const supabase = await createClient();
+  const { data: original, error: erroLeitura } = await supabase
+    .from("sites")
+    .select(COLUNAS_DA_COPIA)
+    .eq("id", id)
+    .maybeSingle();
+  if (erroLeitura || !original) return { erro: "O site não existe mais. Recarregue a página." };
+
+  const copia = original as unknown as Database["public"]["Tables"]["sites"]["Insert"];
+  const { error } = await supabase.from("sites").insert({
+    ...copia,
+    nome: `${copia.nome} cópia`,
+    sigla: copia.sigla ? `${copia.sigla} cópia` : null,
+  });
+  if (error) return { erro: traduzirErroPostgres(error.code, MENSAGENS_DE_ERRO) };
 
   revalidatePath(LISTAGEM);
   redirect(`${LISTAGEM}?salvo=1`);

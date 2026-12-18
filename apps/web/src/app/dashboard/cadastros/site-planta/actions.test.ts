@@ -7,11 +7,13 @@ const { createClientMock, redirectMock, revalidatePathMock, resultados, chamadas
     const resultados = {
       insert: { error: null as ErroSupabase },
       update: { data: null as { id: number } | null, error: null as ErroSupabase },
+      leitura: { data: null as Record<string, unknown> | null, error: null as ErroSupabase },
     };
     const chamadas: Array<{ tipo: "insert" | "update"; linha: Record<string, unknown> }> = [];
 
     const createClientMock = vi.fn(async () => ({
       from: () => ({
+        select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(resultados.leitura) }) }),
         insert: (linha: Record<string, unknown>) => {
           chamadas.push({ tipo: "insert", linha });
           return Promise.resolve(resultados.insert);
@@ -41,12 +43,22 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 
-const { salvarSite } = await import("./actions");
+const { duplicarSite, salvarSite } = await import("./actions");
 
 const LISTAGEM = "/dashboard/cadastros/site-planta";
 
 /** Campos minimos para o formulario passar na validacao. */
-const MINIMO = { nome: "Agência Centro", regional: "SP", grupo_site_id: "3" };
+const MINIMO = {
+  nome: "Agência Centro",
+  regional: "SP",
+  grupo_site_id: "3",
+  sigla: "AC",
+  responsavel_id: "e75fb18e-35e4-4a7f-82ec-7ec3b2fed0a3",
+  responsavel_perda_id: "e75fb18e-35e4-4a7f-82ec-7ec3b2fed0a3",
+  responsavel_prevencao_id: "e75fb18e-35e4-4a7f-82ec-7ec3b2fed0a3",
+  uf: "SP",
+  cidade: "Campinas",
+};
 
 function formulario(campos: Record<string, string>) {
   const dados = new FormData();
@@ -74,7 +86,7 @@ describe("salvarSite", () => {
     it("recusa sem grupo de sites", async () => {
       // `grupo_site_id` e `not null` no banco (migration 0003): sem esta
       // checagem o insert falharia com o texto cru do Postgres.
-      const estado = await salvarSite({}, formulario({ nome: "Agência Centro", regional: "SP" }));
+      const estado = await salvarSite({}, formulario({ ...MINIMO, grupo_site_id: "" }));
 
       expect(estado.erro).toBe("Selecione o grupo de sites.");
       expect(chamadas).toHaveLength(0);
@@ -122,10 +134,23 @@ describe("salvarSite", () => {
 
     it("converte campo de texto vazio em null, e nao em string vazia", async () => {
       // "" e um valor; null e "nao informado". A tela distingue os dois.
-      await salvarSite({}, formulario({ ...MINIMO, sigla: "  " }));
+      await salvarSite({}, formulario({ ...MINIMO, complemento: "  " }));
 
       const linha = chamadas[0].linha;
-      expect(linha.sigla).toBeNull();
+      expect(linha.complemento).toBeNull();
+    });
+
+    it("recusa status em ':: Selecione ::', como no antigo", async () => {
+      const estado = await salvarSite({}, formulario({ ...MINIMO, status: "" }));
+
+      expect(estado.erro).toBe("Selecione o status.");
+      expect(chamadas).toHaveLength(0);
+    });
+
+    it("recusa sigla em branco, como no antigo", async () => {
+      const estado = await salvarSite({}, formulario({ ...MINIMO, sigla: "" }));
+
+      expect(estado.erro).toBe("Informe o nome abreviado do site.");
     });
 
     it("recusa regional em branco, como no antigo", async () => {
@@ -430,6 +455,33 @@ describe("latitude e longitude", () => {
     const estado = await salvarSite({}, formulario({ ...MINIMO, latitude: "abc" }));
 
     expect(estado.erro).toBe("A latitude deve ser um número.");
+    expect(chamadas).toHaveLength(0);
+  });
+});
+
+describe("duplicarSite (Cópia completa)", () => {
+  it("copia tudo e poe ' cópia' no nome e na sigla, como no antigo", async () => {
+    resultados.leitura = { data: { nome: "RAFARD", sigla: "RAF", grupo_site_id: 3, uf: "SP" }, error: null };
+    const dados = new FormData();
+    dados.set("id", "7");
+
+    await duplicarSite({}, dados);
+
+    expect(chamadas[0]).toEqual({
+      tipo: "insert",
+      linha: { nome: "RAFARD cópia", sigla: "RAF cópia", grupo_site_id: 3, uf: "SP" },
+    });
+    expect(redirectMock).toHaveBeenCalledWith(`${LISTAGEM}?salvo=1`);
+  });
+
+  it("site que sumiu nao cria nada", async () => {
+    resultados.leitura = { data: null, error: null };
+    const dados = new FormData();
+    dados.set("id", "7");
+
+    const estado = await duplicarSite({}, dados);
+
+    expect(estado.erro).toBe("O site não existe mais. Recarregue a página.");
     expect(chamadas).toHaveLength(0);
   });
 });

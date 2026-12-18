@@ -15,7 +15,8 @@ import { createClient } from "@/lib/supabase/server";
  * dos anexos das ocorrencias.
  */
 
-const editar = (siteId: number) => `/dashboard/cadastros/site-planta/${siteId}/editar`;
+// Os anexos aparecem no formulario de editar, que abre dentro da lista.
+const LISTA = "/dashboard/cadastros/site-planta";
 
 export async function registrarAnexoDoSite(siteId: number, caminho: string, nome: string): Promise<{ erro?: string }> {
   if (!Number.isSafeInteger(siteId) || siteId <= 0 || !caminhoValido(siteId, caminho)) return { erro: "Arquivo inválido." };
@@ -31,7 +32,7 @@ export async function registrarAnexoDoSite(siteId: number, caminho: string, nome
     erro(gerarIdDeRequisicao(), "Site/Planta: falha ao registrar anexo:", error.message);
     return { erro: "Não foi possível salvar o anexo. Tente de novo." };
   }
-  revalidatePath(editar(siteId));
+  revalidatePath(LISTA);
   return {};
 }
 
@@ -53,6 +54,6 @@ export async function removerAnexoDoSite(anexoId: number): Promise<{ erro?: stri
   // acesso pela tela), e nao uma linha apontando para o nada.
   await supabase.storage.from("sites").remove([anexo.storage_path]);
 
-  revalidatePath(editar(anexo.site_id));
+  revalidatePath(LISTA);
   return {};
 }
