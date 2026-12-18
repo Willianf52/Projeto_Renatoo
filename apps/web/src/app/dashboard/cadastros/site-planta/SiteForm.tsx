@@ -287,7 +287,7 @@ export function SiteForm({
       <input type="hidden" name="data_desinstalacao" value={valores.dataDesinstalacao} />
 
       <div className="border-b border-slate-800">
-        <span className="inline-block rounded-t-md border border-b-0 border-slate-700 px-4 py-2 text-sm text-brand-blue">
+        <span className="inline-block rounded-t-md border border-b-0 border-slate-700 px-4 py-2 text-sm text-white">
           Site
         </span>
       </div>

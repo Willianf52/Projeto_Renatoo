@@ -24,9 +24,11 @@ test.describe("Cadastros de site e QR code", () => {
 
     await page.goto("/dashboard/cadastros/site-planta?novo=1");
     // O formulario abre dentro da lista, que tem filtros com rotulos parecidos.
+    // O "*" dos obrigatorios entra no texto do rotulo: os de nome exato vao
+    // pelo papel, que ignora o asterisco (aria-hidden).
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Salvar" }) });
 
-    await form.getByLabel("Regional", { exact: true }).fill("SP");
+    await form.getByRole("textbox", { name: "Regional", exact: true }).fill("SP");
     await form.getByLabel("Nome do Site").fill(nome);
     await form.getByLabel("Nome abreviado do site").fill("E2E");
     await form.getByLabel("Grupo de Sites").selectOption({ label: "Rede Bom Preço" });
@@ -36,9 +38,9 @@ test.describe("Cadastros de site e QR code", () => {
     await form.getByLabel("Prevenção").selectOption({ index: 1 });
     await form.getByLabel("Status").selectOption("ativo");
     // UF e Cidade sao listas com busca; a Cidade so mostra as do estado.
-    await form.getByLabel("UF", { exact: true }).click();
+    await form.getByRole("button", { name: "UF", exact: true }).click();
     await page.getByRole("option", { name: "São Paulo", exact: true }).click();
-    await form.getByLabel("Cidade", { exact: true }).click();
+    await form.getByRole("button", { name: "Cidade", exact: true }).click();
     await form.getByLabel("Buscar cidade").fill("Campinas");
     await page.getByRole("option", { name: "Campinas", exact: true }).click();
     await page.getByRole("button", { name: "Salvar" }).click();
@@ -57,9 +59,11 @@ test.describe("Cadastros de site e QR code", () => {
   test("site sem grupo e recusado sem sair do formulario", async ({ page }) => {
     await page.goto("/dashboard/cadastros/site-planta?novo=1");
     // O formulario abre dentro da lista, que tem filtros com rotulos parecidos.
+    // O "*" dos obrigatorios entra no texto do rotulo: os de nome exato vao
+    // pelo papel, que ignora o asterisco (aria-hidden).
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Salvar" }) });
 
-    await form.getByLabel("Regional", { exact: true }).fill("SP");
+    await form.getByRole("textbox", { name: "Regional", exact: true }).fill("SP");
     await form.getByLabel("Nome do Site").fill(`Site sem grupo ${sufixoUnico()}`);
     await page.getByRole("button", { name: "Salvar" }).click();
 
