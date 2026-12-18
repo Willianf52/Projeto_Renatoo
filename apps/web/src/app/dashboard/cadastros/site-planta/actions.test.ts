@@ -46,7 +46,7 @@ const { salvarSite } = await import("./actions");
 const LISTAGEM = "/dashboard/cadastros/site-planta";
 
 /** Campos minimos para o formulario passar na validacao. */
-const MINIMO = { nome: "Agência Centro", grupo_site_id: "3" };
+const MINIMO = { nome: "Agência Centro", regional: "SP", grupo_site_id: "3" };
 
 function formulario(campos: Record<string, string>) {
   const dados = new FormData();
@@ -74,7 +74,7 @@ describe("salvarSite", () => {
     it("recusa sem grupo de sites", async () => {
       // `grupo_site_id` e `not null` no banco (migration 0003): sem esta
       // checagem o insert falharia com o texto cru do Postgres.
-      const estado = await salvarSite({}, formulario({ nome: "Agência Centro" }));
+      const estado = await salvarSite({}, formulario({ nome: "Agência Centro", regional: "SP" }));
 
       expect(estado.erro).toBe("Selecione o grupo de sites.");
       expect(chamadas).toHaveLength(0);
@@ -122,11 +122,17 @@ describe("salvarSite", () => {
 
     it("converte campo de texto vazio em null, e nao em string vazia", async () => {
       // "" e um valor; null e "nao informado". A tela distingue os dois.
-      await salvarSite({}, formulario({ ...MINIMO, sigla: "", regional: "  " }));
+      await salvarSite({}, formulario({ ...MINIMO, sigla: "  " }));
 
       const linha = chamadas[0].linha;
       expect(linha.sigla).toBeNull();
-      expect(linha.regional).toBeNull();
+    });
+
+    it("recusa regional em branco, como no antigo", async () => {
+      const estado = await salvarSite({}, formulario({ ...MINIMO, regional: "  " }));
+
+      expect(estado.erro).toBe("Informe a regional.");
+      expect(chamadas).toHaveLength(0);
     });
 
     it("status ausente cai em ativo por padrao", async () => {

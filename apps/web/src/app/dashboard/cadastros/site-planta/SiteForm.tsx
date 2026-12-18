@@ -251,7 +251,7 @@ export function SiteForm({
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Texto id="regional" rotulo="Regional" valor={valores.regional} />
+        <Texto id="regional" rotulo="Regional" valor={valores.regional} obrigatorio required />
 
         {/* Como no antigo (18/12/2026): obrigatorio com "Raiz" de padrao, o
             caminho inteiro de cada site e busca no topo da lista. */}
