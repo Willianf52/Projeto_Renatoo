@@ -66,6 +66,10 @@ overrides:
   # servidor de desenvolvimento exposto na rede permite executar codigo. Mesmo
   # caminho (so vitest, nunca producao); a 8.3.7 corrige (patch compativel).
   vite: ^8.3.7
+  # GHSA-rfgr-cjwv-66j6 (medium, 18/12/2026): semver 7.0.0 a 7.8.5 pode travar
+  # (ReDoS) com uma faixa de versao montada de proposito. So ferramentas de
+  # build e testes; seletivo, o semver 6 (fora da faixa) fica.
+  semver@7: ^7.8.6
   # GHSA-7wch-p9px-956x, GHSA-jc66-7q78-782g, GHSA-8hrf-8g6f-7xwp,
   # GHSA-hqq3-7jhf-c5jx e GHSA-5x38-2vff-x55p (high; reprovaram a CI em 31/10/2026),
   # mais seis moderate/low: node-forge <= 1.4.0 (TLS, PKCS#12, PEM, X.509).
