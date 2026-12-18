@@ -9,7 +9,7 @@ import { traduzirErroPostgres } from "@/lib/postgrest-errors";
 import type { Database } from "@projeto-renatoo/shared";
 import { createClient } from "@/lib/supabase/server";
 import { TIPOS_DE_INTERVENCAO } from "./constantes";
-import { esquemaDeTexto, lerCoordenada, lerRaio } from "./esquema";
+import { esquemaDeTexto, lerCelulares, lerCoordenada, lerRaio } from "./esquema";
 
 const LISTAGEM = "/dashboard/cadastros/site-planta";
 
@@ -383,7 +383,7 @@ const COLUNAS_DA_COPIA = [
   "recebe_visita", "gerar_qrcode_automatico", "gerar_registro_coletas", "latitude", "longitude",
   "emails_eventos", "emails_checklist", "notificar_eventos", "responsavel_perda_id",
   "responsavel_prevencao_id", "tipo_intervencao", "data_instalacao", "dias_instalacao",
-  "data_desinstalacao", "tipo_curva_id",
+  "data_desinstalacao", "tipo_curva_id", "emails_ocorrencias", "emails_fieldlab", "celulares_sms",
 ].join(", ");
 
 export type EstadoDaCopia = { erro?: string };
@@ -415,4 +415,47 @@ export async function duplicarSite(_estado: EstadoDaCopia, formData: FormData): 
 
   revalidatePath(LISTAGEM);
   redirect(`${LISTAGEM}?salvo=1`);
+}
+
+export type EstadoDosEmails = { erro?: string; ok?: boolean };
+
+/**
+ * Linha de e-mails da lista, como no antigo (18/12/2026): os 5 contatos do
+ * site salvos de uma vez, sem abrir o formulario. Escrita pela sessao: o RLS
+ * de UPDATE do site decide quem pode (0012/0032).
+ */
+export async function salvarEmailsDoSite(_estado: EstadoDosEmails, formData: FormData): Promise<EstadoDosEmails> {
+  const id = Number(formData.get("id"));
+  if (!Number.isInteger(id) || id <= 0) return { erro: "Registro inválido." };
+
+  // Mesmos tetos dos CHECK (0065, 0082, 0129).
+  const ocorrencias = lerListaDeEmails(texto(formData, "emails_ocorrencias"), 20, "e-mails de ocorrências");
+  if (!ocorrencias.ok) return { erro: ocorrencias.erro };
+  const checklist = lerListaDeEmails(texto(formData, "emails_checklist"), 20, "e-mails de checklist");
+  if (!checklist.ok) return { erro: checklist.erro };
+  const eventos = lerListaDeEmails(texto(formData, "emails_eventos"), 20, "e-mails de eventos");
+  if (!eventos.ok) return { erro: eventos.erro };
+  const fieldlab = lerListaDeEmails(texto(formData, "emails_fieldlab"), 20, "e-mails do FieldLab");
+  if (!fieldlab.ok) return { erro: fieldlab.erro };
+  const celulares = lerCelulares(texto(formData, "celulares_sms"));
+  if (!celulares.ok) return { erro: celulares.erro };
+
+  const supabase = await createClient();
+  const resultado = await supabase
+    .from("sites")
+    .update({
+      emails_ocorrencias: ocorrencias.emails,
+      emails_checklist: checklist.emails,
+      emails_eventos: eventos.emails,
+      emails_fieldlab: fieldlab.emails,
+      celulares_sms: celulares.celulares,
+    })
+    .eq("id", id)
+    .select("id")
+    .maybeSingle();
+  const verificacao = verificarEscritaComRls(resultado, MENSAGENS_DE_ERRO, "Sem permissão ou o site não existe mais.");
+  if (!verificacao.ok) return { erro: verificacao.erro };
+
+  revalidatePath(LISTAGEM);
+  return { ok: true };
 }

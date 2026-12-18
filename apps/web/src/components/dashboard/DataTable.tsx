@@ -1,3 +1,4 @@
+import { Fragment } from "react";
 import { colunasNumericas } from "@/lib/colunas-numericas";
 import { textoDaPaginacao } from "@/lib/paginacao";
 import { BotaoDePaginacao } from "./BotaoDePaginacao";
@@ -48,6 +49,7 @@ export function DataTable({
   rodape,
   cartaoCompacto,
   titulosQuebram = false,
+  linhaAberta,
 }: {
   columns: string[];
   /** ReactNode e nao string: a coluna "Acoes" das telas de cadastro leva
@@ -89,6 +91,12 @@ export function DataTable({
   /** Titulo longo ("Tempo para Atendimento") quebra em duas linhas em vez de
    * alargar a coluna: para a tabela caber na tela sem rolar de lado. */
   titulosQuebram?: boolean;
+  /**
+   * Uma linha que abre embaixo de um registro, ocupando a largura toda (a
+   * linha de e-mails do Site/Planta, como no antigo). `conteudo` recebe onde
+   * vai aparecer porque a mesma linha e desenhada na tabela e no cartao.
+   */
+  linhaAberta?: LinhaAberta;
 }) {
   const podeVoltar = page > 1;
   const podeAvancar = totalPages > 0 && page < totalPages;
@@ -161,7 +169,8 @@ export function DataTable({
                   <TableSkeleton columns={columns} />
                 ) : (
                   rows.map((row, rowIndex) => (
-                    <tr key={rowIndex} className="group border-b border-slate-800/60 transition-colors duration-150 hover:bg-brand-green/5">
+                    <Fragment key={rowIndex}>
+                    <tr className="group border-b border-slate-800/60 transition-colors duration-150 hover:bg-brand-green/5">
                       {row.map((cell, cellIndex) => (
                         <td
                           key={cellIndex}
@@ -177,6 +186,14 @@ export function DataTable({
                         </td>
                       ))}
                     </tr>
+                    {linhaAberta?.indice === rowIndex && (
+                      <tr className="border-b border-slate-800">
+                        <td colSpan={columns.length} className="bg-brand-navy/40 px-4 py-4">
+                          {linhaAberta.conteudo("tabela")}
+                        </td>
+                      </tr>
+                    )}
+                    </Fragment>
                   ))
                 )}
               </tbody>
@@ -207,6 +224,7 @@ export function DataTable({
               rotulo={rotulo}
               numericas={numericas}
               compacto={cartaoCompacto}
+              linhaAberta={linhaAberta}
             />
           )}
         </>
@@ -262,6 +280,11 @@ export function DataTable({
  * rotulo/valor em duas colunas, so os que tem valor. O resto, tambem so o que
  * tem valor, abre em "Mais detalhes".
  */
+export type LinhaAberta = {
+  indice: number;
+  conteudo: (lugar: "tabela" | "cartao") => React.ReactNode;
+};
+
 export type CartaoCompacto = {
   titulo: string[];
   principais: string[];
@@ -282,6 +305,7 @@ function Cartoes({
   rotulo,
   numericas,
   compacto,
+  linhaAberta,
 }: {
   columns: string[];
   rows: React.ReactNode[][];
@@ -289,6 +313,7 @@ function Cartoes({
   rotulo: string;
   numericas: Set<number>;
   compacto?: CartaoCompacto;
+  linhaAberta?: LinhaAberta;
 }) {
   const indiceDeAcoes = columns.indexOf(COLUNA_DE_ACOES);
 
@@ -319,6 +344,7 @@ function Cartoes({
           {indiceDeAcoes >= 0 && row[indiceDeAcoes] ? (
             <div className="mt-4 flex flex-wrap gap-2">{row[indiceDeAcoes]}</div>
           ) : null}
+          {linhaAberta?.indice === rowIndex && <div className="mt-4">{linhaAberta.conteudo("cartao")}</div>}
         </li>
       ))}
 
