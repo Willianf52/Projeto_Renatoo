@@ -31,7 +31,7 @@ export function BotaoDuplicarSite({ siteId, nome }: { siteId: number; nome: stri
       <dialog
         ref={dialogo}
         aria-labelledby={idDoTitulo}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg rounded-lg border border-slate-800 bg-brand-surface p-0 text-white shadow-xl backdrop:bg-brand-navy/70"
+        className="m-auto w-[calc(100%-2rem)] max-w-lg whitespace-normal rounded-lg border border-slate-800 bg-brand-surface p-0 text-left text-white shadow-xl backdrop:bg-brand-navy/70"
       >
         <form action={formAction}>
           <input type="hidden" name="id" value={siteId} />
