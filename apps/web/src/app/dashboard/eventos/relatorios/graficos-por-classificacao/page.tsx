@@ -10,6 +10,8 @@ import { FilterSelect } from "@/components/dashboard/FilterField";
 import { GraficoDeColunasEmpilhadas } from "@/components/dashboard/GraficoDeColunasEmpilhadas";
 import { BarChartIcon, FilterIcon } from "@/components/dashboard/icons";
 import { MenuDoGrafico } from "@/components/dashboard/MenuDoGrafico";
+import { FilterMultiSelect } from "@/components/dashboard/FilterMultiSelect";
+import { itensDaLista } from "@/lib/filtros-multiplos";
 import {
   extrairFiltros,
   formatarData,
@@ -68,9 +70,9 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
   return (
     <form method="get" className="space-y-3 border-b border-slate-800 p-4">
       <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        <FilterSelect label="Sites" name="sites" defaultValue={filtros.sites} options={opcoes.sites} />
-        <FilterSelect label="Eventos" name="evento" defaultValue={filtros.evento} options={opcoes.eventos} />
-        <FilterSelect label="Usuários" name="usuario" defaultValue={filtros.usuario} options={opcoes.usuarios} />
+        <FilterMultiSelect label="Sites" name="sites" defaultValues={itensDaLista(filtros.sites)} options={opcoes.sites} />
+        <FilterMultiSelect label="Eventos" name="evento" defaultValues={itensDaLista(filtros.evento)} options={opcoes.eventos} />
+        <FilterMultiSelect label="Usuários" name="usuario" defaultValues={itensDaLista(filtros.usuario)} options={opcoes.usuarios} />
       </div>
       <div className="flex flex-col gap-3 lg:flex-row">
         <div className="w-full lg:w-44">

@@ -4,7 +4,7 @@ import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { filtrosParaRpc, montarSeriesDeStatus, STATUS_DO_GRAFICO } from "@/lib/relatorios";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
-import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
+import { listaDeIds, listaDeUuids } from "@/lib/filtros-multiplos";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -33,12 +33,12 @@ export function extrairFiltros(params: SearchParams): Filtros {
   return {
     dataInicial: dataValida(primeiro(params.data_inicial)),
     dataFinal: dataValida(primeiro(params.data_final)),
-    evento: filtroDeId(primeiro(params.evento)),
-    sites: filtroDeId(primeiro(params.sites)),
-    usuario: filtroDeUuid(primeiro(params.usuario)),
-    atividade: filtroDeId(primeiro(params.atividade)),
-    grupoSite: filtroDeId(primeiro(params.grupo_site)),
-    grupoUsuario: filtroDeId(primeiro(params.grupo_usuario)),
+    evento: listaDeIds(params.evento),
+    sites: listaDeIds(params.sites),
+    usuario: listaDeUuids(params.usuario),
+    atividade: listaDeIds(params.atividade),
+    grupoSite: listaDeIds(params.grupo_site),
+    grupoUsuario: listaDeIds(params.grupo_usuario),
   };
 }
 

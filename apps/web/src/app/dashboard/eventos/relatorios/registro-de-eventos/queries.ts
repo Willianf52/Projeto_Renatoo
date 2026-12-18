@@ -4,7 +4,7 @@ import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { filtrosParaRpc } from "@/lib/relatorios";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
-import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
+import { listaDeIds, listaDeUuids } from "@/lib/filtros-multiplos";
 
 export type SearchParams = Record<string, string | string[] | undefined>;
 
@@ -44,9 +44,9 @@ export function extrairFiltros(params: SearchParams): Filtros {
     // Valor desconhecido na querystring cai no padrao em vez de virar um
     // terceiro modo silencioso -- e o `case` da 0055 so conhece dois.
     baseDeData: base === "evento" ? "evento" : "insercao",
-    sites: filtroDeId(primeiro(params.sites)),
-    evento: filtroDeId(primeiro(params.evento)),
-    usuario: filtroDeUuid(primeiro(params.usuario)),
+    sites: listaDeIds(params.sites),
+    evento: listaDeIds(params.evento),
+    usuario: listaDeUuids(params.usuario),
   };
 }
 

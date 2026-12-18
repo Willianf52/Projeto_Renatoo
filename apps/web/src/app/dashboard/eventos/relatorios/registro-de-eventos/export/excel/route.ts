@@ -1,4 +1,5 @@
 import { paraCsv } from "@/lib/csv";
+import { paramsDaUrl } from "@/lib/filtros-multiplos";
 import {
   extrairFiltros,
   getRegistroDeEventos,
@@ -18,7 +19,7 @@ import {
  */
 export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams;
-  const filtros = extrairFiltros(Object.fromEntries(searchParams));
+  const filtros = extrairFiltros(paramsDaUrl(searchParams));
 
   const registro = await getRegistroDeEventos(filtros);
   const dados = registro ? [...paraLinhasDeExportacao(registro), linhaDeTotal(registro)] : [];

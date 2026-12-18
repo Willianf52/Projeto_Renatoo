@@ -7,6 +7,8 @@ import { FilterSelect } from "@/components/dashboard/FilterField";
 import { GraficoDePareto } from "@/components/dashboard/GraficoDePareto";
 import { BarChartIcon, FilterIcon } from "@/components/dashboard/icons";
 import { MenuDoGrafico } from "@/components/dashboard/MenuDoGrafico";
+import { FilterMultiSelect } from "@/components/dashboard/FilterMultiSelect";
+import { itensDaLista } from "@/lib/filtros-multiplos";
 import {
   extrairFiltros,
   formatarData,
@@ -74,7 +76,7 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
         <FilterDatePicker label="Data Final" name="data_final" defaultValue={filtros.dataFinal} />
       </div>
       <div className="xl:col-span-4">
-        <FilterSelect label="Eventos" name="evento" defaultValue={filtros.evento} options={opcoes.eventos} />
+        <FilterMultiSelect label="Eventos" name="evento" defaultValues={itensDaLista(filtros.evento)} options={opcoes.eventos} />
       </div>
       <div className="xl:col-span-2">
         {/* Ate o item 5 do plano, toda ocorrencia nasce "Aguardando": o campo
@@ -83,26 +85,26 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
       </div>
 
       <div className="xl:col-span-5 xl:col-start-1">
-        <FilterSelect label="Sites" name="sites" defaultValue={filtros.sites} options={opcoes.sites} />
+        <FilterMultiSelect label="Sites" name="sites" defaultValues={itensDaLista(filtros.sites)} options={opcoes.sites} />
       </div>
       <div className="xl:col-span-5">
-        <FilterSelect label="Usuários" name="usuario" defaultValue={filtros.usuario} options={opcoes.usuarios} />
+        <FilterMultiSelect label="Usuários" name="usuario" defaultValues={itensDaLista(filtros.usuario)} options={opcoes.usuarios} />
       </div>
 
       <div className="xl:col-span-2 xl:col-start-1">
-        <FilterSelect label="Checklists" name="checklist" options={[]} />
+        <FilterMultiSelect label="Checklists" name="checklist" options={[]} />
       </div>
       <div className="xl:col-span-2">
-        <FilterSelect label="Atividades" name="atividade" defaultValue={filtros.atividade} options={opcoes.atividades} />
+        <FilterMultiSelect label="Atividades" name="atividade" defaultValues={itensDaLista(filtros.atividade)} options={opcoes.atividades} />
       </div>
       <div className="xl:col-span-3">
-        <FilterSelect label="Grupos Sites" name="grupo_site" defaultValue={filtros.grupoSite} options={opcoes.gruposSites} />
+        <FilterMultiSelect label="Grupos Sites" name="grupo_site" defaultValues={itensDaLista(filtros.grupoSite)} options={opcoes.gruposSites} />
       </div>
       <div className="xl:col-span-3">
-        <FilterSelect
+        <FilterMultiSelect
           label="Grupos Usuários"
           name="grupo_usuario"
-          defaultValue={filtros.grupoUsuario}
+          defaultValues={itensDaLista(filtros.grupoUsuario)}
           options={opcoes.gruposUsuarios}
         />
       </div>

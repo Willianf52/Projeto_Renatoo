@@ -1,10 +1,10 @@
 import { dataValida, periodoEntreDatas } from "@/lib/data-hora";
-import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
 import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
 import { OPCOES_DE_STATUS_DOS_RELATORIOS, statusDaConsulta } from "../status-dos-relatorios";
 import { CORES_DOS_EVENTOS } from "../graficos-de-eventos/queries";
+import { itensDaLista, listaDeIds, listaDeUuids } from "@/lib/filtros-multiplos";
 
 /**
  * Graficos por Classificacao (issue #209). Na referencia ("Gráfico de
@@ -39,9 +39,9 @@ export function extrairFiltros(params: SearchParams): Filtros {
   return {
     dataInicial: dataValida(primeiro(params.data_inicial)),
     dataFinal: dataValida(primeiro(params.data_final)),
-    sites: filtroDeId(primeiro(params.sites)),
-    evento: filtroDeId(primeiro(params.evento)),
-    usuario: filtroDeUuid(primeiro(params.usuario)),
+    sites: listaDeIds(params.sites),
+    evento: listaDeIds(params.evento),
+    usuario: listaDeUuids(params.usuario),
     status: OPCOES_DE_STATUS_DOS_RELATORIOS.some((s) => s.value === status) ? status : undefined,
   };
 }
@@ -182,9 +182,9 @@ export async function getGraficosPorClassificacao(filtros: Filtros): Promise<Gra
       )
       .gte("criado_em", inicio)
       .lt("criado_em", fim);
-    if (filtros.sites) q = q.eq("site_id", Number(filtros.sites));
-    if (filtros.evento) q = q.eq("evento_id", Number(filtros.evento));
-    if (filtros.usuario) q = q.eq("aberta_por", filtros.usuario);
+    if (filtros.sites) q = q.in("site_id", itensDaLista(filtros.sites).map(Number));
+    if (filtros.evento) q = q.in("evento_id", itensDaLista(filtros.evento).map(Number));
+    if (filtros.usuario) q = q.in("aberta_por", itensDaLista(filtros.usuario));
     if (filtros.status) q = q.in("status", statusDaConsulta(filtros.status));
     return q.order("id", { ascending: true }).range(de, ate);
   });

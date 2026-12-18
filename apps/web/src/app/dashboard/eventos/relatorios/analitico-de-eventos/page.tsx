@@ -9,7 +9,8 @@ import {
   TabelaEsqueleto,
 } from "@/components/dashboard/EsqueletosDeListagem";
 import { FilterDatePicker } from "@/components/dashboard/FilterDatePicker";
-import { FilterSelect } from "@/components/dashboard/FilterField";
+import { FilterMultiSelect } from "@/components/dashboard/FilterMultiSelect";
+import { itensDaLista, querystringCompleta } from "@/lib/filtros-multiplos";
 import {
   ChevronRightIcon,
   ClipboardListIcon,
@@ -18,15 +19,7 @@ import {
   PdfIcon,
   SearchIcon,
 } from "@/components/dashboard/icons";
-import {
-  extrairFiltros,
-  formatarDia,
-  getAnalitico,
-  getOpcoesFiltros,
-  primeiro,
-  TABLE_COLUMNS,
-  type SearchParams,
-} from "./queries";
+import { extrairFiltros, formatarDia, getAnalitico, getOpcoesFiltros, TABLE_COLUMNS, type SearchParams } from "./queries";
 
 const MIN_WIDTH = "min-w-[1100px]";
 const ROTA = "/dashboard/eventos/relatorios/analitico-de-eventos";
@@ -69,13 +62,7 @@ export default function AnaliticoDeEventosPage({ searchParams }: { searchParams:
 }
 
 function montarQueryDeExportacao(params: SearchParams): string {
-  const query = new URLSearchParams();
-  for (const [chave, valor] of Object.entries(params)) {
-    const v = primeiro(valor);
-    if (v) query.set(chave, v);
-  }
-  const texto = query.toString();
-  return texto ? `?${texto}` : "";
+  return querystringCompleta(params);
 }
 
 async function AcoesDeExportacao({ searchParams }: { searchParams: SearchParamsPromise }) {
@@ -109,24 +96,24 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
           <FilterDatePicker label="Data Final" name="data_final" defaultValue={filtros.dataFinal} />
         </div>
         <div className="min-w-0 flex-1">
-          <FilterSelect label="Sites" name="sites" defaultValue={filtros.sites} options={opcoes.sites} />
+          <FilterMultiSelect label="Sites" name="sites" defaultValues={itensDaLista(filtros.sites)} options={opcoes.sites} />
         </div>
       </div>
 
       <div className="flex flex-col gap-3 lg:flex-row">
         <div className="min-w-0 flex-1">
-          <FilterSelect label="Eventos" name="evento" defaultValue={filtros.evento} options={opcoes.eventos} />
+          <FilterMultiSelect label="Eventos" name="evento" defaultValues={itensDaLista(filtros.evento)} options={opcoes.eventos} />
         </div>
         <div className="min-w-0 flex-1">
-          <FilterSelect
+          <FilterMultiSelect
             label="Grupos Usuários"
             name="grupo_usuario"
-            defaultValue={filtros.grupoUsuario}
+            defaultValues={itensDaLista(filtros.grupoUsuario)}
             options={opcoes.grupos}
           />
         </div>
         <div className="min-w-0 flex-1">
-          <FilterSelect label="Usuários" name="usuario" defaultValue={filtros.usuario} options={opcoes.usuarios} />
+          <FilterMultiSelect label="Usuários" name="usuario" defaultValues={itensDaLista(filtros.usuario)} options={opcoes.usuarios} />
         </div>
         <Button type="submit" className="group w-full lg:w-40">
           <FilterIcon className="h-4 w-4 transition-transform duration-300 group-hover:rotate-12" />

@@ -1,9 +1,9 @@
 import { dataValida, periodoEntreDatas } from "@/lib/data-hora";
 import { niveisDoSite } from "@/lib/hierarquia-de-sites";
-import { filtroDeId, filtroDeUuid } from "@/lib/id-na-url";
 import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
+import { itensDaLista, listaDeIds, listaDeUuids } from "@/lib/filtros-multiplos";
 
 /**
  * Analitico de Eventos (issue #209, menu Eventos > Relatorios do GESTOR na
@@ -35,10 +35,10 @@ export function extrairFiltros(params: SearchParams): Filtros {
   return {
     dataInicial: dataValida(primeiro(params.data_inicial)),
     dataFinal: dataValida(primeiro(params.data_final)),
-    sites: filtroDeId(primeiro(params.sites)),
-    evento: filtroDeId(primeiro(params.evento)),
-    grupoUsuario: filtroDeId(primeiro(params.grupo_usuario)),
-    usuario: filtroDeUuid(primeiro(params.usuario)),
+    sites: listaDeIds(params.sites),
+    evento: listaDeIds(params.evento),
+    grupoUsuario: listaDeIds(params.grupo_usuario),
+    usuario: listaDeUuids(params.usuario),
   };
 }
 
@@ -208,10 +208,10 @@ export async function getAnalitico(filtros: Filtros, agora: Date): Promise<Linha
       .select(`id, criado_em, site_id, sites!inner ( nome, grupos_sites ( nome ) ), eventos!ocorrencias_evento_id_fkey ( nome ), ${autor}`)
       .gte("criado_em", inicio)
       .lt("criado_em", fim);
-    if (filtros.sites) q = q.eq("site_id", Number(filtros.sites));
-    if (filtros.evento) q = q.eq("evento_id", Number(filtros.evento));
-    if (filtros.usuario) q = q.eq("aberta_por", filtros.usuario);
-    if (filtros.grupoUsuario) q = q.eq("autor.grupos_usuarios_membros.grupo_id", Number(filtros.grupoUsuario));
+    if (filtros.sites) q = q.in("site_id", itensDaLista(filtros.sites).map(Number));
+    if (filtros.evento) q = q.in("evento_id", itensDaLista(filtros.evento).map(Number));
+    if (filtros.usuario) q = q.in("aberta_por", itensDaLista(filtros.usuario));
+    if (filtros.grupoUsuario) q = q.in("autor.grupos_usuarios_membros.grupo_id", itensDaLista(filtros.grupoUsuario).map(Number));
     return q.order("id", { ascending: true }).range(de, ate);
   });
 

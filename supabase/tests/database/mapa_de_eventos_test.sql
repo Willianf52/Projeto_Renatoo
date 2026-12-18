@@ -14,7 +14,7 @@
 
 begin;
 
-select plan(10);
+select plan(12);
 
 -- ---------------------------------------------------------------------------
 -- Fixture (como postgres: ignora RLS so para montar o cenario)
@@ -119,6 +119,21 @@ select is(
      jsonb_build_object('funcionario', 'e0560000-0000-0000-0000-00000000000b'))),
   1,
   'filtro de funcionario recorta pelo dono da visita'
+);
+
+-- Varias escolhas (0128): ids juntos por virgula no mesmo campo.
+select is(
+  (select sum(quantidade)::int from public.relatorio_mapa_de_eventos('2026-03-01 00:00-03', '2026-04-01 00:00-03',
+     jsonb_build_object('evento', (select evento_a || ',' || evento_b from ids)))),
+  4,
+  'varias escolhas: dois eventos de uma vez somam os dois'
+);
+
+select is(
+  (select sum(quantidade)::int from public.relatorio_mapa_de_eventos('2026-03-01 00:00-03', '2026-04-01 00:00-03',
+     jsonb_build_object('funcionario', 'e0560000-0000-0000-0000-00000000000a,e0560000-0000-0000-0000-00000000000b'))),
+  4,
+  'varias escolhas: dois funcionarios de uma vez somam os dois'
 );
 
 -- A reescrita do Registro sobre a base nao muda a contagem.

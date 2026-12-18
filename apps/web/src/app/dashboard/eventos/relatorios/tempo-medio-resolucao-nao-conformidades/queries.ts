@@ -3,6 +3,7 @@ import { periodoEntreDatas } from "@/lib/data-hora";
 import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { createClient } from "@/lib/supabase/server";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
+import { itensDaLista } from "@/lib/filtros-multiplos";
 import {
   extrairFiltros as extrairFiltrosBase,
   formatarData,
@@ -142,7 +143,7 @@ export async function getTempoMedio(filtros: Filtros): Promise<ItemDoTempoMedio[
     const { data, error } = await supabase
       .from("grupos_usuarios_membros")
       .select("profile_id")
-      .eq("grupo_id", Number(filtros.grupoUsuario));
+      .in("grupo_id", itensDaLista(filtros.grupoUsuario).map(Number));
     if (error) throw error;
     membros = (data ?? []).map((m) => m.profile_id);
     if (membros.length === 0) return [];
@@ -156,11 +157,11 @@ export async function getTempoMedio(filtros: Filtros): Promise<ItemDoTempoMedio[
       .gte("criado_em", inicio)
       .lt("criado_em", fim);
 
-    if (filtros.evento) consulta = consulta.eq("evento_id", Number(filtros.evento));
-    if (filtros.sites) consulta = consulta.eq("site_id", Number(filtros.sites));
-    if (filtros.usuario) consulta = consulta.eq("aberta_por", filtros.usuario);
+    if (filtros.evento) consulta = consulta.in("evento_id", itensDaLista(filtros.evento).map(Number));
+    if (filtros.sites) consulta = consulta.in("site_id", itensDaLista(filtros.sites).map(Number));
+    if (filtros.usuario) consulta = consulta.in("aberta_por", itensDaLista(filtros.usuario));
     if (filtros.status) consulta = consulta.in("status", statusDaConsulta(filtros.status));
-    if (filtros.grupoSite) consulta = consulta.eq("sites.grupo_site_id", Number(filtros.grupoSite));
+    if (filtros.grupoSite) consulta = consulta.in("sites.grupo_site_id", itensDaLista(filtros.grupoSite).map(Number));
     if (membros) consulta = consulta.in("aberta_por", membros);
 
     return consulta.order("id", { ascending: true }).range(de, ate);

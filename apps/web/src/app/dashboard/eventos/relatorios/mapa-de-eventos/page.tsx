@@ -11,15 +11,9 @@ import { FilterMonthPicker } from "@/components/dashboard/FilterMonthPicker";
 import { FilterSelect } from "@/components/dashboard/FilterField";
 import { GraficoPorDia } from "@/components/dashboard/GraficoPorDia";
 import { BarChartIcon, ExcelIcon, FilterIcon, PdfIcon } from "@/components/dashboard/icons";
-import {
-  DIAS_DO_MES,
-  extrairFiltros,
-  getMapaDeEventos,
-  getOpcoesFiltros,
-  primeiro,
-  TIPOS_DE_GRAFICO,
-  type SearchParams,
-} from "./queries";
+import { FilterMultiSelect } from "@/components/dashboard/FilterMultiSelect";
+import { itensDaLista, querystringCompleta } from "@/lib/filtros-multiplos";
+import { DIAS_DO_MES, extrairFiltros, getMapaDeEventos, getOpcoesFiltros, TIPOS_DE_GRAFICO, type SearchParams } from "./queries";
 
 const DIAS = Array.from({ length: DIAS_DO_MES }, (_, i) => i + 1);
 const MIN_WIDTH = "min-w-[1200px]";
@@ -64,13 +58,7 @@ export default function MapaDeEventosPage({ searchParams }: { searchParams: Sear
 /** Mesmos filtros da tela; o tipo de grafico nao muda o que se exporta, mas
  * ir junto e inofensivo e mantem a funcao igual a das outras telas. */
 function montarQueryDeExportacao(params: SearchParams): string {
-  const query = new URLSearchParams();
-  for (const [chave, valor] of Object.entries(params)) {
-    const v = primeiro(valor);
-    if (v) query.set(chave, v);
-  }
-  const texto = query.toString();
-  return texto ? `?${texto}` : "";
+  return querystringCompleta(params);
 }
 
 async function AcoesDeExportacao({ searchParams }: { searchParams: SearchParamsPromise }) {
@@ -112,7 +100,7 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
         <FilterMonthPicker label="Mês/Ano" name="mes" defaultValue={filtros.mes} />
       </div>
       <div className="xl:col-span-3">
-        <FilterSelect label="Eventos" name="evento" defaultValue={filtros.evento} options={opcoes.eventos} />
+        <FilterMultiSelect label="Eventos" name="evento" defaultValues={itensDaLista(filtros.evento)} options={opcoes.eventos} />
       </div>
       <div className="xl:col-span-3">
         <FilterSelect
@@ -131,38 +119,38 @@ async function FormularioDeFiltros({ searchParams }: { searchParams: SearchParam
       </div>
 
       <div className="xl:col-span-5 xl:col-start-1">
-        <FilterSelect label="Sites" name="sites" defaultValue={filtros.sites} options={opcoes.sites} />
+        <FilterMultiSelect label="Sites" name="sites" defaultValues={itensDaLista(filtros.sites)} options={opcoes.sites} />
       </div>
       <div className="xl:col-span-5">
-        <FilterSelect label="Usuários" name="usuario" defaultValue={filtros.usuario} options={opcoes.usuarios} />
+        <FilterMultiSelect label="Usuários" name="usuario" defaultValues={itensDaLista(filtros.usuario)} options={opcoes.usuarios} />
       </div>
 
       <div className="xl:col-span-2 xl:col-start-1">
         {/* Sem tabela de checklists ligada a eventos -- mesma decisao do
             "Checklists" em Registro das Rondas. */}
-        <FilterSelect label="Checklists" name="checklist" options={[]} />
+        <FilterMultiSelect label="Checklists" name="checklist" options={[]} />
       </div>
       <div className="xl:col-span-2">
-        <FilterSelect
+        <FilterMultiSelect
           label="Atividades"
           name="atividade"
-          defaultValue={filtros.atividade}
+          defaultValues={itensDaLista(filtros.atividade)}
           options={opcoes.atividades}
         />
       </div>
       <div className="xl:col-span-3">
-        <FilterSelect
+        <FilterMultiSelect
           label="Grupos Sites"
           name="grupo_site"
-          defaultValue={filtros.grupoSite}
+          defaultValues={itensDaLista(filtros.grupoSite)}
           options={opcoes.gruposSites}
         />
       </div>
       <div className="xl:col-span-3">
-        <FilterSelect
+        <FilterMultiSelect
           label="Grupos Usuários"
           name="grupo_usuario"
-          defaultValue={filtros.grupoUsuario}
+          defaultValues={itensDaLista(filtros.grupoUsuario)}
           options={opcoes.gruposUsuarios}
         />
       </div>

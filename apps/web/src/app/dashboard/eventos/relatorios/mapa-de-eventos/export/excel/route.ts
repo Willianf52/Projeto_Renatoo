@@ -1,4 +1,5 @@
 import { paraCsv } from "@/lib/csv";
+import { paramsDaUrl } from "@/lib/filtros-multiplos";
 import {
   extrairFiltros,
   getMapaDeEventos,
@@ -14,7 +15,7 @@ import {
  */
 export async function GET(request: Request) {
   const searchParams = new URL(request.url).searchParams;
-  const filtros = extrairFiltros(Object.fromEntries(searchParams));
+  const filtros = extrairFiltros(paramsDaUrl(searchParams));
 
   const mapa = await getMapaDeEventos(filtros);
   const dados = mapa ? [...paraLinhasDeExportacao(mapa), linhaDeTotal(mapa)] : [];
