@@ -2,21 +2,31 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 type ErroSupabase = { code: string } | null;
 
-const { createClientMock, redirectMock, revalidatePathMock, resultados, chamadas } = vi.hoisted(
+const { createClientMock, redirectMock, revalidatePathMock, resultados, chamadas, chamadasDosExtras } = vi.hoisted(
   () => {
     const resultados = {
       insert: { error: null as ErroSupabase },
       update: { data: null as { id: number } | null, error: null as ErroSupabase },
       leitura: { data: null as Record<string, unknown> | null, error: null as ErroSupabase },
+      extras: { data: [] as { grupo_site_id: number }[], error: null as ErroSupabase },
     };
+    // Chamadas em `sites_grupos_extras` (0130), separadas das de `sites`.
+    const chamadasDosExtras: Array<{ tipo: string; args: unknown[] }> = [];
     const chamadas: Array<{ tipo: "insert" | "update"; linha: Record<string, unknown> }> = [];
 
     const createClientMock = vi.fn(async () => ({
-      from: () => ({
+      from: (tabela: string) => tabela === "sites_grupos_extras" ? extras() : ({
         select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve(resultados.leitura) }) }),
         insert: (linha: Record<string, unknown>) => {
           chamadas.push({ tipo: "insert", linha });
-          return Promise.resolve(resultados.insert);
+          return {
+            select: () => ({
+              single: () =>
+                Promise.resolve(
+                  resultados.insert.error ? { data: null, error: resultados.insert.error } : { data: { id: 99 }, error: null },
+                ),
+            }),
+          };
         },
         update: (linha: Record<string, unknown>) => {
           chamadas.push({ tipo: "update", linha });
@@ -29,7 +39,30 @@ const { createClientMock, redirectMock, revalidatePathMock, resultados, chamadas
       }),
     }));
 
+    function extras() {
+      const apagar = {
+        eq: (...args: unknown[]) => {
+          chamadasDosExtras.push({ tipo: "delete.eq", args });
+          return apagar;
+        },
+        not: (...args: unknown[]) => {
+          chamadasDosExtras.push({ tipo: "delete.not", args });
+          return apagar;
+        },
+        then: (ok: (v: { error: null }) => unknown) => Promise.resolve({ error: null }).then(ok),
+      };
+      return {
+        select: () => ({ eq: () => Promise.resolve(resultados.extras) }),
+        delete: () => apagar,
+        upsert: (linhas: unknown) => {
+          chamadasDosExtras.push({ tipo: "upsert", args: [linhas] });
+          return Promise.resolve({ error: null });
+        },
+      };
+    }
+
     return {
+      chamadasDosExtras,
       createClientMock,
       redirectMock: vi.fn(),
       revalidatePathMock: vi.fn(),
@@ -69,6 +102,8 @@ function formulario(campos: Record<string, string>) {
 beforeEach(() => {
   vi.clearAllMocks();
   chamadas.length = 0;
+  chamadasDosExtras.length = 0;
+  resultados.extras = { data: [], error: null };
   resultados.insert = { error: null };
   resultados.update = { data: { id: 1 }, error: null };
 });
@@ -541,5 +576,47 @@ describe("salvarEmailsDoSite (linha de e-mails)", () => {
     const estado = await salvarEmailsDoSite({}, dados({}));
 
     expect(estado.erro).toBe("Sem permissão ou o site não existe mais.");
+  });
+});
+
+describe("grupos de sites: principal + extras (0130)", () => {
+  const comGrupos = (grupos: string[], principalAtual = "") => {
+    const dados = formulario({ ...MINIMO, grupo_site_id: "", grupo_principal: principalAtual });
+    for (const grupo of grupos) dados.append("grupos_site", grupo);
+    return dados;
+  };
+
+  it("site novo: o primeiro marcado e o principal, os outros viram extras", async () => {
+    await salvarSite({}, comGrupos(["5", "8", "9"]));
+
+    expect(chamadas[0].linha.grupo_site_id).toBe(5);
+    expect(chamadasDosExtras).toContainEqual({
+      tipo: "upsert",
+      args: [[{ site_id: 99, grupo_site_id: 8 }, { site_id: 99, grupo_site_id: 9 }]],
+    });
+  });
+
+  it("na edicao, o principal atual continua se ainda estiver marcado", async () => {
+    const dados = comGrupos(["3", "7"], "7");
+    dados.set("id", "1");
+
+    await salvarSite({}, dados);
+
+    expect(chamadas[0].linha.grupo_site_id).toBe(7);
+    expect(chamadasDosExtras).toContainEqual({ tipo: "delete.not", args: ["grupo_site_id", "in", "(3)"] });
+  });
+
+  it("sem grupo nenhum marcado, recusa", async () => {
+    const estado = await salvarSite({}, comGrupos([]));
+
+    expect(estado.erro).toBe("Selecione o grupo de sites.");
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it("so o principal: apaga os extras que havia e nao inclui nenhum", async () => {
+    await salvarSite({}, comGrupos(["5"]));
+
+    expect(chamadasDosExtras.some((c) => c.tipo === "upsert")).toBe(false);
+    expect(chamadasDosExtras).toContainEqual({ tipo: "delete.eq", args: ["site_id", 99] });
   });
 });

@@ -31,7 +31,10 @@ test.describe("Cadastros de site e QR code", () => {
     await form.getByRole("textbox", { name: "Regional", exact: true }).fill("SP");
     await form.getByLabel("Nome do Site").fill(nome);
     await form.getByLabel("Nome abreviado do site").fill("E2E");
-    await form.getByLabel("Grupo de Sites").selectOption({ label: "Rede Bom Preço" });
+    // Grupo de Sites e de varias escolhas (0130): marca um e fecha a lista.
+    await form.getByRole("button", { name: "Grupo de Sites", exact: true }).click();
+    await form.getByRole("option", { name: "Rede Bom Preço" }).click();
+    await page.keyboard.press("Escape");
     // Obrigatorios como no antigo: responsavel, Perda, Prevencao e Status.
     await form.getByLabel("Responsável").selectOption({ index: 1 });
     await form.getByLabel("Perda").selectOption({ index: 1 });
@@ -63,16 +66,24 @@ test.describe("Cadastros de site e QR code", () => {
     // pelo papel, que ignora o asterisco (aria-hidden).
     const form = page.locator("form").filter({ has: page.getByRole("button", { name: "Salvar" }) });
 
+    // Todos os obrigatorios menos o grupo: quem recusa e o servidor, porque a
+    // lista de varias escolhas nao tem `required` do navegador.
     await form.getByRole("textbox", { name: "Regional", exact: true }).fill("SP");
     await form.getByLabel("Nome do Site").fill(`Site sem grupo ${sufixoUnico()}`);
+    await form.getByLabel("Nome abreviado do site").fill("E2E");
+    await form.getByLabel("Responsável").selectOption({ index: 1 });
+    await form.getByLabel("Perda").selectOption({ index: 1 });
+    await form.getByLabel("Prevenção").selectOption({ index: 1 });
+    await form.getByLabel("Status").selectOption("ativo");
+    await form.getByRole("button", { name: "UF", exact: true }).click();
+    await page.getByRole("option", { name: "São Paulo", exact: true }).click();
+    await form.getByRole("button", { name: "Cidade", exact: true }).click();
+    await form.getByLabel("Buscar cidade").fill("Campinas");
+    await page.getByRole("option", { name: "Campinas", exact: true }).click();
     await page.getByRole("button", { name: "Salvar" }).click();
 
-    // `required` no select segura o envio no navegador; a URL nao muda.
+    await expect(form.getByRole("alert")).toHaveText("Selecione o grupo de sites.");
     await expect(page).toHaveURL("/dashboard/cadastros/site-planta?novo=1");
-    const semValor = await form
-      .getByLabel("Grupo de Sites")
-      .evaluate((select: HTMLSelectElement) => select.validity.valueMissing);
-    expect(semValor).toBe(true);
   });
 
   test("QR code cadastrado pela tela aparece na listagem, amarrado ao site", async ({ page }) => {
