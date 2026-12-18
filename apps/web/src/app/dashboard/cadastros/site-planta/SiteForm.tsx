@@ -7,6 +7,7 @@ import { ChevronDownIcon } from "@/components/dashboard/icons";
 import { getInputClasses } from "@/components/FormField";
 import { FilterDatePicker } from "@/components/dashboard/FilterDatePicker";
 import { SelecaoMultipla } from "@/components/dashboard/SelecaoMultipla";
+import { SelectComBusca } from "@/components/dashboard/SelectComBusca";
 import { TIPOS_DE_INTERVENCAO } from "./constantes";
 import { salvarSite, type EstadoDoFormulario, type ValoresDoSite } from "./actions";
 import type { Opcao } from "./queries";
@@ -252,8 +253,10 @@ export function SiteForm({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Texto id="regional" rotulo="Regional" valor={valores.regional} />
 
-        <Campo id="site_superior_id" rotulo="Site Superior">
-          <Select
+        {/* Como no antigo (18/12/2026): obrigatorio com "Raiz" de padrao, o
+            caminho inteiro de cada site e busca no topo da lista. */}
+        <Campo id="site_superior_id" rotulo="Site Superior" obrigatorio>
+          <SelectComBusca
             id="site_superior_id"
             name="site_superior_id"
             options={sitesSuperiores}

@@ -26,7 +26,7 @@ const { createClientMock, fromResultado, chamadas } = vi.hoisted(() => {
 
 vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 
-const { extrairFiltros, getSitesParaExportar, toTableRow, COLUNAS_EXPORTACAO, LIMITE_EXPORTACAO } =
+const { extrairFiltros, getSitesParaExportar, montarOpcoesDeSuperior, toTableRow, COLUNAS_EXPORTACAO, LIMITE_EXPORTACAO } =
   await import("./queries");
 
 /** Filtros minimos para as consultas; `situacao` e obrigatoria desde que
@@ -278,5 +278,42 @@ describe("getSitesParaExportar", () => {
 
     expect(rows).toHaveLength(LIMITE_EXPORTACAO);
     expect(truncado).toBe(true);
+  });
+});
+
+describe("montarOpcoesDeSuperior", () => {
+  const sites = [
+    { id: 1, nome: "UP Serviços", site_superior_id: null, ativo: true },
+    { id: 2, nome: "Villa Flora", site_superior_id: 1, ativo: true },
+    { id: 3, nome: "Condomínio das Acacias", site_superior_id: 2, ativo: true },
+    { id: 4, nome: "SICOOB VINHEDO", site_superior_id: 1, ativo: true },
+    { id: 5, nome: "Sicoob Boituva", site_superior_id: 1, ativo: true },
+    { id: 6, nome: "Antigo", site_superior_id: 1, ativo: false },
+  ];
+
+  it("caminho inteiro, raiz sem seta, na ordem do texto como no antigo", () => {
+    expect(montarOpcoesDeSuperior(sites).map((o) => o.label)).toEqual([
+      "UP Serviços",
+      "-> UP Serviços -> SICOOB VINHEDO",
+      "-> UP Serviços -> Sicoob Boituva",
+      "-> UP Serviços -> Villa Flora",
+      "-> UP Serviços -> Villa Flora -> Condomínio das Acacias",
+    ]);
+  });
+
+  it("tira o proprio site e mantem o superior atual mesmo inativo", () => {
+    const comInativo = [...sites, { id: 7, nome: "Filho", site_superior_id: 6, ativo: true }];
+    const valores = montarOpcoesDeSuperior(comInativo, 7).map((o) => o.value);
+    expect(valores).not.toContain("7");
+    expect(valores).toContain("6");
+    expect(montarOpcoesDeSuperior(sites).map((o) => o.value)).not.toContain("6");
+  });
+
+  it("ciclo nao trava", () => {
+    const ciclo = [
+      { id: 1, nome: "A", site_superior_id: 2, ativo: true },
+      { id: 2, nome: "B", site_superior_id: 1, ativo: true },
+    ];
+    expect(montarOpcoesDeSuperior(ciclo)).toHaveLength(2);
   });
 });

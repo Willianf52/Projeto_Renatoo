@@ -344,25 +344,61 @@ export async function getOpcoes(): Promise<{
   };
 }
 
+/** Uma linha de `sites` para montar a lista de "Site Superior". */
+export type SiteParaSuperior = { id: number; nome: string; site_superior_id: number | null; ativo: boolean };
+
+/**
+ * Opcoes de "Site Superior" como no sistema antigo (18/12/2026): o caminho
+ * inteiro de cada site, "UP Serviços" na raiz e os demais como
+ * "-> UP Serviços -> Villa Flora -> Condomínio das Acacias", na ordem do
+ * caminho. So os sites ativos -- la sao os 253 ativos --, mais o superior
+ * atual do site em edicao, se estiver inativo: sem ele o select cairia em
+ * "Raiz" e salvar apagaria o vinculo sem ninguem pedir.
+ *
+ * A ordem compara o texto byte a byte, nao `localeCompare`: e a do antigo,
+ * em que "SICOOB VINHEDO" vem antes de "Sicoob Boituva". O caminho para em
+ * 10 niveis, para um ciclo A > B > A nao travar a tela.
+ *
+ * Pura, para testar sem o Supabase.
+ */
+export function montarOpcoesDeSuperior(sites: readonly SiteParaSuperior[], excluirId?: number): Opcao[] {
+  const porId = new Map(sites.map((site) => [site.id, site]));
+  const superiorAtual = excluirId !== undefined ? porId.get(excluirId)?.site_superior_id : undefined;
+
+  const caminho = (site: SiteParaSuperior): string[] => {
+    const nomes = [site.nome];
+    let atual = site.site_superior_id === null ? undefined : porId.get(site.site_superior_id);
+    for (let i = 0; atual && i < 10; i += 1) {
+      nomes.unshift(atual.nome);
+      atual = atual.site_superior_id === null ? undefined : porId.get(atual.site_superior_id);
+    }
+    return nomes;
+  };
+
+  return sites
+    .filter((site) => site.id !== excluirId && (site.ativo || site.id === superiorAtual))
+    .map((site) => {
+      const nomes = caminho(site);
+      return {
+        value: String(site.id),
+        label: nomes.length === 1 ? nomes[0] : `-> ${nomes.join(" -> ")}`,
+        chave: nomes.join(" -> "),
+      };
+    })
+    .sort((a, b) => (a.chave < b.chave ? -1 : a.chave > b.chave ? 1 : 0))
+    .map(({ value, label }) => ({ value, label }));
+}
+
 /**
  * Candidatos a "Site Superior" (migration 0021). Exclui o proprio site em
  * edicao -- nenhum site e pai de si mesmo, e a action recusa esse caso de
- * qualquer forma; tirar da lista evita oferecer a opcao so para recusa-la.
- *
- * Nao exclui os descendentes: barrar A > B > A exigiria descer a arvore aqui,
- * e o ganho nao paga o custo enquanto a hierarquia for rasa. O ciclo, se
- * acontecer, aparece na coluna Hierarquia da listagem, que corta em tres
- * niveis e nao entra em loop.
+ * qualquer forma. Le todos os sites (inclusive inativos) porque o caminho de
+ * um ativo pode passar por um inativo.
  */
 export async function getSitesParaSuperior(excluirId?: number): Promise<Opcao[]> {
   const supabase = await createClient();
-
-  let query = supabase.from("sites").select("id, nome").order("nome");
-  if (excluirId !== undefined) query = query.neq("id", excluirId);
-
-  const { data } = await query;
-
-  return (data ?? []).map((site) => ({ value: String(site.id), label: site.nome }));
+  const { data } = await supabase.from("sites").select("id, nome, site_superior_id, ativo");
+  return montarOpcoesDeSuperior((data ?? []) as SiteParaSuperior[], excluirId);
 }
 
 /**
