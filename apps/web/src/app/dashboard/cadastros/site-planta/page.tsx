@@ -3,6 +3,7 @@ import { idNaUrl } from "@/lib/id-na-url";
 import { createClient } from "@/lib/supabase/server";
 import { AnexosDoSite } from "./AnexosDoSite";
 import { BotaoDuplicarSite } from "./BotaoDuplicarSite";
+import { LinhaDeEmailsDoSite } from "./LinhaDeEmailsDoSite";
 import { SiteForm } from "./SiteForm";
 import { valoresDoSite, valoresParaDuplicar } from "./constantes";
 import { AvisoDeSalvo } from "@/components/dashboard/AvisoDeSalvo";
@@ -26,6 +27,7 @@ import {
   MailIcon,
   MapPinIcon,
   MapPinOffIcon,
+  ListIcon,
   MinusCircleIcon,
   PdfIcon,
   PencilIcon,
@@ -193,6 +195,8 @@ async function ContadorDeSites({ searchParams }: { searchParams: SearchParamsPro
 
 /** Chaves da URL que abrem o formulario em cima da lista. */
 const CHAVES_DO_FORMULARIO: string[] = ["novo", "editar", "duplicar"];
+/** Chaves que abrem algo na tela e nao entram na exportacao nem na paginacao. */
+const CHAVES_DE_TELA: string[] = [...CHAVES_DO_FORMULARIO, "emails"];
 
 /**
  * Mesmos filtros da listagem, sem a paginacao -- getSitesParaExportar ignora
@@ -201,7 +205,7 @@ const CHAVES_DO_FORMULARIO: string[] = ["novo", "editar", "duplicar"];
 function montarQueryDeExportacao(params: SearchParams): string {
   const query = new URLSearchParams();
   for (const [chave, valor] of Object.entries(params)) {
-    if (["pagina", "salvo", ...CHAVES_DO_FORMULARIO].includes(chave)) continue;
+    if (["pagina", "salvo", ...CHAVES_DE_TELA].includes(chave)) continue;
     const v = primeiro(valor);
     if (v) query.set(chave, v);
   }
@@ -217,7 +221,7 @@ function formularioAberto(params: SearchParams): boolean {
 function hrefDaLista(params: SearchParams, abrir?: [string, string]): string {
   const query = new URLSearchParams();
   for (const [chave, valor] of Object.entries(params)) {
-    if (CHAVES_DO_FORMULARIO.includes(chave) || chave === "salvo") continue;
+    if (CHAVES_DE_TELA.includes(chave) || chave === "salvo") continue;
     const v = primeiro(valor);
     if (v) query.set(chave, v);
   }
@@ -359,6 +363,11 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
   // Quem nao administra continua vendo o botao, desabilitado: escondê-lo faria
   // a coluna "Ações" aparecer vazia, sem explicar por que. Mesmo criterio da
   // tela de Grupo de Sites.
+  // `?emails=<id>`: a linha de e-mails aberta embaixo do site, como no antigo.
+  const idDosEmails = podeAdministrar ? idNaUrl(primeiro(params.emails) ?? "") : null;
+  const indiceDosEmails = resultado.rows.findIndex((site) => site.id === idDosEmails);
+  const siteDosEmails = indiceDosEmails >= 0 ? resultado.rows[indiceDosEmails] : null;
+
   const rows = resultado.rows.map((site) => [
     // A linha de texto e a mesma que a exportacao usa; a tela troca so a celula
     // de Hierarquia pela cadeia formatada. Manter a base compartilhada evita as
@@ -378,6 +387,14 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
         >
           <PencilIcon className="h-4 w-4" />
         </Acao>
+        {/* Como no antigo: abre (e fecha) a linha de e-mails embaixo do site. */}
+        <Acao
+          titulo={`E-mails de ${site.nome}`}
+          href={idDosEmails === site.id ? hrefDaLista(params) : hrefDaLista(params, ["emails", String(site.id)])}
+          tom="neutro"
+        >
+          <ListIcon className="h-4 w-4" />
+        </Acao>
         <BotaoDuplicarSite siteId={site.id} nome={site.nome} />
       </div>
     ) : (
@@ -387,6 +404,12 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
           motivo="você não tem permissão" tom="neutro"
         >
           <PencilIcon className="h-4 w-4" />
+        </AcaoDesabilitada>
+        <AcaoDesabilitada
+          titulo="E-mails do site"
+          motivo="você não tem permissão" tom="neutro"
+        >
+          <ListIcon className="h-4 w-4" />
         </AcaoDesabilitada>
         <AcaoDesabilitada
           titulo="Duplicar site"
@@ -401,7 +424,7 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
   const buildPageHref = (pagina: number) => {
     const query = new URLSearchParams();
     for (const [chave, valor] of Object.entries(params)) {
-      if (["salvo", ...CHAVES_DO_FORMULARIO].includes(chave)) continue;
+      if (["salvo", ...CHAVES_DE_TELA].includes(chave)) continue;
       const v = primeiro(valor);
       if (v) query.set(chave, v);
     }
@@ -422,6 +445,27 @@ async function TabelaDeSites({ searchParams }: { searchParams: SearchParamsPromi
       totalItems={resultado.totalItems}
       buildPageHref={buildPageHref}
       minWidth={MIN_WIDTH}
+      linhaAberta={
+        siteDosEmails
+          ? {
+              indice: indiceDosEmails,
+              conteudo: (lugar) => (
+                <LinhaDeEmailsDoSite
+                  key={`${siteDosEmails.id}-${lugar}`}
+                  siteId={siteDosEmails.id}
+                  lugar={lugar}
+                  contatos={{
+                    emails_ocorrencias: siteDosEmails.emails_ocorrencias,
+                    emails_checklist: siteDosEmails.emails_checklist,
+                    emails_eventos: siteDosEmails.emails_eventos,
+                    emails_fieldlab: siteDosEmails.emails_fieldlab,
+                    celulares_sms: siteDosEmails.celulares_sms,
+                  }}
+                />
+              ),
+            }
+          : undefined
+      }
       emptyTitle={filtrado ? "Nenhum site encontrado" : "Nenhum site ativo cadastrado"}
       emptyDescription={descricaoDeListaVazia({
         filtrado,

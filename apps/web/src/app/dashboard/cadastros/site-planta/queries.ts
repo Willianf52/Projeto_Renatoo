@@ -54,6 +54,10 @@ export type SiteRow = {
   info_adicional_2: string | null;
   emails_eventos: string[];
   emails_checklist: string[];
+  // Migration 0129: so guardados (linha de e-mails da lista).
+  emails_ocorrencias: string[];
+  emails_fieldlab: string[];
+  celulares_sms: string[];
   notificar_eventos: string[];
   responsavel_perda_id: string | null;
   responsavel_prevencao_id: string | null;
@@ -87,6 +91,7 @@ const COLUNAS = `
   site_superior_id, cep, endereco, numero, bairro, complemento, pais, raio_metros,
   cod_cliente, cod_posto, filial, info_adicional_1, info_adicional_2, emails_eventos,
   emails_checklist, notificar_eventos, responsavel_perda_id, responsavel_prevencao_id,
+  emails_ocorrencias, emails_fieldlab, celulares_sms,
   tipo_intervencao, data_instalacao, dias_instalacao, data_desinstalacao, tipo_curva_id,
   recebe_visita, gerar_qrcode_automatico, gerar_registro_coletas,
   grupo_site_id, tipo_servico_id, responsavel_id,

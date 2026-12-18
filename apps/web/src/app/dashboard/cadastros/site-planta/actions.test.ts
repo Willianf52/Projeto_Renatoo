@@ -43,7 +43,7 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 
-const { duplicarSite, salvarSite } = await import("./actions");
+const { duplicarSite, salvarEmailsDoSite, salvarSite } = await import("./actions");
 
 const LISTAGEM = "/dashboard/cadastros/site-planta";
 
@@ -483,5 +483,63 @@ describe("duplicarSite (Cópia completa)", () => {
 
     expect(estado.erro).toBe("O site não existe mais. Recarregue a página.");
     expect(chamadas).toHaveLength(0);
+  });
+});
+
+describe("salvarEmailsDoSite (linha de e-mails)", () => {
+  const dados = (campos: Record<string, string>) => {
+    const fd = new FormData();
+    fd.set("id", "7");
+    for (const [chave, valor] of Object.entries(campos)) fd.set(chave, valor);
+    return fd;
+  };
+
+  it("grava os 5 contatos de uma vez, sem repetidos e em minusculas", async () => {
+    resultados.update = { data: { id: 7 }, error: null };
+
+    const estado = await salvarEmailsDoSite(
+      {},
+      dados({
+        emails_ocorrencias: "A@x.com; a@x.com",
+        emails_checklist: "c@x.com",
+        emails_eventos: "",
+        emails_fieldlab: "f@x.com",
+        celulares_sms: "11999999999, 1133334444",
+      }),
+    );
+
+    expect(estado).toEqual({ ok: true });
+    expect(chamadas[0]).toEqual({
+      tipo: "update",
+      linha: {
+        emails_ocorrencias: ["a@x.com"],
+        emails_checklist: ["c@x.com"],
+        emails_eventos: [],
+        emails_fieldlab: ["f@x.com"],
+        celulares_sms: ["11999999999", "1133334444"],
+      },
+    });
+  });
+
+  it("recusa celular com mascara ou sem DDD", async () => {
+    const estado = await salvarEmailsDoSite({}, dados({ celulares_sms: "(11) 99999-9999" }));
+
+    expect(estado.erro).toMatch(/^Celular inválido/);
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it("recusa e-mail invalido", async () => {
+    const estado = await salvarEmailsDoSite({}, dados({ emails_fieldlab: "sem-arroba" }));
+
+    expect(estado.erro).toBe("E-mail inválido: sem-arroba");
+    expect(chamadas).toHaveLength(0);
+  });
+
+  it("avisa quando o RLS nao deixa gravar", async () => {
+    resultados.update = { data: null, error: null };
+
+    const estado = await salvarEmailsDoSite({}, dados({}));
+
+    expect(estado.erro).toBe("Sem permissão ou o site não existe mais.");
   });
 });

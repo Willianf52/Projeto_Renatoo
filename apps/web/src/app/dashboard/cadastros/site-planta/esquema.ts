@@ -84,3 +84,17 @@ export function lerCoordenada(
 
   return { ok: true, valor: numero };
 }
+
+/** "11 99999-9999"? Nao: so digitos, com DDD, como o exemplo do antigo. Mesmo
+ * criterio do CHECK `sites_celulares_sms_validos` (0129). */
+const CELULAR = /^[0-9]{10,11}$/;
+
+export function lerCelulares(textoDigitado: string):
+  | { ok: true; celulares: string[] }
+  | { ok: false; erro: string } {
+  const itens = Array.from(new Set(textoDigitado.split(/[\s,;]+/).map((c) => c.trim()).filter(Boolean)));
+  const invalido = itens.find((c) => !CELULAR.test(c));
+  if (invalido) return { ok: false, erro: `Celular inválido: ${invalido}. Use só números com DDD, ex. 11999999999.` };
+  if (itens.length > 20) return { ok: false, erro: "No máximo 20 celulares." };
+  return { ok: true, celulares: itens };
+}

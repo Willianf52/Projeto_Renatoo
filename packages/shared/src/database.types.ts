@@ -2301,6 +2301,7 @@ export type Database = {
         Row: {
           ativo: boolean
           bairro: string | null
+          celulares_sms: string[]
           cep: string | null
           cidade: string | null
           cod_cliente: string | null
@@ -2313,6 +2314,8 @@ export type Database = {
           dias_instalacao: number | null
           emails_checklist: string[]
           emails_eventos: string[]
+          emails_fieldlab: string[]
+          emails_ocorrencias: string[]
           endereco: string | null
           filial: string | null
           gerar_qrcode_automatico: boolean
@@ -2344,6 +2347,7 @@ export type Database = {
         Insert: {
           ativo?: boolean
           bairro?: string | null
+          celulares_sms?: string[]
           cep?: string | null
           cidade?: string | null
           cod_cliente?: string | null
@@ -2356,6 +2360,8 @@ export type Database = {
           dias_instalacao?: number | null
           emails_checklist?: string[]
           emails_eventos?: string[]
+          emails_fieldlab?: string[]
+          emails_ocorrencias?: string[]
           endereco?: string | null
           filial?: string | null
           gerar_qrcode_automatico?: boolean
@@ -2387,6 +2393,7 @@ export type Database = {
         Update: {
           ativo?: boolean
           bairro?: string | null
+          celulares_sms?: string[]
           cep?: string | null
           cidade?: string | null
           cod_cliente?: string | null
@@ -2399,6 +2406,8 @@ export type Database = {
           dias_instalacao?: number | null
           emails_checklist?: string[]
           emails_eventos?: string[]
+          emails_fieldlab?: string[]
+          emails_ocorrencias?: string[]
           endereco?: string | null
           filial?: string | null
           gerar_qrcode_automatico?: boolean
