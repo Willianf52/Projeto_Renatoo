@@ -76,7 +76,7 @@ export type EstadoDoFormulario = {
  * viram extras. Sem `grupos_site` no envio (planilha, chamadas antigas), vale
  * o `grupo_site_id` de sempre.
  */
-export function separarGrupos(formData: FormData): { principal: string; extras: string[] } {
+function separarGrupos(formData: FormData): { principal: string; extras: string[] } {
   const marcados = Array.from(
     new Set(formData.getAll("grupos_site").map((v) => String(v).trim()).filter((v) => /^[0-9]+$/.test(v))),
   );
