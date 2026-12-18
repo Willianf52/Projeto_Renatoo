@@ -141,15 +141,18 @@ function Entrada({
   inputRef?: React.Ref<HTMLInputElement>;
 } & React.InputHTMLAttributes<HTMLInputElement>) {
   return (
-    <input
-      id={id}
-      name={id}
-      type="text"
-      ref={inputRef}
-      defaultValue={valor}
-      className={`${getInputClasses(false)} ${className}`}
-      {...resto}
-    />
+    // A largura vai num envoltorio: na classe do campo o `w-full` venceria.
+    <div className={className}>
+      <input
+        id={id}
+        name={id}
+        type="text"
+        ref={inputRef}
+        defaultValue={valor}
+        className={getInputClasses(false)}
+        {...resto}
+      />
+    </div>
   );
 }
 
