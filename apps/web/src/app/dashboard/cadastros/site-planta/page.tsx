@@ -107,6 +107,8 @@ const COLUNAS_QUE_QUEBRAM = new Map<number, string>([
   [COLUNAS_EXPORTACAO.indexOf("Sigla"), "block min-w-24 whitespace-normal"],
   [COLUNAS_EXPORTACAO.indexOf("Observação"), "block whitespace-normal"],
   [COLUNAS_EXPORTACAO.indexOf("Cidade"), "block whitespace-normal"],
+  // A data "16/03/2026 - 14:52 hs" quebra em duas linhas para o Status caber.
+  [COLUNAS_EXPORTACAO.indexOf("Data Criação"), "block min-w-20 whitespace-normal"],
 ]);
 
 /** `auto-fit` pelo mesmo motivo da tela de Usuarios: sao cinco campos e um
