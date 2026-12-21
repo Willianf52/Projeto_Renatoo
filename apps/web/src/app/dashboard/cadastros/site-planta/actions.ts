@@ -9,6 +9,7 @@ import { traduzirErroPostgres } from "@/lib/postgrest-errors";
 import type { Database } from "@projeto-renatoo/shared";
 import { createClient } from "@/lib/supabase/server";
 import { TIPOS_DE_INTERVENCAO } from "./constantes";
+import { criarQrcodeAutomatico } from "./qrcode-automatico";
 import { esquemaDeTexto, lerCelulares, lerCoordenada, lerRaio } from "./esquema";
 
 const LISTAGEM = "/dashboard/cadastros/site-planta";
@@ -381,6 +382,18 @@ export async function salvarSite(
 
     if (error || !data) return { erro: traduzirErroPostgres(error?.code, MENSAGENS_DE_ERRO), valores };
     idDoSite = data.id;
+
+    // "Gerar QRCode Automático": o QR-Code do site novo nasce junto.
+    if (valores.gerarQrcodeAutomatico) {
+      const qr = await criarQrcodeAutomatico(supabase, idDoSite);
+      if (!qr.ok) {
+        revalidatePath(LISTAGEM);
+        return {
+          erro: "O site foi salvo, mas o QR-Code não foi gerado. Não salve de novo: cadastre o QR-Code na tela QR-Code.",
+          valores,
+        };
+      }
+    }
   } else {
     // `.select()` nao e enfeite -- ver `lib/escrita-rls.ts`: um UPDATE barrado
     // pelo RLS nao devolve erro, devolve zero linhas alteradas.
