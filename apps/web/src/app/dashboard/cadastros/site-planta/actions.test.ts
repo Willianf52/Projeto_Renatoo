@@ -76,6 +76,11 @@ vi.mock("@/lib/supabase/server", () => ({ createClient: createClientMock }));
 vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 
+const { criarQrcodeAutomaticoMock } = vi.hoisted(() => ({
+  criarQrcodeAutomaticoMock: vi.fn(async (_supabase: unknown, _siteId: number) => ({ ok: true })),
+}));
+vi.mock("./qrcode-automatico", () => ({ criarQrcodeAutomatico: criarQrcodeAutomaticoMock }));
+
 const { duplicarSite, salvarEmailsDoSite, salvarSite } = await import("./actions");
 
 const LISTAGEM = "/dashboard/cadastros/site-planta";
@@ -213,6 +218,37 @@ describe("salvarSite", () => {
       await salvarSite({}, formulario({ ...MINIMO, status: "ativo" }));
 
       expect(chamadas[0].linha.ativo).toBe(true);
+    });
+  });
+
+  describe("Gerar QRCode Automático", () => {
+    it("site novo com a caixa marcada ganha o QR-Code", async () => {
+      await salvarSite({}, formulario({ ...MINIMO, gerar_qrcode_automatico: "on" }));
+
+      expect(criarQrcodeAutomaticoMock).toHaveBeenCalledTimes(1);
+      expect(criarQrcodeAutomaticoMock.mock.calls[0][1]).toBe(99);
+      expect(redirectMock).toHaveBeenCalledWith(`${LISTAGEM}?salvo=1`);
+    });
+
+    it("com a caixa desmarcada, nada de QR-Code", async () => {
+      await salvarSite({}, formulario(MINIMO));
+
+      expect(criarQrcodeAutomaticoMock).not.toHaveBeenCalled();
+    });
+
+    it("editar um site nao gera QR-Code", async () => {
+      await salvarSite({}, formulario({ ...MINIMO, id: "1", gerar_qrcode_automatico: "on" }));
+
+      expect(criarQrcodeAutomaticoMock).not.toHaveBeenCalled();
+    });
+
+    it("se o QR-Code falhar, avisa que o site ja foi salvo", async () => {
+      criarQrcodeAutomaticoMock.mockResolvedValueOnce({ ok: false });
+
+      const estado = await salvarSite({}, formulario({ ...MINIMO, gerar_qrcode_automatico: "on" }));
+
+      expect(estado.erro).toContain("O site foi salvo, mas o QR-Code não foi gerado");
+      expect(redirectMock).not.toHaveBeenCalled();
     });
   });
 
