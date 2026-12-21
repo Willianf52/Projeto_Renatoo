@@ -11,6 +11,11 @@
 -- volta com 200 zera, sem 200 soma, e o alerta so sai a partir da segunda
 -- (portal fora ha ~15 minutos). Resposta ainda nao processada pelo pg_net nao
 -- conta nem zera. O resto do vigia e a 0124 sem mudanca.
+--
+-- Achado pelo pgTAP desta migration: na 0124 o teste "sem linha" usava FOUND
+-- depois de um EXECUTE ... INTO, que nao atualiza o FOUND; um ping ainda nao
+-- gravado podia virar alerta "sem resposta (erro desconhecido)". Agora a
+-- contagem vem do GET DIAGNOSTICS.
 -- ============================================================================
 
 alter table manutencao.vigia_estado
@@ -142,9 +147,12 @@ begin
     if v_ping is not null and to_regclass('net._http_response') is not null then
       execute 'select status_code, error_msg from net._http_response where id = $1'
         into v_status, v_erro using v_ping;
+      -- EXECUTE nao atualiza o FOUND (na 0124 ele vinha do comando anterior);
+      -- a contagem de linhas sai do GET DIAGNOSTICS.
+      get diagnostics v_qtd = row_count;
       -- Sem linha: o pg_net ainda nao processou; fica para a proxima volta
       -- (e a contagem de falhas nao muda).
-      if found then
+      if v_qtd > 0 then
         if v_status = 200 then
           v_falhas := 0;
         else
