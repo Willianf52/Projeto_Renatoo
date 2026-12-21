@@ -38,7 +38,13 @@ function Select({
 }) {
   return (
     <div className="relative">
+      {/* `key`: depois de um erro ao salvar, o React limpa o formulario e cada
+          campo volta ao valor padrao. No `<select>`, o padrao e o da primeira
+          montagem (vazio no site novo), e Responsavel, Perda, Prevencao e
+          Status sumiam (21/12/2026). Com a chave, o campo e montado de novo
+          com o valor que a pessoa tinha escolhido. */}
       <select
+        key={defaultValue}
         id={id}
         name={name}
         required={required}
