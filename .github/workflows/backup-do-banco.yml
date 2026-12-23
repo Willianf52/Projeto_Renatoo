@@ -136,6 +136,9 @@ jobs:
           set -euo pipefail
           mkdir backup
           cli="$GITHUB_WORKSPACE/node_modules/.bin/supabase"
+          # Antes e depois: producao recebe escrita durante o dump, e o ensaio
+          # aceita cada tabela que ficar entre as duas contagens.
+          bash "$GITHUB_WORKSPACE/.github/scripts/contar-linhas.sh" "$PRODUCAO_DB_URL" > backup/contagem-antes.txt
           "$cli" db dump --db-url "$PRODUCAO_DB_URL" -f backup/roles.sql --role-only
           "$cli" db dump --db-url "$PRODUCAO_DB_URL" -f backup/schema.sql
           "$cli" db dump --db-url "$PRODUCAO_DB_URL" -f backup/data.sql --use-copy --data-only \
