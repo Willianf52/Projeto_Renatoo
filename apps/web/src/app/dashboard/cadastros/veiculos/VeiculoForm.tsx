@@ -23,7 +23,7 @@ function Select({
 }) {
   return (
     <div className="relative">
-      <select
+      <select key={String(defaultValue)}
         id={id}
         name={id}
         defaultValue={defaultValue}

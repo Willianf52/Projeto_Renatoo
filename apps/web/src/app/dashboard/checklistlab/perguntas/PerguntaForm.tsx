@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   ROTULO_DO_TIPO_DE_RESPOSTA,
   TIPOS_DE_RESPOSTA,
@@ -52,6 +52,14 @@ export function PerguntaForm({
   const [base, setBase] = useState(valores.base);
   const basesDoModelo = bases.filter((b) => b.modelo === modeloEscolhido && b.value !== String(id ?? ""));
   const tipoDaBase = basesDoModelo.find((b) => b.value === base)?.tipo;
+  const baseRef = useRef<HTMLSelectElement>(null);
+
+  // Depois de um erro ao salvar, o React limpa o formulario e um select
+  // controlado (value + estado) fica mostrando outra opcao, embora o estado
+  // continue com a escolha da pessoa. Devolve a escolha a tela (23/12/2026).
+  useEffect(() => {
+    if (baseRef.current) baseRef.current.value = base;
+  }, [estado, base]);
 
   return (
     <form action={formAction} className="space-y-4 p-4">
@@ -91,7 +99,7 @@ export function PerguntaForm({
               <span className="text-red-400"> *</span>
             </label>
             <div className="relative">
-              <select
+              <select key={String(valores.modelo)}
                 id="modelo"
                 name="modelo"
                 required
@@ -117,7 +125,7 @@ export function PerguntaForm({
               Respostas
             </label>
             <div className="relative">
-              <select
+              <select key={String(valores.tipoResposta)}
                 id="tipo_resposta"
                 name="tipo_resposta"
                 defaultValue={valores.tipoResposta}
@@ -176,7 +184,7 @@ export function PerguntaForm({
             Grupo de Perguntas
           </label>
           <div className="relative">
-            <select
+            <select key={String(valores.grupo)}
               id="grupo"
               name="grupo"
               defaultValue={valores.grupo}
@@ -198,7 +206,7 @@ export function PerguntaForm({
             Tipo de Evento
           </label>
           <div className="relative">
-            <select
+            <select key={String(valores.evento)}
               id="evento"
               name="evento"
               defaultValue={valores.evento}
@@ -222,7 +230,7 @@ export function PerguntaForm({
           Obrigatória
         </label>
         <div className="relative">
-          <select
+          <select key={String(valores.obrigatoria ? "sim" : "nao")}
             id="obrigatoria"
             name="obrigatoria"
             defaultValue={valores.obrigatoria ? "sim" : "nao"}
@@ -263,6 +271,7 @@ export function PerguntaForm({
             </label>
             <div className="relative">
               <select
+                ref={baseRef}
                 id="base"
                 name="base"
                 value={base}
@@ -287,7 +296,7 @@ export function PerguntaForm({
               </label>
               <div className="relative">
                 <select
-                  key={base}
+                  key={`${base}:${base === valores.base ? valores.gatilho : ""}`}
                   id="gatilho"
                   name="gatilho"
                   required
@@ -313,7 +322,7 @@ export function PerguntaForm({
           Status
         </label>
         <div className="relative">
-          <select
+          <select key={String(valores.ativo ? "ativo" : "inativo")}
             id="status"
             name="status"
             defaultValue={valores.ativo ? "ativo" : "inativo"}

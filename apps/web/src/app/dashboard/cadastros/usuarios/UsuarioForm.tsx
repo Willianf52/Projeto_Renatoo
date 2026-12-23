@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { ChevronDownIcon } from "@/components/dashboard/icons";
 import { getInputClasses } from "@/components/FormField";
@@ -92,11 +92,19 @@ export function UsuarioForm({
   // pedindo uma escolha que seria descartada.
   const [cargo, setCargo] = useState(valoresIniciais.cargo);
   const ehCliente = cargo === "CLIENTE";
+  const cargoRef = useRef<HTMLSelectElement>(null);
 
   // Depois de uma recusa, o formulario volta com o que a pessoa tinha digitado.
   // A senha e a excecao: a action a devolve sempre vazia, para nao trafegar de
   // volta e ficar no HTML renderizado.
   const valores = estado.valores ?? valoresIniciais;
+
+  // Depois de um erro ao salvar, o React limpa o formulario e um select
+  // controlado (value + estado) fica mostrando outra opcao, embora o estado
+  // continue com a escolha da pessoa. Devolve a escolha a tela (23/12/2026).
+  useEffect(() => {
+    if (cargoRef.current) cargoRef.current.value = cargo;
+  }, [estado, cargo]);
 
   return (
     <form action={formAction} className="space-y-4 p-4">
@@ -154,6 +162,7 @@ export function UsuarioForm({
         <Campo id="cargo" rotulo="Nível de acesso">
           <div className="relative">
             <select
+              ref={cargoRef}
               id="cargo"
               name="cargo"
               required
@@ -193,7 +202,7 @@ export function UsuarioForm({
 
         {/* "Lingua" do sistema de referencia (0082). */}
         <Campo id="lingua" rotulo="Língua">
-          <select id="lingua" name="lingua" defaultValue={valores.lingua} className={getInputClasses(false)}>
+          <select key={String(valores.lingua)} id="lingua" name="lingua" defaultValue={valores.lingua} className={getInputClasses(false)}>
             <option value="PT">Português</option>
             <option value="ES">Espanhol</option>
           </select>
@@ -201,7 +210,7 @@ export function UsuarioForm({
 
         {/* Setor e Tipo de Alerta de Pânico do sistema de referencia (0086). */}
         <Campo id="setor_id" rotulo="Setor">
-          <select id="setor_id" name="setor_id" defaultValue={valores.setorId} className={getInputClasses(false)}>
+          <select key={String(valores.setorId)} id="setor_id" name="setor_id" defaultValue={valores.setorId} className={getInputClasses(false)}>
             <option value="">Nenhum</option>
             {listas.setores.map((s) => (
               <option key={s.value} value={s.value}>
@@ -212,7 +221,7 @@ export function UsuarioForm({
         </Campo>
 
         <Campo id="alerta_panico_id" rotulo="Tipo de Alerta de Pânico">
-          <select
+          <select key={String(valores.alertaPanicoId)}
             id="alerta_panico_id"
             name="alerta_panico_id"
             defaultValue={valores.alertaPanicoId}
@@ -236,7 +245,7 @@ export function UsuarioForm({
           className="sm:col-span-2"
         >
           <div className="relative">
-            <select
+            <select key={String(valores.tipo)}
               id="tipo"
               name="tipo"
               required
@@ -255,7 +264,7 @@ export function UsuarioForm({
 
         <Campo id="superior_id" rotulo="Superior" className="sm:col-span-2">
           <div className="relative">
-            <select
+            <select key={String(valores.superiorId)}
               id="superior_id"
               name="superior_id"
               defaultValue={valores.superiorId}

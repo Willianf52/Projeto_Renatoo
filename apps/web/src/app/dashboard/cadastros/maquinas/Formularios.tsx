@@ -46,7 +46,7 @@ function Select({
         {obrigatorio && <span className="text-red-400"> *</span>}
       </label>
       <div className="relative">
-        <select
+        <select key={String(defaultValue)}
           id={id}
           name={id}
           required={obrigatorio}

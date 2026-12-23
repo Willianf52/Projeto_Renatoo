@@ -22,7 +22,7 @@ function Campo({ id, titulo, children }: { id: string; titulo: string; children:
 function SimNao({ id, titulo, valor }: { id: string; titulo: string; valor: boolean }) {
   return (
     <Campo id={id} titulo={titulo}>
-      <select id={id} name={id} defaultValue={valor ? "sim" : "nao"} className={getInputClasses(false)}>
+      <select key={String(valor ? "sim" : "nao")} id={id} name={id} defaultValue={valor ? "sim" : "nao"} className={getInputClasses(false)}>
         <option value="nao">Não</option>
         <option value="sim">Sim</option>
       </select>
@@ -93,7 +93,7 @@ export function ClienteForm({ valoresIniciais, temLogotipo }: { valoresIniciais:
           />
         </Campo>
         <Campo id="status" titulo="Status">
-          <select id="status" name="status" defaultValue={v.ativo ? "ativo" : "inativo"} className={getInputClasses(false)}>
+          <select key={String(v.ativo ? "ativo" : "inativo")} id="status" name="status" defaultValue={v.ativo ? "ativo" : "inativo"} className={getInputClasses(false)}>
             <option value="ativo">Ativo</option>
             <option value="inativo">Inativo</option>
           </select>

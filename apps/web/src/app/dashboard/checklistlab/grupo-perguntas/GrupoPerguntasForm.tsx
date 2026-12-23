@@ -73,7 +73,7 @@ export function GrupoPerguntasForm({ id, valoresIniciais }: { id?: number; valor
             Status
           </label>
           <div className="relative">
-            <select
+            <select key={String(valores.ativo ? "ativo" : "inativo")}
               id="status"
               name="status"
               defaultValue={valores.ativo ? "ativo" : "inativo"}

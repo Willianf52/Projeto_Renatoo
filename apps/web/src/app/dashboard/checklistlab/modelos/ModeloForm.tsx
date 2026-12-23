@@ -49,7 +49,7 @@ function Seletor({
         {obrigatorio && <Obrigatorio />}
       </label>
       <div className="relative">
-        <select
+        <select key={String(valor)}
           id={id}
           name={id}
           required={obrigatorio}

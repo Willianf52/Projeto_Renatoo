@@ -248,6 +248,23 @@ overrides:
 # fixos da configuracao do proprio projeto, nunca entrada de usuario, e nada
 # disso roda no servidor em producao. Revisitar quando a 4.0.8 sair: trocar
 # por override `picomatch@>=4 <4.0.8: '>=4.0.8'`.
+#
+# GHSA-rwwr-mcmf-whxp (high, 23/12/2026): plist < 5.0.1, recursao sem limite
+# lendo plist binario. Entra so por apps/mobile > expo > @expo/cli e
+# @expo/config-plugins (xcode > simple-plist): ferramenta de build que le os
+# arquivos de configuracao de iOS do proprio projeto, e o app e so Android.
+# Nada disso vai no APK. A correcao so existe na linha 5, que virou ESM puro:
+# forcar a 5 quebraria o `require` da CLI do Expo. Revisitar quando o Expo
+# subir o plist (`pnpm why plist`).
+#
+# GHSA-42h4-gpjh-8xhf e GHSA-67qx-9g9r-35qr (high, 23/12/2026): domutils
+# <= 4.0.2, CPU demais em documento muito aninhado e itens de feed repetidos.
+# Entra so por apps/mobile > react-native-svg > css-select, que so roda no
+# SvgCss/SvgXml (SVG em texto). O app nao usa nenhum dos dois: desenha so com
+# os componentes (Svg, Path...). A correcao so existe na linha 4, ESM puro e
+# Node >= 20.19, e mudaria o bundle do app no congelamento do teste da equipe.
+# Revisitar quando o react-native-svg subir o css-select, ou se o app passar a
+# usar SvgCss/SvgXml.
 auditConfig:
   ignoreGhsas:
     - GHSA-w3rx-r6r6-pgpr
@@ -256,6 +273,9 @@ auditConfig:
     - GHSA-vfj7-8cjw-p6xm
     - GHSA-mrhx-c7xc-m3w5
     - GHSA-fc5q-39xc-vjpf
+    - GHSA-rwwr-mcmf-whxp
+    - GHSA-42h4-gpjh-8xhf
+    - GHSA-67qx-9g9r-35qr
 
 minimumReleaseAgeExclude:
   - expo-file-system@57.0.6
