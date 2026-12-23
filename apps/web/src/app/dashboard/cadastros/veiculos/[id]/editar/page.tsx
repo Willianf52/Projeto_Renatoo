@@ -45,7 +45,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
             modelo: veiculo.modelo,
             cor: veiculo.cor,
             empresa: veiculo.empresa,
-            kmUltimaRevisao: String(veiculo.km_ultima_revisao),
+            kmUltimaRevisao: String(veiculo.km_ultima_revisao ?? ""),
             ativo: veiculo.ativo,
           }}
         />

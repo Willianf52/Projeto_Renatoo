@@ -158,6 +158,7 @@ async function Tabela({ searchParams }: { searchParams: SearchParamsPromise }) {
         filtrado,
         podeCadastrar: podeAdministrar,
         descricaoFiltrada: "Ajuste os filtros acima para localizar máquinas.",
+        feminino: true,
       })}
     />
   );

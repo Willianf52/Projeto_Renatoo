@@ -17,11 +17,13 @@ const rotuloClasses = "mb-1.5 block text-xs font-medium uppercase tracking-wide 
 function Campo({
   id,
   rotulo,
+  obrigatorio = false,
   children,
   className = "",
 }: {
   id: string;
   rotulo: string;
+  obrigatorio?: boolean;
   children: React.ReactNode;
   className?: string;
 }) {
@@ -29,6 +31,7 @@ function Campo({
     <div className={className}>
       <label htmlFor={id} className={rotuloClasses}>
         {rotulo}
+        {obrigatorio && <span className="text-red-400"> *</span>}
       </label>
       {children}
     </div>
@@ -120,7 +123,7 @@ export function UsuarioForm({
       )}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-        <Campo id="nome_completo" rotulo="Nome completo" className="sm:col-span-2">
+        <Campo id="nome_completo" rotulo="Nome completo" obrigatorio className="sm:col-span-2">
           <input
             id="nome_completo"
             name="nome_completo"
@@ -134,6 +137,7 @@ export function UsuarioForm({
         <Campo
           id="email"
           rotulo="E-mail"
+          obrigatorio={criando}
         >
           <input
             id="email"
@@ -159,7 +163,7 @@ export function UsuarioForm({
           />
         </Campo>
 
-        <Campo id="cargo" rotulo="Nível de acesso">
+        <Campo id="cargo" rotulo="Nível de acesso" obrigatorio>
           <div className="relative">
             <select
               ref={cargoRef}
@@ -242,6 +246,7 @@ export function UsuarioForm({
         <Campo
           id="tipo"
           rotulo="Tipo de usuário"
+          obrigatorio
           className="sm:col-span-2"
         >
           <div className="relative">
@@ -284,6 +289,7 @@ export function UsuarioForm({
         <Campo
           id="senha"
           rotulo={criando ? "Senha" : "Nova senha"}
+          obrigatorio={criando}
           className="sm:col-span-2"
         >
           <input

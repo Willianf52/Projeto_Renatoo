@@ -39,6 +39,20 @@ describe("situacaoDaRevisao", () => {
   });
 });
 
+describe("situacaoDaRevisao sem a ultima revisao informada", () => {
+  it("pede a informacao em vez de dizer que esta em dia ou vencida", () => {
+    for (const km of [0, 80_000]) {
+      const s = situacaoDaRevisao(km, null);
+      expect(s.tom).toBe("sem-dado");
+      expect(s.rotulo).toBe("Informe a última revisão");
+    }
+  });
+
+  it("zero continua valendo como carro novo", () => {
+    expect(situacaoDaRevisao(500, 0).tom).toBe("em-dia");
+  });
+});
+
 describe("lerKm", () => {
   it("aceita com ponto de milhar e com 'km'", () => {
     expect(lerKm("12.345")).toBe(12_345);

@@ -2743,7 +2743,7 @@ export type Database = {
           empresa: string
           id: number
           km_atual: number
-          km_ultima_revisao: number
+          km_ultima_revisao: number | null
           modelo: string
           placa: string
           usuario_id: string | null
@@ -2755,7 +2755,7 @@ export type Database = {
           empresa?: string
           id?: never
           km_atual?: number
-          km_ultima_revisao?: number
+          km_ultima_revisao?: number | null
           modelo: string
           placa: string
           usuario_id?: string | null
@@ -2767,7 +2767,7 @@ export type Database = {
           empresa?: string
           id?: never
           km_atual?: number
-          km_ultima_revisao?: number
+          km_ultima_revisao?: number | null
           modelo?: string
           placa?: string
           usuario_id?: string | null

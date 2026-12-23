@@ -26,7 +26,7 @@ export type SituacaoDaRevisao = {
   rodados: number;
   /** Km que faltam para a proxima revisao (negativo: passou). */
   faltam: number;
-  tom: "em-dia" | "perto" | "vencida";
+  tom: "em-dia" | "perto" | "vencida" | "sem-dado";
   rotulo: string;
 };
 
@@ -36,7 +36,14 @@ export function formatarKm(km: number): string {
   return `${numero.format(km)} km`;
 }
 
-export function situacaoDaRevisao(kmAtual: number, kmUltimaRevisao: number): SituacaoDaRevisao {
+/**
+ * `null` em `kmUltimaRevisao` e "ninguem informou" (0134): sem ele nao da para
+ * dizer se o carro esta em dia ou vencido, e o banco tambem nao avisa.
+ */
+export function situacaoDaRevisao(kmAtual: number, kmUltimaRevisao: number | null): SituacaoDaRevisao {
+  if (kmUltimaRevisao === null) {
+    return { rodados: 0, faltam: 0, tom: "sem-dado", rotulo: "Informe a última revisão" };
+  }
   const rodados = Math.max(0, kmAtual - kmUltimaRevisao);
   const faltam = INTERVALO_DE_REVISAO_KM - rodados;
 

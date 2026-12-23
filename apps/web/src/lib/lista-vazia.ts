@@ -35,14 +35,17 @@ export function descricaoDeListaVazia({
   filtrado,
   podeCadastrar,
   descricaoFiltrada,
+  feminino = false,
 }: {
   filtrado: boolean;
   podeCadastrar: boolean;
   /** A frase da tela para o caso filtrado ("Ajuste os filtros acima..."). */
   descricaoFiltrada: string;
+  /** "Cadastre a primeira" (Maquinas) em vez de "o primeiro". */
+  feminino?: boolean;
 }): string {
   if (filtrado) return descricaoFiltrada;
   return podeCadastrar
-    ? "Cadastre o primeiro pelo botão + no topo da tela."
+    ? `Cadastre ${feminino ? "a primeira" : "o primeiro"} pelo botão + no topo da tela.`
     : "Os cadastros aparecem aqui assim que forem criados.";
 }

@@ -47,6 +47,12 @@ describe("descricaoDeListaVazia", () => {
     );
   });
 
+  it("concorda com o nome da tela: a primeira maquina, o primeiro veiculo", () => {
+    const base = { filtrado: false, podeCadastrar: true, descricaoFiltrada };
+    expect(descricaoDeListaVazia({ ...base, feminino: true })).toContain("Cadastre a primeira");
+    expect(descricaoDeListaVazia(base)).toContain("Cadastre o primeiro");
+  });
+
   it("sem filtro e sem permissao, nao manda procurar botao que esta desabilitado", () => {
     expect(
       descricaoDeListaVazia({ filtrado: false, podeCadastrar: false, descricaoFiltrada }),

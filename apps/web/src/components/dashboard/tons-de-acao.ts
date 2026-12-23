@@ -28,7 +28,7 @@ export const CLASSES_DO_TOM: Record<Tom, string> = {
   importar: `${CONTORNO} text-sky-200`,
   perigo: "border border-red-500/40 bg-brand-surface text-red-400",
   amarelo: "border border-[#33280c] bg-[#d8b62a] text-[#20262b]",
-  azul: "border border-[#3e5a70] bg-[#2a55c4] text-white",
+  azul: "border border-[#3e5a70] bg-[#2a55c4] text-branco",
 };
 
 /** So no botao ativo: o desabilitado nao reage ao mouse. */
