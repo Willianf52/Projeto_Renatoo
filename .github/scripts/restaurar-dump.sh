@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 # Restaura um dump do Supabase num banco NOVO e vazio.
 #
-#   cd <pasta com roles.sql, schema.sql e data.sql>
+#   cd <pasta com roles.sql, schema.sql, data.sql e plataforma.sql>
 #   bash restaurar-dump.sh "<URL DO BANCO NOVO>"
 #
 # Usado pelo ensaio (.github/workflows/ensaio-de-restauracao.yml) e por quem
 # restaurar de verdade (docs/backup-e-restauracao.md): os mesmos ajustes nos
-# dois casos. Os tres arquivos sao alterados no lugar.
+# dois casos. Os arquivos do dump sao alterados no lugar.
 #
 # LOG PUBLICO: so sai codigo de erro, nome de tabela ou coluna e tempo. Nunca
 # conteudo de linha.
@@ -27,6 +27,15 @@ tabelas=$(psql "$destino" --no-psqlrc -Atc "select count(*) from pg_tables where
 if [ "$tabelas" != "0" ]; then
   echo "::error::O banco de destino ja tem $tabelas tabela(s) em public. Restaure num banco novo."
   exit 1
+fi
+
+# Permissoes do Storage, gatilhos em auth.users, rotinas (pausadas) e historico
+# de migrations: gerar-plataforma.sh. Backup anterior a 24/12/2026 nao tem.
+plataforma=()
+if [ -s plataforma.sql ]; then
+  plataforma=(--command 'SET session_replication_role = DEFAULT' --file plataforma.sql)
+else
+  echo "::warning::Sem plataforma.sql: permissoes do Storage, gatilhos de auth.users e rotinas terao de ser refeitos a mao."
 fi
 
 # Os dois ajustes documentados pelo Supabase para restaurar dump de
@@ -137,6 +146,7 @@ psql \
   --file schema.sql \
   --command 'SET session_replication_role = replica' \
   --file data.sql \
+  "${plataforma[@]}" \
   --dbname "$destino" > restauracao.log 2>&1
 status=$?
 set -e

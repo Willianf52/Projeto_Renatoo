@@ -50,7 +50,8 @@ só como o que existe tecnicamente se o R2 falhar junto com o banco.
 ## O backup diário (`.github/workflows/backup-do-banco.yml`)
 
 1. `supabase db dump` de produção em três arquivos (roles, schema, dados) — o
-   mesmo formato que o ensaio restaura.
+   mesmo formato que o ensaio restaura. Mais o `plataforma.sql`, com o que é
+   nosso e o dump não leva (ver "O que sobra para fazer à mão").
 2. Junta `contagem-antes.txt` e `contagem.txt` (linhas por tabela, antes e depois
    do dump, para conferir uma restauração) e
    `manifesto.txt` (data, commit e última migration aplicada).
@@ -122,8 +123,7 @@ export STORAGE_REGION=sa-east-1 STORAGE_ACCESS_KEY_ID=... STORAGE_SECRET_ACCESS_
 bash "$REPO/.github/scripts/cofre-de-arquivos.sh" devolver
 ```
 
-Depois: reaplicar o que o dump não leva (seção "O que o ensaio não cobre"
-abaixo) e trocar as env vars da Vercel e do app mobile para o projeto novo.
+Depois: a lista da seção "O que sobra para fazer à mão", abaixo.
 
 ## O ensaio (`.github/workflows/ensaio-de-restauracao.yml`)
 
@@ -136,9 +136,11 @@ desastre de verdade, e não encosta em produção.
 1. Baixa o backup mais recente do R2, decripta com `BACKUP_CHAVE` e confere que
    os arquivos estão lá e não vazios.
 2. Sobe um Supabase **vazio** dentro do runner e restaura, **cronometrado**.
-3. Confere cada tabela de `public` e `auth.users` contra as contagens gravadas
+3. Confere cada tabela dos nossos esquemas e `auth.users` contra as contagens gravadas
    dentro do próprio backup. Tabela ausente reprova.
-4. Baixa e decripta as fotos e assinaturas e confere uma a uma contra o banco
+4. Gera o `plataforma.sql` de novo, a partir do banco restaurado: tem de sair
+   idêntico ao do backup, com as rotinas pausadas.
+5. Baixa e decripta as fotos e assinaturas e confere uma a uma contra o banco
    restaurado: arquivo faltando ou com outro tamanho reprova.
 
 **Em PR de migration: restaura um dump tirado na hora.**
@@ -155,15 +157,32 @@ O dump do ensaio **nunca** sai do runner, e o log não mostra dado: o repositór
 público. Erros do `psql` saem só com o código (`VERBOSITY=sqlstate`), porque a
 mensagem padrão carrega valor de linha.
 
-### O que o ensaio e o backup não cobrem
+### O que sobra para fazer à mão
 
-- **Triggers e policies em `auth` e `storage`**: o dump de schema do Supabase
-  exclui esses schemas. Numa restauração real, o trigger `on_auth_user_created`
-  (migration 0001) e as policies do bucket `checklists` (0042/0045) precisam ser
-  reaplicados a partir das migrations.
-- **Configuração da plataforma**: chaves de API, URL do projeto, SMTP, provedores
-  de login. Um projeto novo tem chaves novas, e as env vars da Vercel e do app
-  mobile precisam ser trocadas.
+O `restaurar-dump.sh` recoloca também o que o dump do Supabase deixa de fora:
+permissões do Storage, gatilhos em `auth.users`, rotinas agendadas e histórico
+de migrations (`plataforma.sql`, gerado por `.github/scripts/gerar-plataforma.sh`).
+Num projeto novo ainda falta, **nesta ordem**:
+
+1. **Login e e-mail**, no painel do Supabase (*Authentication*): Site URL e
+   Redirect URLs, SMTP, modelos de e-mail, regras de senha e o que mais estiver
+   em `supabase/config.toml`, seção `[auth]`.
+2. **Chaves novas** nos lugares que apontam para o projeto: env vars da Vercel,
+   env vars do app de campo (e uma atualização OTA), secrets do GitHub.
+3. **Segredos do Vault**, que não entram em backup. São dois: a migration `0053`
+   mostra o comando.
+   - `webhook_user_updated_url`: o endereço do portal com
+     `/api/webhooks/user-updated` no fim.
+   - `webhook_user_updated_secret`: o mesmo valor de `SUPABASE_WEBHOOK_SECRET`
+     na Vercel.
+4. **Fotos e assinaturas**: o `devolver` da seção acima.
+5. **Entrar no portal**, abrir um checklist com foto e enviar um pelo app.
+6. **Ligar as rotinas**, por último. Elas voltam pausadas, porque mandam e-mail
+   e aviso no celular:
+
+   ```sql
+   select cron.alter_job(jobid, active := true) from cron.job;
+   ```
 
 ## Configuração que falta (uma vez)
 
