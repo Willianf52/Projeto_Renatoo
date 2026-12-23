@@ -13,6 +13,7 @@ name: Ensaio de restauracao
 #      cronometra -- e o RTO medido (.github/scripts/restaurar-dump.sh).
 #   3) Confere a contagem de linhas de cada tabela: contra a gravada dentro do
 #      backup, ou contra producao, em PR.
+#      Fora de PR, confere tambem as fotos e assinaturas guardadas.
 #   4) Em PR que mexe em `supabase/migrations/`, aplica por cima as migrations
 #      que ainda nao estao em producao. E o "migration roda contra dado antes de
 #      rodar contra a operacao" do P1-1, sem projeto de staging.
@@ -224,6 +225,24 @@ jobs:
           bash .github/scripts/contar-linhas.sh "$LOCAL_DB_URL" > "$RUNNER_TEMP/restaurado.txt"
           bash .github/scripts/comparar-contagens.sh \
             "$RUNNER_TEMP/antes.txt" "$RUNNER_TEMP/depois.txt" "$RUNNER_TEMP/restaurado.txt"
+
+      # As fotos e assinaturas do R2, baixadas, decriptadas e conferidas uma a
+      # uma contra o banco que acabou de ser restaurado. A copia dos arquivos
+      # roda depois do dump, entao tudo que o banco conhece tem de estar la.
+      - name: Fotos e assinaturas voltam?
+        if: github.event_name != 'pull_request'
+        env:
+          BACKUP_CHAVE: ${{ secrets.BACKUP_CHAVE }}
+          COFRE_BASE: r2:${{ secrets.R2_BUCKET }}/arquivos
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq rclone > /dev/null
+          bash .github/scripts/cofre-de-arquivos.sh baixar "$RUNNER_TEMP/arquivos"
+          bash .github/scripts/conferir-arquivos.sh "$LOCAL_DB_URL" "$RUNNER_TEMP/arquivos"
+          rm -rf "$RUNNER_TEMP/arquivos"
 
       # P1-1: so em PR. Migrations do checkout cuja versao (prefixo do nome do
       # arquivo, a mesma chave da CLI) ainda nao esta no historico de producao,

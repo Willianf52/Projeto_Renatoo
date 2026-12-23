@@ -17,6 +17,11 @@ name: Backup do banco
 #      ilegivel. Perder a senha e perder todos os backups: guarde-a fora do
 #      GitHub tambem (gerenciador de senhas).
 #   4) Sobe para o R2 e confere o tamanho do objeto la.
+#   5) Num job a parte (`arquivos`), copia as fotos e assinaturas do Storage
+#      para o mesmo bucket: .github/scripts/cofre-de-arquivos.sh. Depois do
+#      banco, para que todo arquivo que o dump conhece ja esteja na copia. A
+#      parte: falha ali nao derruba o backup do banco, mas pinta o run de
+#      vermelho.
 #
 # RETENCAO: quem apaga backup velho e a regra de ciclo de vida do bucket
 # (configurada no painel do Cloudflare), nao este workflow -- assim um bug aqui
@@ -27,6 +32,11 @@ name: Backup do banco
 
 on:
   workflow_dispatch:
+    inputs:
+      aceitar_queda:
+        description: "Aceitar que o Storage tenha menos da metade dos arquivos do backup (limpeza de proposito)"
+        type: boolean
+        default: false
   schedule:
     # Todo dia, 06:00 em Brasilia.
     - cron: "0 9 * * *"
@@ -55,7 +65,20 @@ jobs:
     timeout-minutes: 5
     outputs:
       rodar: ${{ steps.pre.outputs.rodar }}
+      arquivos: ${{ steps.storage.outputs.rodar }}
     steps:
+      - name: Confere os secrets do Storage
+        id: storage
+        env:
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+        run: |
+          if [ -n "$STORAGE_ACCESS_KEY_ID" ] && [ -n "$STORAGE_SECRET_ACCESS_KEY" ]; then
+            echo "rodar=sim" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::FOTOS E ASSINATURAS SEM BACKUP -- faltam STORAGE_ACCESS_KEY_ID e STORAGE_SECRET_ACCESS_KEY."
+            echo "rodar=nao" >> "$GITHUB_OUTPUT"
+          fi
       - name: Confere os secrets
         id: pre
         env:
@@ -202,4 +225,41 @@ jobs:
             echo "|---|---|"
             echo "| Objeto no R2 | \`${chave:-— (falhou antes do envio)}\` |"
             echo "| Tamanho (criptografado) | ${{ steps.pacote.outputs.tamanho || '—' }} bytes |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+  arquivos:
+    name: Fotos e assinaturas
+    needs: [configuracao, backup]
+    if: ${{ !cancelled() && needs.configuracao.outputs.rodar == 'sim' && needs.configuracao.outputs.arquivos == 'sim' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - name: Instala o rclone
+        run: sudo apt-get install -y -qq rclone > /dev/null
+      - name: Copia para o R2 o que e novo
+        id: copia
+        env:
+          BACKUP_CHAVE: ${{ secrets.BACKUP_CHAVE }}
+          COFRE_BASE: r2:${{ secrets.R2_BUCKET }}/arquivos
+          R2_ACCOUNT_ID: ${{ secrets.R2_ACCOUNT_ID }}
+          R2_ACCESS_KEY_ID: ${{ secrets.R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.R2_SECRET_ACCESS_KEY }}
+          STORAGE_ENDPOINT: https://${{ secrets.SUPABASE_PROJECT_ID }}.storage.supabase.co/storage/v1/s3
+          STORAGE_REGION: sa-east-1
+          STORAGE_ACCESS_KEY_ID: ${{ secrets.STORAGE_ACCESS_KEY_ID }}
+          STORAGE_SECRET_ACCESS_KEY: ${{ secrets.STORAGE_SECRET_ACCESS_KEY }}
+          ACEITAR_QUEDA: ${{ inputs.aceitar_queda && 'sim' || '' }}
+        run: bash .github/scripts/cofre-de-arquivos.sh guardar
+      - name: Resumo
+        if: always()
+        env:
+          ARQUIVOS: ${{ steps.copia.outputs.arquivos || 'falhou' }}
+        run: |
+          {
+            echo "### Fotos e assinaturas"
+            echo ""
+            echo "| Medida | Valor |"
+            echo "|---|---|"
+            echo "| Arquivos no backup | $ARQUIVOS |"
           } >> "$GITHUB_STEP_SUMMARY"

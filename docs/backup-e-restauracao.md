@@ -63,6 +63,22 @@ só como o que existe tecnicamente se o R2 falhar junto com o banco.
 Falha de backup agendado chega por e-mail do GitHub para o dono do repositório
 (notificação padrão de workflow agendado que falha).
 
+### Fotos, assinaturas e anexos (23/12/2026)
+
+O dump do banco só leva a linha que aponta para o arquivo. Os arquivos do
+Storage vão num job próprio do mesmo workflow, logo depois do banco
+(`.github/scripts/cofre-de-arquivos.sh`, com `rclone`):
+
+- `arquivos/atual/` no bucket do R2: cópia do que existe hoje. Só sobe o que é
+  novo ou mudou.
+- `arquivos/apagados/<data>/`: o que saiu do Storage ou foi trocado. Uma regra
+  do Cloudflare apaga essa pasta depois de 30 dias, a mesma retenção do banco.
+- O conteúdo é criptografado com a mesma `BACKUP_CHAVE`; o caminho (número da
+  visita e código do arquivo) fica legível.
+- **Trava:** se o Storage tiver menos da metade dos arquivos do backup, nada é
+  alterado e o run falha. Se a limpeza foi de propósito, rodar o workflow à mão
+  com `aceitar_queda`.
+
 ## Como restaurar um backup
 
 Numa máquina com `aws` CLI, `gpg` e `psql`:
@@ -95,6 +111,17 @@ bash "$REPO/.github/scripts/comparar-contagens.sh" \
   backup/contagem-antes.txt backup/contagem.txt restaurado.txt
 ```
 
+Os arquivos, num projeto novo com o banco **já restaurado** (os buckets vêm no
+dump). As chaves do Storage novo saem em *Storage → S3 → Access keys*:
+
+```bash
+export BACKUP_CHAVE=... R2_ACCOUNT_ID=... R2_ACCESS_KEY_ID=... R2_SECRET_ACCESS_KEY=...
+export COFRE_BASE=r2:<BUCKET>/arquivos
+export STORAGE_ENDPOINT=https://<REF DO PROJETO NOVO>.storage.supabase.co/storage/v1/s3
+export STORAGE_REGION=sa-east-1 STORAGE_ACCESS_KEY_ID=... STORAGE_SECRET_ACCESS_KEY=...
+bash "$REPO/.github/scripts/cofre-de-arquivos.sh" devolver
+```
+
 Depois: reaplicar o que o dump não leva (seção "O que o ensaio não cobre"
 abaixo) e trocar as env vars da Vercel e do app mobile para o projeto novo.
 
@@ -111,6 +138,8 @@ desastre de verdade, e não encosta em produção.
 2. Sobe um Supabase **vazio** dentro do runner e restaura, **cronometrado**.
 3. Confere cada tabela de `public` e `auth.users` contra as contagens gravadas
    dentro do próprio backup. Tabela ausente reprova.
+4. Baixa e decripta as fotos e assinaturas e confere uma a uma contra o banco
+   restaurado: arquivo faltando ou com outro tamanho reprova.
 
 **Em PR de migration: restaura um dump tirado na hora.**
 
@@ -128,9 +157,6 @@ mensagem padrão carrega valor de linha.
 
 ### O que o ensaio e o backup não cobrem
 
-- **Objetos do Storage** (fotos e assinaturas de checklist): o dump do banco só
-  leva a linha que aponta para o arquivo, não o arquivo. Fica fora do backup no
-  R2 também.
 - **Triggers e policies em `auth` e `storage`**: o dump de schema do Supabase
   exclui esses schemas. Numa restauração real, o trigger `on_auth_user_created`
   (migration 0001) e as policies do bucket `checklists` (0042/0045) precisam ser
@@ -179,7 +205,18 @@ repository secret*.
    GitHub não pode ser lido de volta: se ele for apagado e a senha não estiver
    em outro lugar, **todos os backups ficam ilegíveis para sempre**.
 
-### 4. Primeira execução
+### 4. Fotos e assinaturas — `STORAGE_ACCESS_KEY_ID` e `STORAGE_SECRET_ACCESS_KEY`
+
+1. No painel do Supabase: *Storage → S3 → Access keys → New access key*. Nome
+   sugerido: `backup-github`. A chave alcança só o Storage, não o banco nem as
+   contas, e pode ser apagada ali a qualquer momento.
+2. Salvar os dois valores como secrets do GitHub, com os nomes acima (o segundo
+   aparece uma vez só).
+3. No Cloudflare, no bucket: *Settings → Object lifecycle rules → Add rule*,
+   prefixo `arquivos/apagados/`, apagar após 30 dias. Conferir ali que a regra
+   antiga tem o prefixo `banco/`: sem prefixo, ela apagaria as fotos também.
+
+### 5. Primeira execução
 
 1. *Actions → Backup do banco → Run workflow* e conferir no resumo o objeto
    criado no R2.
