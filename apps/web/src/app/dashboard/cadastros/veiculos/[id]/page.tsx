@@ -33,6 +33,7 @@ const COR_DO_TOM = {
   "em-dia": "border-brand-green/40 bg-brand-green/10 text-brand-green",
   perto: "border-amber-400/40 bg-amber-400/10 text-amber-300",
   vencida: "border-red-500/40 bg-red-500/10 text-red-300",
+  "sem-dado": "border-amber-400/40 bg-amber-400/10 text-amber-300",
 } as const;
 
 export default function VeiculoPage({ params }: { params: Promise<{ id: string }> }) {
@@ -77,7 +78,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-brand-muted">Última revisão</dt>
-            <dd className="text-white">{formatarKm(veiculo.km_ultima_revisao)}</dd>
+            <dd className="text-white">{veiculo.km_ultima_revisao === null ? "" : formatarKm(veiculo.km_ultima_revisao)}</dd>
           </div>
           <div>
             <dt className="text-xs uppercase tracking-wide text-brand-muted">Empresa</dt>

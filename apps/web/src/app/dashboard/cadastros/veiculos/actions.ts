@@ -64,8 +64,10 @@ export async function salvarVeiculo(_estado: EstadoDoFormulario, formData: FormD
   const validado = esquemaDoVeiculo.safeParse(valores);
   if (!validado.success) return { erro: validado.error.issues[0].message, valores };
 
-  const kmUltimaRevisao = valores.kmUltimaRevisao === "" ? 0 : lerKm(valores.kmUltimaRevisao);
-  if (kmUltimaRevisao === null) return { erro: "Km da última revisão inválido.", valores };
+  // Vazio e "nao sei" (0134), e nao 0, que e carro novo.
+  const semRevisao = valores.kmUltimaRevisao === "";
+  const kmUltimaRevisao = semRevisao ? null : lerKm(valores.kmUltimaRevisao);
+  if (!semRevisao && kmUltimaRevisao === null) return { erro: "Km da última revisão inválido.", valores };
 
   // Sem "usuario do veiculo": decisao do dono (22/11/2026), o carro nao e de
   // uma pessoa especifica; no app, quem abre escolhe o carro do dia. A coluna

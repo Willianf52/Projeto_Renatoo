@@ -16,7 +16,8 @@ export type Veiculo = {
   cor: string;
   empresa: string;
   km_atual: number;
-  km_ultima_revisao: number;
+  /** `null`: ninguem informou (0134). */
+  km_ultima_revisao: number | null;
   ativo: boolean;
 };
 

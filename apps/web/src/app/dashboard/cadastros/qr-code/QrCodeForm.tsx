@@ -50,6 +50,7 @@ export function QrCodeForm({
         <div>
           <label htmlFor="codigo" className={rotuloClasses}>
             Código
+            <span className="text-red-400"> *</span>
           </label>
           <input
             id="codigo"
@@ -67,6 +68,7 @@ export function QrCodeForm({
         <div>
           <label htmlFor="site_id" className={rotuloClasses}>
             Site / Planta
+            <span className="text-red-400"> *</span>
           </label>
           <div className="relative">
             <select key={String(valores.siteId)}

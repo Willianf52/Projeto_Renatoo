@@ -1,5 +1,5 @@
 -- ============================================================================
--- pgTAP -- veiculos, km e manutencao (migration 0104)
+-- pgTAP -- veiculos, km e manutencao (migrations 0104 e 0134)
 --
 --   1) So quem administra cadastros cadastra veiculo; CLIENTE nao le.
 --   2) Qualquer pessoa da UP registra km; o km atual vira o maior; km menor
@@ -7,11 +7,12 @@
 --   3) Aos 9.000 km desde a revisao, GESTOR, SUPERVISOR e OPERADOR recebem
 --      o aviso (uma vez so); INSPETOR nao.
 --   4) A manutencao REVISAO com km zera a contagem.
+--   5) Sem a ultima revisao informada nao ha aviso; informar faz valer (0134).
 -- ============================================================================
 
 begin;
 
-select plan(12);
+select plan(16);
 
 create temporary table ids_teste (chave text primary key, valor bigint);
 grant select, insert on ids_teste to public;
@@ -139,7 +140,55 @@ select throws_ok(
   'o CLIENTE nao registra manutencao de veiculo'
 );
 
+-- ---------------------------------------------------------------------------
+-- 5) Ultima revisao nao informada (0134)
+-- ---------------------------------------------------------------------------
+set local "request.jwt.claims" to '{"sub": "f0000000-0000-0000-0000-000000001041", "role": "authenticated"}';
+
+insert into public.veiculos (placa, modelo) values ('TST2A34', 'Carro 0134'), ('TST3A34', 'Outro 0134');
+
+select is(
+  (select km_ultima_revisao from public.veiculos where placa = 'TST2A34'),
+  null::integer,
+  'sem o km da ultima revisao, a coluna fica vazia, e nao 0'
+);
+
+insert into public.veiculo_km (veiculo_id, km)
+  select id, 80000 from public.veiculos where placa in ('TST2A34', 'TST3A34');
+
 reset role;
+
+select is(
+  (select count(*)::int from public.notificacoes
+    where tipo = 'REVISAO_VEICULO' and (titulo like '%TST2A34%' or titulo like '%TST3A34%')),
+  0,
+  'o primeiro km de um carro sem revisao informada nao gera aviso'
+);
+
+set local role authenticated;
+set local "request.jwt.claims" to '{"sub": "f0000000-0000-0000-0000-000000001041", "role": "authenticated"}';
+
+update public.veiculos set km_ultima_revisao = 70000 where placa = 'TST2A34';
+insert into public.veiculo_manutencoes (veiculo_id, tipo, km, descricao)
+  select id, 'REVISAO', 78000, 'Ultima revisao' from public.veiculos where placa = 'TST3A34';
+
+select is(
+  (select km_ultima_revisao from public.veiculos where placa = 'TST3A34'),
+  78000,
+  'a primeira revisao registrada preenche a coluna vazia'
+);
+
+reset role;
+
+select is(
+  (select array_agg(p.email || ' ' || n.titulo order by p.email)
+     from public.notificacoes n
+     join public.profiles p on p.id = n.destinatario_id
+    where n.tipo = 'REVISAO_VEICULO' and p.email like 'veic.%'
+      and (n.titulo like '%TST2A34%' or n.titulo like '%TST3A34%')),
+  array['veic.gestor@teste.local Revisão do veículo TST2A34', 'veic.operador@teste.local Revisão do veículo TST2A34'],
+  'informada a revisao, o aviso sai so para o carro que ja passou dos 9.000 km'
+);
 
 select * from finish();
 rollback;

@@ -48,6 +48,7 @@ const COR_DO_TOM = {
   "em-dia": "text-brand-green",
   perto: "text-amber-400",
   vencida: "text-red-400",
+  "sem-dado": "text-amber-400",
 } as const;
 
 export default function VeiculosPage({ searchParams }: { searchParams: SearchParamsPromise }) {

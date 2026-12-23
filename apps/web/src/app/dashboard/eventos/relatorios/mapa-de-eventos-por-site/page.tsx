@@ -140,16 +140,18 @@ async function CorpoDoMapa({ searchParams }: { searchParams: SearchParamsPromise
 
   if (!mapa || mapa.dias.length === 0) {
     return (
-      <div className="mx-auto flex max-w-sm flex-col items-center gap-3 border-t border-slate-800 px-4 py-16 text-center animate-fade-in-up">
-        <div className="rounded-full bg-brand-navy p-3 text-brand-muted">
-          <SearchIcon className="h-6 w-6" />
+      <div className="border-t border-slate-800">
+        <div className="mx-auto flex max-w-sm flex-col items-center gap-3 px-4 py-16 text-center animate-fade-in-up">
+          <div className="rounded-full bg-brand-navy p-3 text-brand-muted">
+            <SearchIcon className="h-6 w-6" />
+          </div>
+          <p className="text-sm font-medium text-white">Selecione um período</p>
+          <p className="text-sm text-brand-muted">
+            {mapa
+              ? "A Data Final está antes da Data Inicial. Ajuste o período e clique em Filtrar."
+              : "Escolha a Data Inicial e a Data Final acima e clique em Filtrar para ver o mapa de eventos por site."}
+          </p>
         </div>
-        <p className="text-sm font-medium text-white">Selecione um período</p>
-        <p className="text-sm text-brand-muted">
-          {mapa
-            ? "A Data Final está antes da Data Inicial. Ajuste o período e clique em Filtrar."
-            : "Escolha a Data Inicial e a Data Final acima e clique em Filtrar para ver o mapa de eventos por site."}
-        </p>
       </div>
     );
   }

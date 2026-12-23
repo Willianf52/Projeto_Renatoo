@@ -47,6 +47,7 @@ export function GrupoUsuariosForm({
       <div>
         <label htmlFor="nome" className={rotuloClasses}>
           Nome
+          <span className="text-red-400"> *</span>
         </label>
         <input
           id="nome"
