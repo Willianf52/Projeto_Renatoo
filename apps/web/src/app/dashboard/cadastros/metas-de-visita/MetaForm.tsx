@@ -16,11 +16,14 @@ function Select({
   rotulo,
   opcoes,
   inicial = "",
+  vazia = false,
 }: {
   id: string;
   rotulo: string;
   opcoes: readonly Opcao[];
   inicial?: string;
+  /** Mantem a opcao "Escolha" mesmo com um valor ja escolhido. */
+  vazia?: boolean;
 }) {
   return (
     <div>
@@ -28,8 +31,10 @@ function Select({
         {rotulo} <span className="text-red-400">*</span>
       </label>
       <div className="relative">
-        <select id={id} name={id} required defaultValue={inicial} className={`peer ${getInputClasses(false)} appearance-none pr-9`}>
-          {inicial === "" && <option value="">Escolha</option>}
+        {/* `key`: depois de um erro, monta a lista de novo com a escolha da
+            pessoa; sem ela o React volta a lista ao valor da primeira montagem. */}
+        <select key={inicial} id={id} name={id} required defaultValue={inicial} className={`peer ${getInputClasses(false)} appearance-none pr-9`}>
+          {(vazia || inicial === "") && <option value="">Escolha</option>}
           {opcoes.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
@@ -45,13 +50,15 @@ function Select({
 /** Nova meta (ou troca da meta de quem ja tem uma no mesmo lugar e periodo). */
 export function MetaForm({ usuarios, sites }: { usuarios: Opcao[]; sites: Opcao[] }) {
   const [estado, acao, enviando] = useActionState<EstadoDaMeta, FormData>(salvarMeta, {});
+  // So o erro devolve valores: depois de salvar, o formulario volta limpo.
+  const v = estado.valores;
 
   return (
     <form action={acao} className="space-y-3 p-4">
       <div className="grid grid-cols-1 gap-3 md:grid-cols-[1fr_1fr_10rem_9rem_11rem_auto] md:items-end">
-        <Select id="usuario_id" rotulo="Pessoa" opcoes={usuarios} />
-        <Select id="site_id" rotulo="Lugar" opcoes={sites} />
-        <Select id="periodo" rotulo="Período" opcoes={PERIODOS} inicial="SEMANAL" />
+        <Select id="usuario_id" rotulo="Pessoa" opcoes={usuarios} inicial={v?.usuarioId} vazia />
+        <Select id="site_id" rotulo="Lugar" opcoes={sites} inicial={v?.siteId} vazia />
+        <Select id="periodo" rotulo="Período" opcoes={PERIODOS} inicial={v?.periodo || "SEMANAL"} />
         <div>
           <label htmlFor="quantidade" className={rotuloClasses}>
             Visitas <span className="text-red-400">*</span>
@@ -63,7 +70,7 @@ export function MetaForm({ usuarios, sites }: { usuarios: Opcao[]; sites: Opcao[
             min={1}
             max={200}
             required
-            defaultValue={4}
+            defaultValue={v?.quantidade ?? 4}
             className={getInputClasses(Boolean(estado.erro))}
           />
         </div>
@@ -71,7 +78,12 @@ export function MetaForm({ usuarios, sites }: { usuarios: Opcao[]; sites: Opcao[
           <span className={rotuloClasses}>
             Início <span className="text-red-400">*</span>
           </span>
-          <FilterDatePicker label="Início" name="inicia_em" defaultValue={hojeEmSaoPaulo()} />
+          <FilterDatePicker
+            key={v?.iniciaEm}
+            label="Início"
+            name="inicia_em"
+            defaultValue={v?.iniciaEm || hojeEmSaoPaulo()}
+          />
         </div>
         <Button type="submit" loading={enviando}>
           Salvar meta

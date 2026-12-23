@@ -23,23 +23,43 @@ const MENSAGENS = {
   generico: "Não foi possível salvar a meta. Tente novamente.",
 };
 
-export type EstadoDaMeta = { erro?: string; ok?: string };
+/** O que a pessoa preencheu, como veio do formulario: volta junto do erro. */
+export type ValoresDaMeta = {
+  usuarioId: string;
+  siteId: string;
+  periodo: string;
+  quantidade: string;
+  iniciaEm: string;
+};
+
+export type EstadoDaMeta = { erro?: string; ok?: string; valores?: ValoresDaMeta };
 
 export async function salvarMeta(_estado: EstadoDaMeta, formData: FormData): Promise<EstadoDaMeta> {
+  // Depois de um erro, o formulario volta com o que a pessoa tinha preenchido
+  // (23/12/2026). Antes voltava tudo vazio e ela escolhia tudo de novo.
+  const valores: ValoresDaMeta = {
+    usuarioId: texto(formData, "usuario_id"),
+    siteId: texto(formData, "site_id"),
+    periodo: texto(formData, "periodo"),
+    quantidade: texto(formData, "quantidade"),
+    iniciaEm: texto(formData, "inicia_em"),
+  };
+  const erro = (mensagem: string): EstadoDaMeta => ({ erro: mensagem, valores });
+
   const usuarioId = texto(formData, "usuario_id");
   const siteId = Number(texto(formData, "site_id"));
   const periodo = texto(formData, "periodo");
   const quantidade = Number(texto(formData, "quantidade"));
   const iniciaEm = lerDataDeInicio(texto(formData, "inicia_em"));
 
-  if (!UUID.test(usuarioId)) return { erro: "Escolha a pessoa." };
-  if (!Number.isSafeInteger(siteId) || siteId <= 0) return { erro: "Escolha o lugar." };
-  if (!ehPeriodo(periodo)) return { erro: "Escolha o período." };
+  if (!UUID.test(usuarioId)) return erro("Escolha a pessoa.");
+  if (!Number.isSafeInteger(siteId) || siteId <= 0) return erro("Escolha o lugar.");
+  if (!ehPeriodo(periodo)) return erro("Escolha o período.");
   if (!Number.isInteger(quantidade) || quantidade < 1 || quantidade > 200) {
-    return { erro: "A meta deve ser de 1 a 200 visitas." };
+    return erro("A meta deve ser de 1 a 200 visitas.");
   }
   // Na quinzenal, a data ancora os blocos de 15 dias corridos (0107).
-  if (!iniciaEm) return { erro: "Informe a data de início." };
+  if (!iniciaEm) return erro("Informe a data de início.");
 
   const supabase = await createClient();
   // Uma funcao so (0120): cria, corrige na mesma data ou TROCA -- a meta
@@ -52,7 +72,7 @@ export async function salvarMeta(_estado: EstadoDaMeta, formData: FormData): Pro
     p_quantidade: quantidade,
     p_inicia_em: iniciaEm,
   });
-  if (error) return { erro: traduzirErroPostgres(error.code, MENSAGENS) };
+  if (error) return erro(traduzirErroPostgres(error.code, MENSAGENS));
 
   revalidatePath(TELA);
   return { ok: MENSAGEM_DO_SALVAR[data] ?? "Meta salva." };
