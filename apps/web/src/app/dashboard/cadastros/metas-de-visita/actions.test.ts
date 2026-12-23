@@ -44,13 +44,29 @@ describe("salvarMeta (0120)", () => {
 
   it("sem permissao vira mensagem, e formulario invalido nao chega ao banco", async () => {
     rpcMock.mockResolvedValue({ data: null, error: { code: "42501" } });
-    expect(await salvarMeta({}, formulario(VALIDO))).toEqual({ erro: "Você não tem permissão para cadastrar metas." });
+    expect(await salvarMeta({}, formulario(VALIDO))).toMatchObject({ erro: "Você não tem permissão para cadastrar metas." });
 
     rpcMock.mockClear();
-    expect(await salvarMeta({}, formulario({ ...VALIDO, quantidade: "0" }))).toEqual({
+    expect(await salvarMeta({}, formulario({ ...VALIDO, quantidade: "0" }))).toMatchObject({
       erro: "A meta deve ser de 1 a 200 visitas.",
     });
     expect(rpcMock).not.toHaveBeenCalled();
+  });
+
+  it("o erro devolve o que a pessoa preencheu, para o formulario nao voltar vazio", async () => {
+    const r = await salvarMeta({}, formulario({ ...VALIDO, quantidade: "0" }));
+    expect(r.valores).toEqual({
+      usuarioId: VALIDO.usuario_id,
+      siteId: VALIDO.site_id,
+      periodo: VALIDO.periodo,
+      quantidade: "0",
+      iniciaEm: VALIDO.inicia_em,
+    });
+  });
+
+  it("depois de salvar nao devolve valores: o formulario volta limpo", async () => {
+    const r = await salvarMeta({}, formulario(VALIDO));
+    expect(r.valores).toBeUndefined();
   });
 });
 
