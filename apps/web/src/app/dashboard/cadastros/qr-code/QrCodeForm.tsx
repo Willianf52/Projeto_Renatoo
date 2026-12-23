@@ -69,7 +69,7 @@ export function QrCodeForm({
             Site / Planta
           </label>
           <div className="relative">
-            <select
+            <select key={String(valores.siteId)}
               id="site_id"
               name="site_id"
               required

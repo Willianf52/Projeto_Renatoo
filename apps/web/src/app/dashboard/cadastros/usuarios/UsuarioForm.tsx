@@ -193,7 +193,7 @@ export function UsuarioForm({
 
         {/* "Lingua" do sistema de referencia (0082). */}
         <Campo id="lingua" rotulo="Língua">
-          <select id="lingua" name="lingua" defaultValue={valores.lingua} className={getInputClasses(false)}>
+          <select key={String(valores.lingua)} id="lingua" name="lingua" defaultValue={valores.lingua} className={getInputClasses(false)}>
             <option value="PT">Português</option>
             <option value="ES">Espanhol</option>
           </select>
@@ -201,7 +201,7 @@ export function UsuarioForm({
 
         {/* Setor e Tipo de Alerta de Pânico do sistema de referencia (0086). */}
         <Campo id="setor_id" rotulo="Setor">
-          <select id="setor_id" name="setor_id" defaultValue={valores.setorId} className={getInputClasses(false)}>
+          <select key={String(valores.setorId)} id="setor_id" name="setor_id" defaultValue={valores.setorId} className={getInputClasses(false)}>
             <option value="">Nenhum</option>
             {listas.setores.map((s) => (
               <option key={s.value} value={s.value}>
@@ -212,7 +212,7 @@ export function UsuarioForm({
         </Campo>
 
         <Campo id="alerta_panico_id" rotulo="Tipo de Alerta de Pânico">
-          <select
+          <select key={String(valores.alertaPanicoId)}
             id="alerta_panico_id"
             name="alerta_panico_id"
             defaultValue={valores.alertaPanicoId}
@@ -236,7 +236,7 @@ export function UsuarioForm({
           className="sm:col-span-2"
         >
           <div className="relative">
-            <select
+            <select key={String(valores.tipo)}
               id="tipo"
               name="tipo"
               required
@@ -255,7 +255,7 @@ export function UsuarioForm({
 
         <Campo id="superior_id" rotulo="Superior" className="sm:col-span-2">
           <div className="relative">
-            <select
+            <select key={String(valores.superiorId)}
               id="superior_id"
               name="superior_id"
               defaultValue={valores.superiorId}

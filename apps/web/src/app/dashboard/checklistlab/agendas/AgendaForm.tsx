@@ -23,7 +23,7 @@ function Selecao({
   opcoes: { value: string; label: string }[];
 }) {
   return (
-    <select id={id} name={id} defaultValue={defaultValue} className={getInputClasses(false)}>
+    <select key={String(defaultValue)} id={id} name={id} defaultValue={defaultValue} className={getInputClasses(false)}>
       {vazio !== undefined && <option value="">{vazio}</option>}
       {opcoes.map((o) => (
         <option key={o.value} value={o.value}>
@@ -152,7 +152,7 @@ export function AgendaForm({
           <label htmlFor="status" className={rotulo}>
             Status
           </label>
-          <select id="status" name="status" defaultValue={v.ativo ? "ativo" : "inativo"} className={getInputClasses(false)}>
+          <select key={String(v.ativo ? "ativo" : "inativo")} id="status" name="status" defaultValue={v.ativo ? "ativo" : "inativo"} className={getInputClasses(false)}>
             <option value="ativo">Ativo</option>
             <option value="inativo">Inativo</option>
           </select>

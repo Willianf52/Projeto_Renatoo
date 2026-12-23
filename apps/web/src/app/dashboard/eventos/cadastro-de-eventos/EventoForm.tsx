@@ -26,7 +26,7 @@ function Selecao({
 }) {
   return (
     <div className="relative">
-      <select
+      <select key={String(defaultValue)}
         id={id}
         name={name}
         defaultValue={defaultValue}

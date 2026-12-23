@@ -91,7 +91,7 @@ export function PerguntaForm({
               <span className="text-red-400"> *</span>
             </label>
             <div className="relative">
-              <select
+              <select key={String(valores.modelo)}
                 id="modelo"
                 name="modelo"
                 required
@@ -117,7 +117,7 @@ export function PerguntaForm({
               Respostas
             </label>
             <div className="relative">
-              <select
+              <select key={String(valores.tipoResposta)}
                 id="tipo_resposta"
                 name="tipo_resposta"
                 defaultValue={valores.tipoResposta}
@@ -176,7 +176,7 @@ export function PerguntaForm({
             Grupo de Perguntas
           </label>
           <div className="relative">
-            <select
+            <select key={String(valores.grupo)}
               id="grupo"
               name="grupo"
               defaultValue={valores.grupo}
@@ -198,7 +198,7 @@ export function PerguntaForm({
             Tipo de Evento
           </label>
           <div className="relative">
-            <select
+            <select key={String(valores.evento)}
               id="evento"
               name="evento"
               defaultValue={valores.evento}
@@ -222,7 +222,7 @@ export function PerguntaForm({
           Obrigatória
         </label>
         <div className="relative">
-          <select
+          <select key={String(valores.obrigatoria ? "sim" : "nao")}
             id="obrigatoria"
             name="obrigatoria"
             defaultValue={valores.obrigatoria ? "sim" : "nao"}
@@ -313,7 +313,7 @@ export function PerguntaForm({
           Status
         </label>
         <div className="relative">
-          <select
+          <select key={String(valores.ativo ? "ativo" : "inativo")}
             id="status"
             name="status"
             defaultValue={valores.ativo ? "ativo" : "inativo"}
