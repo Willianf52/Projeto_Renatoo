@@ -10,6 +10,8 @@ name: Backup do banco
 #
 #   1) `supabase db dump` de producao em tres arquivos (roles, schema, dados),
 #      o mesmo formato que o ensaio de restauracao ja prova que restaura.
+#      Mais o `plataforma.sql`: permissoes do Storage, gatilhos em auth.users,
+#      rotinas e historico de migrations, que o dump nao leva.
 #   2) Junta a contagem de linhas por tabela (so nome e numero), para conferir
 #      a restauracao contra o momento do backup.
 #   3) Empacota e CRIPTOGRAFA com GPG simetrico (AES-256). A senha so existe no
@@ -166,6 +168,8 @@ jobs:
           "$cli" db dump --db-url "$PRODUCAO_DB_URL" -f backup/schema.sql
           "$cli" db dump --db-url "$PRODUCAO_DB_URL" -f backup/data.sql --use-copy --data-only \
             -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          # O que e nosso e mora em esquema da plataforma, que o dump nao leva.
+          bash "$GITHUB_WORKSPACE/.github/scripts/gerar-plataforma.sh" "$PRODUCAO_DB_URL" > backup/plataforma.sql
           bash "$GITHUB_WORKSPACE/.github/scripts/contar-linhas.sh" "$PRODUCAO_DB_URL" > backup/contagem.txt
           {
             echo "criado_em=$(date -u +%Y-%m-%dT%H:%M:%SZ)"

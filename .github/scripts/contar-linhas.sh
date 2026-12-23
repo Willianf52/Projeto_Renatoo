@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Conta as linhas de cada tabela de `public` e de `auth.users`, uma por linha,
+# Conta as linhas de cada tabela dos nossos esquemas e de `auth.users`, uma por linha,
 # no formato `schema.tabela=N`, em ordem alfabetica.
 #
 # Usado pelo ensaio de restauracao (.github/workflows/ensaio-de-restauracao.yml)
@@ -16,7 +16,7 @@ psql "$url" --no-psqlrc --quiet --tuples-only --no-align \
   --variable ON_ERROR_STOP=1 --variable VERBOSITY=sqlstate <<'SQL' | sed '/^$/d' | sort
 select format('select %L || ''='' || count(*) from %I.%I', schemaname || '.' || tablename, schemaname, tablename)
   from pg_tables
- where schemaname = 'public'
+ where schemaname in ('public', 'autorizacao', 'escrita', 'manutencao')
     or (schemaname = 'auth' and tablename = 'users')
  order by schemaname, tablename
 \gexec

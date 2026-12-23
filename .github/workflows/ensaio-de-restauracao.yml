@@ -13,6 +13,7 @@ name: Ensaio de restauracao
 #      cronometra -- e o RTO medido (.github/scripts/restaurar-dump.sh).
 #   3) Confere a contagem de linhas de cada tabela: contra a gravada dentro do
 #      backup, ou contra producao, em PR.
+#      Confere tambem as permissoes do Storage, os gatilhos e as rotinas.
 #      Fora de PR, confere tambem as fotos e assinaturas guardadas.
 #   4) Em PR que mexe em `supabase/migrations/`, aplica por cima as migrations
 #      que ainda nao estao em producao. E o "migration roda contra dado antes de
@@ -159,6 +160,7 @@ jobs:
             fi
           done
           mv backup/roles.sql backup/schema.sql backup/data.sql .
+          if [ -s backup/plataforma.sql ]; then mv backup/plataforma.sql .; fi
           # A conferencia usa a contagem gravada DENTRO do backup: producao ja
           # andou desde entao. Backup anterior a 23/12/2026 so tem a contagem de
           # depois do dump.
@@ -193,8 +195,9 @@ jobs:
           "$cli" db dump --db-url "$PRODUCAO_DB_URL" -f schema.sql
           "$cli" db dump --db-url "$PRODUCAO_DB_URL" -f data.sql --use-copy --data-only \
             -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          bash "$GITHUB_WORKSPACE/.github/scripts/gerar-plataforma.sh" "$PRODUCAO_DB_URL" > plataforma.sql
           # Tamanho e o unico dado do dump que vai para o log.
-          ls -l roles.sql schema.sql data.sql | awk '{print $5, $9}'
+          ls -l roles.sql schema.sql data.sql plataforma.sql | awk '{print $5, $9}'
 
       - name: Contagem de producao (depois)
         if: github.event_name == 'pull_request'
@@ -225,6 +228,17 @@ jobs:
           bash .github/scripts/contar-linhas.sh "$LOCAL_DB_URL" > "$RUNNER_TEMP/restaurado.txt"
           bash .github/scripts/comparar-contagens.sh \
             "$RUNNER_TEMP/antes.txt" "$RUNNER_TEMP/depois.txt" "$RUNNER_TEMP/restaurado.txt"
+
+      # Gera de novo o plataforma.sql, agora a partir do banco restaurado: tem de
+      # sair identico ao do backup.
+      - name: Permissoes, gatilhos e rotinas voltaram?
+        run: |
+          set -euo pipefail
+          if [ ! -s "$RUNNER_TEMP/plataforma.sql" ]; then
+            echo "::warning::Backup sem plataforma.sql (anterior a 24/12/2026): nada a conferir."
+            exit 0
+          fi
+          bash .github/scripts/conferir-plataforma.sh "$LOCAL_DB_URL" "$RUNNER_TEMP/plataforma.sql"
 
       # As fotos e assinaturas do R2, baixadas, decriptadas e conferidas uma a
       # uma contra o banco que acabou de ser restaurado. A copia dos arquivos
