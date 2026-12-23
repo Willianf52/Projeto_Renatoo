@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ChevronsLeftIcon, ChevronsRightIcon, XIcon } from "./icons";
 import { useClickOutside } from "./useClickOutside";
+import { usePainelFlutuante } from "./usePainelFlutuante";
 
 const DIAS_DA_SEMANA = ["Do", "Se", "Te", "Qu", "Qu", "Se", "Sa"];
 const MESES = [
@@ -88,6 +89,7 @@ export function FilterDatePicker({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useClickOutside(containerRef, aberto, () => setAberto(false));
+  const painelRef = usePainelFlutuante(containerRef, aberto);
 
   function escolher(data: Date) {
     setSelecionado(data);
@@ -155,6 +157,7 @@ export function FilterDatePicker({
         <div
           role="dialog"
           aria-label={`Calendário: ${label}`}
+          ref={painelRef}
           className="absolute left-0 top-[calc(100%+4px)] z-20 w-72 rounded-md border border-slate-800 bg-brand-surface p-3 shadow-lg"
         >
           <div className="mb-2 flex items-center justify-between">

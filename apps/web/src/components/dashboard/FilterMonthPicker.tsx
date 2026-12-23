@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ChevronsLeftIcon, ChevronsRightIcon } from "./icons";
 import { useClickOutside } from "./useClickOutside";
+import { usePainelFlutuante } from "./usePainelFlutuante";
 
 const MESES_ABREV = ["Jan", "Fev", "Mar", "Abr", "Mai", "Jun", "Jul", "Ago", "Set", "Out", "Nov", "Dez"];
 
@@ -43,6 +44,7 @@ export function FilterMonthPicker({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useClickOutside(containerRef, aberto, () => setAberto(false));
+  const painelRef = usePainelFlutuante(containerRef, aberto);
 
   function escolher(mes: number) {
     setSelecionado({ ano: anoVisivel, mes });
@@ -70,6 +72,7 @@ export function FilterMonthPicker({
         <div
           role="dialog"
           aria-label={`Selecionar mês: ${label}`}
+          ref={painelRef}
           className="absolute left-0 top-[calc(100%+4px)] z-20 w-56 rounded-md border border-slate-800 bg-brand-surface p-3 shadow-lg"
         >
           <div className="mb-2 flex items-center justify-between">

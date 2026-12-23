@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { XIcon } from "./icons";
 import { useClickOutside } from "./useClickOutside";
+import { usePainelFlutuante } from "./usePainelFlutuante";
 
 const HORAS = Array.from({ length: 24 }, (_, indice) => String(indice).padStart(2, "0"));
 const MINUTOS = Array.from({ length: 60 }, (_, indice) => String(indice).padStart(2, "0"));
@@ -54,6 +55,7 @@ export function FilterTimePicker({
   const containerRef = useRef<HTMLDivElement>(null);
 
   useClickOutside(containerRef, aberto, () => setAberto(false));
+  const painelRef = usePainelFlutuante(containerRef, aberto);
 
   function abrir() {
     // O popover sempre parte do horario ja escolhido -- ou de meia-noite, se
@@ -116,6 +118,7 @@ export function FilterTimePicker({
         <div
           role="dialog"
           aria-label={`Horário: ${label}`}
+          ref={painelRef}
           className="absolute left-0 top-[calc(100%+4px)] z-20 w-48 rounded-md border border-slate-800 bg-brand-surface p-3 shadow-lg"
         >
           <div className="flex items-center gap-2">

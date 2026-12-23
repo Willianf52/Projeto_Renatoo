@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { ChevronDownIcon } from "./icons";
 import { useClickOutside } from "./useClickOutside";
+import { usePainelFlutuante } from "./usePainelFlutuante";
 
 export type OpcaoDoFiltro = { value: string; label: string };
 
@@ -40,6 +41,7 @@ export function FilterMultiSelect({
   const [busca, setBusca] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
   useClickOutside(containerRef, aberto, () => setAberto(false));
+  const painelRef = usePainelFlutuante(containerRef, aberto, true);
 
   const termo = busca.trim().toLocaleLowerCase("pt-BR");
   const visiveis = termo
@@ -90,7 +92,7 @@ export function FilterMultiSelect({
       />
 
       {aberto && (
-        <div className="absolute left-0 right-0 top-11 z-30 min-w-[16rem] rounded-md border border-slate-700 bg-brand-surface shadow-lg">
+        <div ref={painelRef} className="absolute left-0 right-0 top-11 z-30 min-w-[16rem] rounded-md border border-slate-700 bg-brand-surface shadow-lg">
           <div className="border-b border-slate-800 p-2">
             <input
               type="text"
