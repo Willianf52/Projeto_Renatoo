@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/Button";
 import { ChevronDownIcon } from "@/components/dashboard/icons";
 import { getInputClasses } from "@/components/FormField";
@@ -92,11 +92,19 @@ export function UsuarioForm({
   // pedindo uma escolha que seria descartada.
   const [cargo, setCargo] = useState(valoresIniciais.cargo);
   const ehCliente = cargo === "CLIENTE";
+  const cargoRef = useRef<HTMLSelectElement>(null);
 
   // Depois de uma recusa, o formulario volta com o que a pessoa tinha digitado.
   // A senha e a excecao: a action a devolve sempre vazia, para nao trafegar de
   // volta e ficar no HTML renderizado.
   const valores = estado.valores ?? valoresIniciais;
+
+  // Depois de um erro ao salvar, o React limpa o formulario e um select
+  // controlado (value + estado) fica mostrando outra opcao, embora o estado
+  // continue com a escolha da pessoa. Devolve a escolha a tela (23/12/2026).
+  useEffect(() => {
+    if (cargoRef.current) cargoRef.current.value = cargo;
+  }, [estado, cargo]);
 
   return (
     <form action={formAction} className="space-y-4 p-4">
@@ -154,6 +162,7 @@ export function UsuarioForm({
         <Campo id="cargo" rotulo="Nível de acesso">
           <div className="relative">
             <select
+              ref={cargoRef}
               id="cargo"
               name="cargo"
               required
