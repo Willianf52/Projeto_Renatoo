@@ -16,9 +16,8 @@ executa.
   conta do GitHub. O dump contém dado pessoal.
 - **Decisão de 14/09/2026: o backup vai para um bucket privado no Cloudflare
   R2**, criptografado, uma vez por dia (`.github/workflows/backup-do-banco.yml`).
-- O **ensaio** mensal (`ensaio-de-restauracao.yml`) prova que um dump desse
-  formato restaura, mede o tempo e confere que o backup mais recente do R2
-  decripta e está inteiro.
+- O **ensaio** mensal (`ensaio-de-restauracao.yml`) baixa o backup mais recente
+  do R2, restaura num banco descartável, mede o tempo e confere as contagens.
 
 **Enquanto os secrets da seção "Configuração que falta" não existirem, os dois
 workflows se pulam sozinhos e continua não existindo backup nenhum.**
@@ -52,7 +51,8 @@ só como o que existe tecnicamente se o R2 falhar junto com o banco.
 
 1. `supabase db dump` de produção em três arquivos (roles, schema, dados) — o
    mesmo formato que o ensaio restaura.
-2. Junta `contagem.txt` (linhas por tabela, para conferir uma restauração) e
+2. Junta `contagem-antes.txt` e `contagem.txt` (linhas por tabela, antes e depois
+   do dump, para conferir uma restauração) e
    `manifesto.txt` (data, commit e última migration aplicada).
 3. Empacota (`tar.gz`) e **criptografa com GPG simétrico, AES-256**, com a
    senha do secret `BACKUP_CHAVE`. O dump em claro é apagado do runner logo em
@@ -83,18 +83,16 @@ aws s3 cp s3://<BUCKET>/banco/2026/09/banco-....tar.gz.gpg . --endpoint-url "$R2
 gpg --decrypt banco-....tar.gz.gpg | tar -xzf -
 cat backup/manifesto.txt
 
-# 3) Restaurar num Postgres novo (projeto Supabase novo: connection string do
-#    Session pooler dele). Mesmos dois ajustes que o ensaio faz:
-sed -i -E 's/^(GRANT "postgres" TO "cli_login_postgres".*)$/-- \1/' backup/roles.sql
-sed -i -E 's/^(ALTER .* OWNER TO "supabase_admin";)$/-- \1/' backup/schema.sql
-psql --single-transaction --variable ON_ERROR_STOP=1 \
-  --file backup/roles.sql --file backup/schema.sql \
-  --command 'SET session_replication_role = replica' \
-  --file backup/data.sql \
-  --dbname "<URL DO BANCO NOVO>"
+# 3) Restaurar num banco NOVO e vazio (projeto Supabase novo: connection string
+#    do Session pooler dele). É o mesmo script do ensaio, com os mesmos ajustes;
+#    ele se recusa a rodar num banco que já tem tabelas.
+REPO=<pasta do repositório>
+(cd backup && bash "$REPO/.github/scripts/restaurar-dump.sh" "<URL DO BANCO NOVO>")
 
-# 4) Conferir contra backup/contagem.txt
-bash .github/scripts/contar-linhas.sh "<URL DO BANCO NOVO>" | diff - backup/contagem.txt
+# 4) Conferir contra as contagens gravadas no backup
+bash "$REPO/.github/scripts/contar-linhas.sh" "<URL DO BANCO NOVO>" > restaurado.txt
+bash "$REPO/.github/scripts/comparar-contagens.sh" \
+  backup/contagem-antes.txt backup/contagem.txt restaurado.txt
 ```
 
 Depois: reaplicar o que o dump não leva (seção "O que o ensaio não cobre"
@@ -105,19 +103,24 @@ abaixo) e trocar as env vars da Vercel e do app mobile para o projeto novo.
 Roda **no dia 1 de cada mês**, sob demanda (*Actions → Ensaio de restauração →
 Run workflow*) e em **todo PR que altera `supabase/migrations/`**.
 
-1. Conta as linhas de cada tabela de `public` e de `auth.users` em produção.
-2. `supabase db dump` em três arquivos (roles, schema, dados), como a
-   documentação do Supabase manda.
-3. Conta de novo (produção segue recebendo escrita durante o dump).
-4. Sobe um Supabase **vazio** dentro do runner e restaura, **cronometrado**.
-5. Confere: cada tabela da cópia precisa ficar entre a contagem de antes e a de
-   depois. Tabela ausente reprova.
-6. **Só em PR:** aplica, por cima da cópia, as migrations do PR que ainda não
-   estão no histórico de produção. É o P1-1 — a migration roda contra dado real
-   antes de rodar contra a operação.
+**Agendado ou sob demanda: restaura o backup guardado.** É o caminho de um
+desastre de verdade, e não encosta em produção.
 
-7. **Fora de PR:** baixa o backup mais recente do R2, decripta com
-   `BACKUP_CHAVE` e confere que os cinco arquivos estão lá e não vazios.
+1. Baixa o backup mais recente do R2, decripta com `BACKUP_CHAVE` e confere que
+   os arquivos estão lá e não vazios.
+2. Sobe um Supabase **vazio** dentro do runner e restaura, **cronometrado**.
+3. Confere cada tabela de `public` e `auth.users` contra as contagens gravadas
+   dentro do próprio backup. Tabela ausente reprova.
+
+**Em PR de migration: restaura um dump tirado na hora.**
+
+1. Conta as linhas em produção, tira o dump e conta de novo (produção segue
+   recebendo escrita durante o dump).
+2. Restaura e confere do mesmo jeito: cada tabela precisa ficar entre a contagem
+   de antes e a de depois.
+3. Aplica, por cima da cópia, as migrations do PR que ainda não estão no
+   histórico de produção. É o P1-1: a migration roda contra dado real antes de
+   rodar contra a operação.
 
 O dump do ensaio **nunca** sai do runner, e o log não mostra dado: o repositório é
 público. Erros do `psql` saem só com o código (`VERBOSITY=sqlstate`), porque a
@@ -181,7 +184,7 @@ repository secret*.
 1. *Actions → Backup do banco → Run workflow* e conferir no resumo o objeto
    criado no R2.
 2. *Actions → Ensaio de restauração → Run workflow* e conferir que o passo
-   "Backup mais recente do R2 abre?" passou.
+   "Backup mais recente do R2" e "Contagens batem?" passaram.
 
 O secret dá acesso de leitura **e escrita** ao banco inteiro. Em repositório
 público ele continua protegido (secret não aparece em log nem vai para PR de
@@ -193,7 +196,7 @@ workflow. Hoje isso é só o dono do projeto.
 Um segundo projeto Free custaria US$ 0, mas ocupa a última vaga de projeto
 ativo da organização e pausa sozinho após 7 dias sem uso. A decisão foi **não
 criar agora**. O objetivo do item — testar migration contra dado real antes de
-produção — ficou coberto pelo passo 6 do ensaio, sem projeto novo e sem copiar
+produção — ficou coberto pelo ensaio em PR, sem projeto novo e sem copiar
 dado pessoal para fora do runner.
 
 Continua sem existir um ambiente de staging **para a aplicação** (uma URL onde
