@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import { getInputClasses } from "@/components/FormField";
 import { ChevronDownIcon } from "./icons";
 import { useClickOutside } from "./useClickOutside";
+import { usePainelFlutuante } from "./usePainelFlutuante";
 
 export type OpcaoComBusca = { value: string; label: string };
 
@@ -45,6 +46,7 @@ export function SelectComBusca({
   const containerRef = useRef<HTMLDivElement>(null);
   const listaRef = useRef<HTMLDivElement>(null);
   useClickOutside(containerRef, aberto, () => setAberto(false));
+  const painelRef = usePainelFlutuante(containerRef, aberto, true);
 
   const todas: OpcaoComBusca[] = [{ value: "", label: vazio }, ...options];
   const termo = busca.trim().toLocaleLowerCase("pt-BR");
@@ -95,7 +97,7 @@ export function SelectComBusca({
       />
 
       {aberto && (
-        <div className="absolute left-0 right-0 top-full z-30 mt-1 rounded-md border border-slate-700 bg-brand-surface shadow-lg">
+        <div ref={painelRef} className="absolute left-0 right-0 top-full z-30 mt-1 rounded-md border border-slate-700 bg-brand-surface shadow-lg">
           <div className="border-b border-slate-800 p-2">
             <input
               type="text"
