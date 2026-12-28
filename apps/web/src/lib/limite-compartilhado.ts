@@ -44,6 +44,20 @@ function avisarContingencia(motivo: string, detalhe?: unknown) {
   );
 }
 
+/**
+ * As previas da Vercel rodam SEM a service_role de proposito (28/12/2026): a
+ * falta dela ali e o esperado, nao um erro. Indo para o Sentry, cada login numa
+ * previa reabria a issue e o resumo diario pedia atencao a toa. Fica so a linha
+ * no log. Em producao continua sendo erro.
+ */
+function avisarSemServiceRole(excecao: unknown) {
+  if (process.env.VERCEL_ENV === "preview") {
+    console.warn("[rate-limit] Previa sem service_role: usando o contador por instancia.");
+    return;
+  }
+  avisarContingencia("service_role ausente", excecao);
+}
+
 export function hashDaChave(chave: string): string {
   return createHash("sha256").update(chave).digest("hex");
 }
@@ -57,7 +71,7 @@ export async function limitarTaxa(
   try {
     cliente = createAdminClient();
   } catch (excecao) {
-    avisarContingencia("service_role ausente", excecao);
+    avisarSemServiceRole(excecao);
     return limitarTaxaEmMemoria(chave, limite, janelaMs);
   }
 
