@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 /**
  * O contador em si (atomicidade, janela, recusa) e provado no Postgres, por
@@ -35,6 +35,11 @@ describe("limitarTaxa (compartilhado)", () => {
     createAdminClientMock.mockReset();
     createAdminClientMock.mockImplementation(() => ({ rpc: rpcMock }));
     reiniciarAvisosParaTeste();
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
   });
 
   it("0 do banco e permitido", async () => {
@@ -77,6 +82,41 @@ describe("limitarTaxa (compartilhado)", () => {
     const segunda = await limitarTaxa(chave, 1, 60_000);
 
     expect(segunda.permitido).toBe(false);
+    expect(erroMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("na previa, a falta da service_role nao vira erro, e o limite continua valendo", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    vi.spyOn(console, "warn").mockImplementation(() => {});
+    createAdminClientMock.mockImplementation(() => {
+      throw new Error("Variável de ambiente ausente: SUPABASE_SERVICE_ROLE_KEY");
+    });
+    const chave = chaveNova();
+
+    await limitarTaxa(chave, 1, 60_000);
+    const segunda = await limitarTaxa(chave, 1, 60_000);
+
+    expect(segunda.permitido).toBe(false);
+    expect(erroMock).not.toHaveBeenCalled();
+  });
+
+  it("em producao, a falta da service_role continua sendo erro", async () => {
+    vi.stubEnv("VERCEL_ENV", "production");
+    createAdminClientMock.mockImplementation(() => {
+      throw new Error("Variável de ambiente ausente: SUPABASE_SERVICE_ROLE_KEY");
+    });
+
+    await limitarTaxa(chaveNova(), 1, 60_000);
+
+    expect(erroMock).toHaveBeenCalledTimes(1);
+  });
+
+  it("na previa, outra falha (banco fora) continua sendo erro", async () => {
+    vi.stubEnv("VERCEL_ENV", "preview");
+    rpcMock.mockRejectedValue(new TypeError("fetch failed"));
+
+    await limitarTaxa(chaveNova(), 10, 60_000);
+
     expect(erroMock).toHaveBeenCalledTimes(1);
   });
 
