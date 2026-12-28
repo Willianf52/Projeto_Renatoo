@@ -95,7 +95,7 @@ async function Conteudo({ params }: { params: Promise<{ id: string }> }) {
   return (
     <div className="space-y-4">
       <div className="animate-fade-in">
-        <Breadcrumbs items={[{ label: "ChecklistLab" }, { label: "Modelos de Checklist" }, { label: modelo.nome }]} />
+        <Breadcrumbs items={[{ label: "ChecklistLab" }, { label: "Criar Checklist" }, { label: modelo.nome }]} />
       </div>
 
       <div className="max-w-4xl overflow-hidden rounded-lg bg-brand-surface shadow-sm animate-fade-in-up">
