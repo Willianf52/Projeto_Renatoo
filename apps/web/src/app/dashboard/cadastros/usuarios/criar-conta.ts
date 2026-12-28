@@ -171,6 +171,48 @@ export async function lerGruposDoCliente(admin: ClienteAdmin, profileId: string)
   return data.map((linha) => linha.grupo_site_id).sort((a, b) => a - b);
 }
 
+/** Um checklist ativo e os grupos de usuarios a que ele esta liberado. */
+type ChecklistComGrupos = { modelos_checklist_grupos_usuarios: { grupo_usuario_id: number }[] };
+
+/**
+ * Os grupos de usuarios que liberam os checklists no app: os que aparecem em
+ * MAIS DA METADE dos checklists ativos limitados a grupo. A maioria, e nao
+ * "todos", para um checklist novo liberado so a outro grupo nao desligar a
+ * regra. Um grupo pequeno (uma equipe com dois checklists) fica de fora: quem
+ * entra nele e decisao da gestao. Checklist sem grupo ja e de todos.
+ */
+export function gruposQueLiberamOsChecklists(checklists: readonly ChecklistComGrupos[]): number[] {
+  const limitados = checklists.filter((checklist) => checklist.modelos_checklist_grupos_usuarios.length > 0);
+  const vezes = new Map<number, number>();
+  for (const checklist of limitados) {
+    for (const { grupo_usuario_id: grupo } of checklist.modelos_checklist_grupos_usuarios) {
+      vezes.set(grupo, (vezes.get(grupo) ?? 0) + 1);
+    }
+  }
+  return [...vezes]
+    .filter(([, quantos]) => quantos * 2 > limitados.length)
+    .map(([grupo]) => grupo)
+    .sort((a, b) => a - b);
+}
+
+/**
+ * Em que grupos de usuarios a conta nova entra. Sem isto, a pessoa entrava no
+ * app, via os locais e em todos lia "Nenhum checklist deste local esta
+ * liberado para voce" (ensaio de 28/12/2026): os checklists sao liberados por
+ * grupo, e o cadastro de usuario nao tem esse campo. CLIENTE nao responde
+ * checklist, entao nao entra. `null` quando a leitura falha.
+ */
+async function lerGruposDaContaNova(admin: ClienteAdmin, valores: ValoresDoUsuario): Promise<number[] | null> {
+  if (valores.cargo === CARGO_CLIENTE) return [];
+
+  const { data, error } = await admin
+    .from("modelos_checklist")
+    .select("id, modelos_checklist_grupos_usuarios ( grupo_usuario_id )")
+    .eq("ativo", true);
+
+  return error || !data ? null : gruposQueLiberamOsChecklists(data);
+}
+
 /**
  * Grava em `auditoria` (migration 0034) a mudanca que o trigger generico nao
  * alcanca -- ver o comentario do cabecalho de `actions.ts`. Best-effort: falha
@@ -218,10 +260,10 @@ export function traduzirErro(mensagem: string | undefined): string {
 export type ContaCriada = { ok: true; id: string } | { ok: false; erro: string };
 
 /**
- * Cria a conta inteira: autenticacao, perfil, trilha, escopo do cliente e dados
- * pessoais. Qualquer passo que falhe depois da conta de autenticacao existir a
- * apaga, para a pessoa poder tentar de novo com o mesmo e-mail -- conta pela
- * metade e pior que conta nenhuma.
+ * Cria a conta inteira: autenticacao, perfil, trilha, escopo do cliente, grupo
+ * que libera os checklists e dados pessoais. Qualquer passo que falhe depois da
+ * conta de autenticacao existir a apaga, para a pessoa poder tentar de novo com
+ * o mesmo e-mail -- conta pela metade e pior que conta nenhuma.
  *
  * Quem chama ja validou os valores e a senha (`isPasswordValid` e
  * `senhaVazada`) e ja conferiu `podeAdministrarUsuarios()`.
@@ -233,6 +275,13 @@ export async function criarConta(
   valores: ValoresDoUsuario,
 ): Promise<ContaCriada> {
   const perfil = perfilDosValores(valores);
+
+  // Antes de criar qualquer coisa: se esta leitura falha, nao ha o que desfazer.
+  const gruposDeUsuarios = await lerGruposDaContaNova(admin, valores);
+  if (gruposDeUsuarios === null) {
+    erro(idRequisicao, "Administração de usuários: falha ao ler os grupos que liberam os checklists.");
+    return { ok: false, erro: traduzirErro(undefined) };
+  }
 
   // `email_confirm: true` porque quem cria e a gestao, nao a propria pessoa:
   // nao ha e-mail de confirmacao para ela responder. Sem isso a conta nasce
@@ -271,7 +320,12 @@ export async function criarConta(
     operacao: "INSERT",
     atorId,
     dadosAntigos: null,
-    dadosNovos: { ...perfil, email: valores.email, grupos_do_cliente: gruposDoClienteGravados(valores) },
+    dadosNovos: {
+      ...perfil,
+      email: valores.email,
+      grupos_do_cliente: gruposDoClienteGravados(valores),
+      grupos_de_usuarios: gruposDeUsuarios,
+    },
   });
 
   const erroEscopo = await sincronizarEscopo(admin, data.user.id, valores);
@@ -281,6 +335,19 @@ export async function criarConta(
     await admin.auth.admin.deleteUser(data.user.id);
     erro(idRequisicao, "Administração de usuários: falha ao gravar escopo; conta desfeita.", erroEscopo);
     return { ok: false, erro: traduzirErro(erroEscopo) };
+  }
+
+  const profileId = data.user.id;
+  if (gruposDeUsuarios.length > 0) {
+    const { error: erroGrupos } = await admin
+      .from("grupos_usuarios_membros")
+      .insert(gruposDeUsuarios.map((grupoId) => ({ grupo_id: grupoId, profile_id: profileId })));
+
+    if (erroGrupos) {
+      await admin.auth.admin.deleteUser(profileId);
+      erro(idRequisicao, "Administração de usuários: falha ao incluir no grupo dos checklists; conta desfeita.", erroGrupos);
+      return { ok: false, erro: traduzirErro(erroGrupos.message) };
+    }
   }
 
   // Os dados pessoais nao entram na `auditoria` acima: la eles virariam

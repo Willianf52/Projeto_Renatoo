@@ -41,6 +41,12 @@ const {
     // Escopo atual do usuario (grupos_sites_clientes), lido antes de editar
     // para o "antes" da auditoria.
     lerEscopo: { data: [] as { grupo_site_id: number }[] | null, error: null as Erro },
+    // Checklists ativos com os grupos de usuarios que cada um libera.
+    lerChecklists: {
+      data: [] as { modelos_checklist_grupos_usuarios: { grupo_usuario_id: number }[] }[] | null,
+      error: null as Erro,
+    },
+    inserirNoGrupo: { error: null as Erro },
   };
 
   type Chamada = { tipo: string; args: unknown[] };
@@ -77,6 +83,10 @@ const {
           registrar("inserirAuditoria", linhas);
           return Promise.resolve(resultados.inserirAuditoria);
         }
+        if (tabela === "grupos_usuarios_membros") {
+          registrar("inserirNoGrupo", linhas);
+          return Promise.resolve(resultados.inserirNoGrupo);
+        }
         registrar("inserirEscopo", linhas);
         return Promise.resolve(resultados.inserirEscopo);
       },
@@ -97,7 +107,9 @@ const {
       }),
       select: () => ({
         eq: () =>
-          tabela === "grupos_sites_clientes"
+          tabela === "modelos_checklist"
+            ? Promise.resolve(resultados.lerChecklists)
+            : tabela === "grupos_sites_clientes"
             ? Promise.resolve(resultados.lerEscopo)
             : { maybeSingle: async () => resultados.lerPerfil },
       }),
@@ -128,6 +140,7 @@ vi.mock("next/cache", () => ({ revalidatePath: revalidatePathMock }));
 vi.mock("next/navigation", () => ({ redirect: redirectMock }));
 
 const { salvarUsuario } = await import("./actions");
+const { gruposQueLiberamOsChecklists } = await import("./criar-conta");
 
 const LISTAGEM = "/dashboard/cadastros/usuarios";
 const SENHA_VALIDA = "Senha@123";
@@ -169,6 +182,8 @@ beforeEach(() => {
   resultados.trocarSenha = { error: null };
   resultados.sessao = { data: { user: { id: "quem-edita" } } };
   resultados.limparEscopo = { error: null };
+  resultados.lerChecklists = { data: [], error: null };
+  resultados.inserirNoGrupo = { error: null };
   resultados.dadosPessoais = { error: null };
   resultados.inserirEscopo = { error: null };
   resultados.inserirAuditoria = { error: null };
@@ -694,5 +709,74 @@ describe("dados pessoais e e-mail ao superior (0068)", () => {
 
     expect(estado.erro).toBeDefined();
     expect(tipos()).toContain("deleteUser");
+  });
+});
+
+/** Checklists de mentira: cada lista sao os grupos que liberam um deles. */
+const checklists = (...grupos: number[][]) =>
+  grupos.map((ids) => ({ modelos_checklist_grupos_usuarios: ids.map((id) => ({ grupo_usuario_id: id })) }));
+
+describe("grupo que libera os checklists (28/12/2026)", () => {
+  it("inclui a conta nova no grupo que libera a maioria dos checklists", async () => {
+    resultados.lerChecklists = { data: checklists([19], [19], [19, 20], []), error: null };
+
+    await salvarUsuario({}, formulario({ ...CRIAR, cargo: "OPERACIONAL" }));
+
+    expect(primeira("inserirNoGrupo")?.args[0]).toEqual([{ grupo_id: 19, profile_id: "novo-id" }]);
+    expect(primeira("inserirAuditoria")?.args[0]).toMatchObject({ dados_novos: { grupos_de_usuarios: [19] } });
+    expect(redirectMock).toHaveBeenCalledWith(`${LISTAGEM}?salvo=1`);
+  });
+
+  it("nao inclui CLIENTE, que nao responde checklist", async () => {
+    resultados.lerChecklists = { data: checklists([19], [19]), error: null };
+
+    await salvarUsuario({}, formulario({ ...CRIAR, cargo: "CLIENTE" }));
+
+    expect(tipos()).toContain("createUser");
+    expect(tipos()).not.toContain("inserirNoGrupo");
+  });
+
+  it("com os checklists abertos a todos, cria sem grupo", async () => {
+    resultados.lerChecklists = { data: checklists([], []), error: null };
+
+    await salvarUsuario({}, formulario(CRIAR));
+
+    expect(tipos()).toContain("createUser");
+    expect(tipos()).not.toContain("inserirNoGrupo");
+  });
+
+  it("nao mexe nos grupos ao editar: quem saiu do grupo de proposito continua fora", async () => {
+    resultados.lerChecklists = { data: checklists([19]), error: null };
+
+    await salvarUsuario({}, formulario({ ...CRIAR, id: "alvo", senha: "" }));
+
+    expect(tipos()).toContain("updatePerfil");
+    expect(tipos()).not.toContain("inserirNoGrupo");
+  });
+
+  it("se nao da para ler os grupos, recusa antes de criar a conta", async () => {
+    resultados.lerChecklists = { data: null, error: { message: "timeout" } };
+
+    const estado = await salvarUsuario({}, formulario(CRIAR));
+
+    expect(estado.erro).toBeTruthy();
+    expect(tipos()).not.toContain("createUser");
+  });
+
+  it("se nao entra no grupo, desfaz a conta em vez de deixa-la sem checklist", async () => {
+    resultados.lerChecklists = { data: checklists([19]), error: null };
+    resultados.inserirNoGrupo = { error: { message: "falha" } };
+
+    const estado = await salvarUsuario({}, formulario(CRIAR));
+
+    expect(estado.erro).toBeTruthy();
+    expect(primeira("deleteUser")?.args[0]).toBe("novo-id");
+    expect(redirectMock).not.toHaveBeenCalled();
+  });
+
+  it("um checklist liberado so a outro grupo nao desliga a regra, e metade nao e maioria", () => {
+    expect(gruposQueLiberamOsChecklists(checklists([19], [19], [19], [20]))).toEqual([19]);
+    expect(gruposQueLiberamOsChecklists(checklists([19], [20]))).toEqual([]);
+    expect(gruposQueLiberamOsChecklists([])).toEqual([]);
   });
 });
