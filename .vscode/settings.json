@@ -2,5 +2,53 @@
   "css.lint.unknownAtRules": "ignore",
   "files.associations": {
     "*.css": "tailwindcss"
+  },
+
+  // Só o que é gerado ou baixado: some da árvore e da busca, continua no disco.
+  // Para ver um deles, troque o "true" por "false".
+  "files.exclude": {
+    "**/node_modules": true,
+    "**/.next": true,
+    "**/.expo": true,
+    "**/coverage": true,
+    "**/test-results": true,
+    "**/playwright-report*": true,
+    "**/*.tsbuildinfo": true,
+    "**/next-env.d.ts": true,
+    "apps/mobile/android": true,
+    "apps/mobile/dist": true,
+    "apps/web/AGENTS.md": true,
+    "apps/web/CLAUDE.md": true,
+    "supabase/.branches": true,
+    "supabase/.temp": true,
+    ".agents": true,
+    "graphify-out": true
+  },
+  "search.exclude": {
+    "pnpm-lock.yaml": true,
+    "skills-lock.json": true
+  },
+  // Não vigiar as pastas pesadas deixa a IDE mais leve.
+  "files.watcherExclude": {
+    "**/node_modules/**": true,
+    "**/.next/**": true,
+    "**/.expo/**": true,
+    "**/coverage/**": true,
+    "apps/mobile/android/**": true,
+    "apps/mobile/dist/**": true,
+    "graphify-out/**": true
+  },
+
+  // Cada teste fica recolhido dentro do arquivo que ele testa, e as
+  // configurações dentro do package.json (seta ao lado do nome).
+  "explorer.fileNesting.enabled": true,
+  "explorer.fileNesting.expand": false,
+  "explorer.fileNesting.patterns": {
+    "*.ts": "${capture}.test.ts, ${capture}.test.tsx",
+    "*.tsx": "${capture}.test.tsx, ${capture}.test.ts",
+    "*.mjs": "${capture}.test.mjs, ${capture}.test.ts",
+    "package.json": "pnpm-lock.yaml, pnpm-workspace.yaml, skills-lock.json, eslint.config.mjs, tsconfig.json, vitest.config.mts, vitest.setup.ts, playwright.config.ts, playwright.*.config.ts, postcss.config.mjs, metro.config.js, next.config.ts, sentry.*.config.ts, vercel.json, eas.json, css.d.ts, .gitignore",
+    "AGENTS.md": "CLAUDE.md",
+    ".env.local": ".env.example"
   }
 }
