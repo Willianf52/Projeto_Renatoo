@@ -261,9 +261,9 @@ export type ContaCriada = { ok: true; id: string } | { ok: false; erro: string }
 
 /**
  * Cria a conta inteira: autenticacao, perfil, trilha, escopo do cliente, grupo
- * que libera os checklists e dados pessoais. Qualquer passo que falhe depois da conta de autenticacao existir a
- * apaga, para a pessoa poder tentar de novo com o mesmo e-mail -- conta pela
- * metade e pior que conta nenhuma.
+ * que libera os checklists e dados pessoais. Qualquer passo que falhe depois da
+ * conta de autenticacao existir a apaga, para a pessoa poder tentar de novo com
+ * o mesmo e-mail -- conta pela metade e pior que conta nenhuma.
  *
  * Quem chama ja validou os valores e a senha (`isPasswordValid` e
  * `senhaVazada`) e ja conferiu `podeAdministrarUsuarios()`.
