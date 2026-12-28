@@ -84,7 +84,7 @@ export default function ModelosDeChecklistPage({ searchParams }: { searchParams:
       </Suspense>
 
       <div className="animate-fade-in">
-        <Breadcrumbs items={[{ label: "ChecklistLab" }, { label: "Modelos de Checklist" }]} />
+        <Breadcrumbs items={[{ label: "ChecklistLab" }, { label: "Criar Checklist" }]} />
       </div>
 
       <div
@@ -94,7 +94,7 @@ export default function ModelosDeChecklistPage({ searchParams }: { searchParams:
         <div className="flex items-center justify-between gap-4 border-b border-slate-800 px-4 py-3">
           <h1 className="flex items-center gap-2 text-sm font-semibold text-white">
             <ClipboardListIcon className="h-4 w-4" />
-            Modelos de Checklist
+            Criar Checklist
           </h1>
           <Suspense fallback={<AcoesEsqueleto quantidade={1} />}>
             <AcaoDeNovoModelo />
