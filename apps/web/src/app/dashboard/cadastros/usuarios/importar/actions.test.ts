@@ -66,6 +66,13 @@ vi.mock("@/lib/supabase/admin", () => ({
       },
     },
     from: (tabela: string) => ({
+      // Checklists ativos com os grupos que liberam (28/12/2026).
+      select: () => ({
+        eq: async () => ({
+          data: [{ modelos_checklist_grupos_usuarios: [{ grupo_usuario_id: 19 }] }],
+          error: null,
+        }),
+      }),
       update: (linha: Record<string, unknown>) => ({
         eq: async (_coluna: string, id: string) => {
           chamadas.push({ tipo: "updatePerfil", args: [id, linha] });
@@ -198,6 +205,9 @@ describe("importarUsuarios: gravacao", () => {
 
     // A trilha leva quem importou.
     expect(chamadas.filter((c) => c.tipo === "insert:auditoria")).toHaveLength(3);
+
+    // Os importados tambem entram no grupo que libera os checklists.
+    expect(chamadas.filter((c) => c.tipo === "insert:grupos_usuarios_membros")).toHaveLength(3);
     expect(revalidatePathMock).toHaveBeenCalledWith("/dashboard/cadastros/usuarios");
   });
 
