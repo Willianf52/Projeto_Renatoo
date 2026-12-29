@@ -134,6 +134,13 @@ export const NAV_ITEMS: NavItem[] = [
         icon: BarChartIcon,
         somenteQuemAcompanhaOUso: true,
       },
+      // Pedido do dono (29/12/2026, 0135): plano contratado e uso. So o GESTOR.
+      {
+        label: "Plano e Uso",
+        href: "/dashboard/cadastros/plano-e-uso",
+        icon: BarChartIcon,
+        somenteGestor: true,
+      },
       { label: "Trocar Senha", href: "/dashboard/cadastros/trocar-senha", icon: KeyIcon },
     ],
   },

@@ -7,6 +7,7 @@ import { texto } from "@/lib/form-data";
 import { erro, gerarIdDeRequisicao } from "@/lib/log";
 import { isPasswordValid } from "@/lib/password-policy";
 import { podeAdministrarUsuarios } from "@/lib/permissoes";
+import { contaNoLimite, lerUsoDoPlano, recusaPorLimiteDeUsuarios } from "@/lib/plano-e-uso";
 import { senhaVazada } from "@/lib/senha-vazada";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
@@ -197,6 +198,13 @@ export async function salvarUsuario(
   const idAlvo = texto(formData, "id");
   const criando = idAlvo === "";
 
+  // Limite de contas do plano (0135): conta nova que usa o app, antes de
+  // qualquer escrita. A reativacao e conferida mais abaixo, com o perfil atual.
+  if (criando && contaNoLimite(valores)) {
+    const recusa = recusaPorLimiteDeUsuarios(await lerUsoDoPlano(supabase), 1);
+    if (recusa) return recusar(recusa, valores);
+  }
+
   // Senha em branco na edicao quer dizer "nao mexer", nao "apagar" -- na
   // criacao ela e obrigatoria. Validada aqui, antes de qualquer escrita: mais
   // abaixo, a recusa deixaria o perfil ja gravado e so a senha por aplicar.
@@ -253,6 +261,13 @@ export async function salvarUsuario(
 
     const autoBloqueio = mudancaEmSiMesmo(idAlvo, idDeQuemEdita, valores, atual);
     if (autoBloqueio) return recusar(autoBloqueio, valores);
+
+    // Reativar, ou passar de CLIENTE para um cargo do app, ocupa uma vaga do
+    // plano (0135); editar quem ja ocupa, nao.
+    if (contaNoLimite(valores) && !contaNoLimite(atual)) {
+      const recusa = recusaPorLimiteDeUsuarios(await lerUsoDoPlano(supabase), 1);
+      if (recusa) return recusar(recusa, valores);
+    }
 
     // `superior_id` referencia `profiles` com `on delete set null`; apontar
     // para si mesmo passaria pela FK e criaria uma hierarquia circular de um
