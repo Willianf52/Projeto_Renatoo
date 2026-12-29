@@ -5,6 +5,7 @@ import { lerCsv } from "@/lib/csv";
 import { erro as registrarErro, gerarIdDeRequisicao } from "@/lib/log";
 import { isPasswordValid } from "@/lib/password-policy";
 import { podeAdministrarUsuarios } from "@/lib/permissoes";
+import { contaNoLimite, lerUsoDoPlano, recusaPorLimiteDeUsuarios } from "@/lib/plano-e-uso";
 import { senhaVazada } from "@/lib/senha-vazada";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buscarEmPaginas } from "@/lib/supabase/query-helpers";
@@ -107,6 +108,14 @@ export async function importarUsuarios(
       erros: plano.erros,
     };
   }
+
+  // Limite de contas do plano (0135), ja na previa: o arquivo inteiro precisa
+  // caber, para nao criar metade e parar no meio.
+  const recusaDoPlano = recusaPorLimiteDeUsuarios(
+    await lerUsoDoPlano(supabase),
+    plano.novos.filter((novo) => contaNoLimite(novo.dados)).length,
+  );
+  if (recusaDoPlano) return { erro: recusaDoPlano, previa: resumir(plano) };
 
   if (!importar) return { previa: resumir(plano) };
 

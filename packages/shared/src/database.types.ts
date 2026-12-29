@@ -1975,6 +1975,54 @@ export type Database = {
           },
         ]
       }
+      organization_subscriptions: {
+        Row: {
+          current_period_end: string
+          current_period_start: string
+          extra_storage_gb: number
+          extra_users: number
+          organization_id: boolean
+          plan_id: string
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          current_period_end: string
+          current_period_start: string
+          extra_storage_gb?: number
+          extra_users?: number
+          organization_id?: boolean
+          plan_id: string
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          current_period_end?: string
+          current_period_start?: string
+          extra_storage_gb?: number
+          extra_users?: number
+          organization_id?: boolean
+          plan_id?: string
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "organization_subscriptions_organization_id_fkey"
+            columns: ["organization_id"]
+            isOneToOne: true
+            referencedRelation: "cliente"
+            referencedColumns: ["unica"]
+          },
+          {
+            foreignKeyName: "organization_subscriptions_plan_id_fkey"
+            columns: ["plan_id"]
+            isOneToOne: false
+            referencedRelation: "plans"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       perguntas_checklist: {
         Row: {
           ativo: boolean
@@ -2051,6 +2099,63 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      plan_addons: {
+        Row: {
+          extra_user_price_cents: number
+          storage_pack_gb: number
+          storage_pack_price_cents: number
+          unica: boolean
+        }
+        Insert: {
+          extra_user_price_cents?: number
+          storage_pack_gb?: number
+          storage_pack_price_cents?: number
+          unica?: boolean
+        }
+        Update: {
+          extra_user_price_cents?: number
+          storage_pack_gb?: number
+          storage_pack_price_cents?: number
+          unica?: boolean
+        }
+        Relationships: []
+      }
+      plans: {
+        Row: {
+          active: boolean
+          id: string
+          max_inspections_month: number
+          max_inspectors: number
+          monthly_price_cents: number
+          name: string
+          retention_months: number
+          sort_order: number
+          storage_gb: number
+        }
+        Insert: {
+          active?: boolean
+          id: string
+          max_inspections_month: number
+          max_inspectors: number
+          monthly_price_cents?: number
+          name: string
+          retention_months?: number
+          sort_order?: number
+          storage_gb: number
+        }
+        Update: {
+          active?: boolean
+          id?: string
+          max_inspections_month?: number
+          max_inspectors?: number
+          monthly_price_cents?: number
+          name?: string
+          retention_months?: number
+          sort_order?: number
+          storage_gb?: number
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
@@ -2911,6 +3016,23 @@ export type Database = {
         Returns: number
       }
       excluir_evento: { Args: { p_evento_id: number }; Returns: undefined }
+      get_organization_usage: {
+        Args: never
+        Returns: {
+          active_users: number
+          current_period_end: string
+          extra_storage_gb: number
+          extra_users: number
+          inspections_limit: number
+          inspections_month: number
+          plan_id: string
+          plan_name: string
+          status: string
+          storage_bytes: number
+          storage_limit_bytes: number
+          users_limit: number
+        }[]
+      }
       historico_de_checklist: {
         Args: { p_deslocamento?: number; p_filtros: Json; p_limite?: number }
         Returns: Json

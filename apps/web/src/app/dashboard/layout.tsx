@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import { AvisoDoPlano } from "@/components/dashboard/AvisoDoPlano";
 import { DashboardChrome } from "@/components/dashboard/DashboardChrome";
 import {
   IdentidadeNavbar,
@@ -36,6 +37,10 @@ export default function DashboardLayout({
       // TODO: substituir por dados reais quando existir tabela de organizacoes
       organization={MARCA.organizacaoNoTopo}
     >
+      {/* Alerta de uso do plano (0135), so para o GESTOR. Fronteira propria. */}
+      <Suspense fallback={null}>
+        <AvisoDoPlano />
+      </Suspense>
       {children}
       {/* Telemetria de uso (P2-4). Fronteira propria: ver o componente. */}
       <Suspense fallback={null}>

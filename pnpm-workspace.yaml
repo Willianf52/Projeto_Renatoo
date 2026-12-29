@@ -83,7 +83,11 @@ overrides:
   # 03/12/2026: GHSA-w73w-hhm4-q25p (low, alerta #31): chave RSA multi-primo
   # lida como de dois primos, e a assinatura vaza um fator do modulo. Corrigido
   # na 1.4.4, patch compativel. Mesmo caminho: so a CLI do Expo.
-  node-forge: ^1.4.4
+  # 29/12/2026: cinco high novos (checagem de nome do host em forge.http,
+  # certificado alteravel sem invalidar a assinatura, name constraints e
+  # basicConstraints do X.509) ate a 1.4.6; a 1.5.0 corrige todos. Mesmo
+  # caminho (so a CLI do Expo), entao nao exige APK nem OTA.
+  node-forge: ^1.5.0
   # GHSA-6jpm-p5cq-9q44 (medium, 03/12/2026, alerta #30): terser < 5.51.3 copia
   # o `sourcesContent` do source map de entrada para o de saida, expondo o
   # codigo-fonte original. Entra so por apps/mobile > expo > Metro
