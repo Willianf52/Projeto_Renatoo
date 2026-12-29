@@ -139,7 +139,12 @@ create policy "Gestor le a assinatura" on public.organization_subscriptions
 
 -- 4) Uso x limite -----------------------------------------------------------------------
 
-create or replace function public.get_organization_usage()
+-- A conta de verdade e SECURITY DEFINER (conta contas e arquivos de toda a
+-- instalacao, que o RLS esconderia) e por isso mora em `autorizacao`, fora do
+-- schema exposto pela API -- regra da 0050, coberta por
+-- `funcoes_de_rls_fora_da_api_test.sql`. Em `public` fica so o envelope
+-- invoker que o portal chama por RPC.
+create or replace function autorizacao.uso_da_organizacao()
 returns table (
   plan_id text,
   plan_name text,
@@ -157,7 +162,7 @@ returns table (
 language plpgsql
 stable
 security definer
-set search_path = public, pg_temp
+set search_path = autorizacao, public, pg_temp
 as $$
 #variable_conflict use_column
 declare
@@ -189,8 +194,37 @@ begin
 end;
 $$;
 
+comment on function autorizacao.uso_da_organizacao() is
+  'Uso real x limite do plano desta instalacao (contas ativas que usam o app, checklists no mes, armazenamento). So o GESTOR. Chamada pelo envelope public.get_organization_usage(). 0135.';
+
+revoke all on function autorizacao.uso_da_organizacao() from public, anon;
+grant execute on function autorizacao.uso_da_organizacao() to authenticated, service_role;
+
+create or replace function public.get_organization_usage()
+returns table (
+  plan_id text,
+  plan_name text,
+  status text,
+  current_period_end date,
+  extra_users integer,
+  extra_storage_gb integer,
+  active_users integer,
+  users_limit integer,
+  inspections_month integer,
+  inspections_limit integer,
+  storage_bytes bigint,
+  storage_limit_bytes bigint
+)
+language sql
+stable
+security invoker
+set search_path = public, pg_temp
+as $$
+  select * from autorizacao.uso_da_organizacao();
+$$;
+
 comment on function public.get_organization_usage() is
-  'Uso real x limite do plano desta instalacao (contas ativas que usam o app, checklists no mes, armazenamento). So o GESTOR. 0135.';
+  'Envelope invoker de autorizacao.uso_da_organizacao() (0135): uso real x limite do plano. So o GESTOR passa.';
 
 revoke all on function public.get_organization_usage() from public, anon;
 grant execute on function public.get_organization_usage() to authenticated, service_role;
