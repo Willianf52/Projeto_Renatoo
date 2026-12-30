@@ -11,11 +11,11 @@
 
 begin;
 
-select plan(12);
+select plan(15);
 
 -- 1) Planos -----------------------------------------------------------------------
 select results_eq(
-  $$select id, max_inspectors, max_inspections_month, storage_gb, retention_months from public.plans order by sort_order$$,
+  $$select id, max_inspectors, max_inspections_month, storage_gb, retention_months from public.plans where active order by sort_order$$,
   $$values ('essencial'::text, 3, 300, 10, 12), ('profissional', 10, 1200, 30, 12), ('empresarial', 25, 3500, 100, 12)$$,
   'os 3 planos com os limites pedidos'
 );
@@ -24,6 +24,13 @@ select is(
   (select sum(monthly_price_cents)::int from public.plans),
   0,
   'precos nascem zerados (o dono grava os reais no banco)'
+);
+
+-- Plano Ilimitado (0136): existe, e ilimitado e fica fora da venda.
+select is(
+  (select row(active, unlimited)::text from public.plans where id = 'ilimitado'),
+  row(false, true)::text,
+  'o Ilimitado existe, sem limite e fora da tabela de comparacao'
 );
 
 -- 2) Assinatura ---------------------------------------------------------------------
@@ -72,6 +79,22 @@ select is(
   150::bigint * 1024 * 1024 * 1024,
   'limite de armazenamento = 100 GB + 50 GB extras'
 );
+
+select is(
+  (select unlimited from public.get_organization_usage()),
+  false,
+  'a instalacao nova nasce no Empresarial, com limite (o Ilimitado e trocado a mao)'
+);
+
+update public.organization_subscriptions set plan_id = 'ilimitado';
+
+select is(
+  (select unlimited from public.get_organization_usage()),
+  true,
+  'no Ilimitado o uso volta marcado como sem limite'
+);
+
+update public.organization_subscriptions set plan_id = 'empresarial';
 
 -- 4) Quem le ------------------------------------------------------------------------
 set local role authenticated;

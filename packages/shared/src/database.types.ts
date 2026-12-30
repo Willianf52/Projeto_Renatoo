@@ -2132,6 +2132,7 @@ export type Database = {
           retention_months: number
           sort_order: number
           storage_gb: number
+          unlimited: boolean
         }
         Insert: {
           active?: boolean
@@ -2143,6 +2144,7 @@ export type Database = {
           retention_months?: number
           sort_order?: number
           storage_gb: number
+          unlimited?: boolean
         }
         Update: {
           active?: boolean
@@ -2154,6 +2156,7 @@ export type Database = {
           retention_months?: number
           sort_order?: number
           storage_gb?: number
+          unlimited?: boolean
         }
         Relationships: []
       }
@@ -3030,6 +3033,7 @@ export type Database = {
           status: string
           storage_bytes: number
           storage_limit_bytes: number
+          unlimited: boolean
           users_limit: number
         }[]
       }

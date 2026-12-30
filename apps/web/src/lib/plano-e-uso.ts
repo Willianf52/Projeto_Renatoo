@@ -21,6 +21,8 @@ export type UsoDoPlano = {
   limiteDeVistorias: number;
   armazenamentoBytes: number;
   limiteDeArmazenamentoBytes: number;
+  /** Plano Ilimitado (0136): a instalacao do dono do servico, sem limite nenhum. */
+  ilimitado: boolean;
 };
 
 export type NivelDeUso = "normal" | "alerta" | "limite";
@@ -57,6 +59,7 @@ export function formatarGb(bytes: number): string {
 
 /** O pior nível entre os três usos: decide a faixa do topo do painel. */
 export function piorNivel(uso: UsoDoPlano): NivelDeUso {
+  if (uso.ilimitado) return "normal";
   const niveis = [
     nivelDeUso(uso.usuariosAtivos, uso.limiteDeUsuarios),
     nivelDeUso(uso.vistoriasNoMes, uso.limiteDeVistorias),
@@ -79,7 +82,7 @@ export function contaNoLimite(conta: { cargo: string; ativo: boolean }): boolean
 export function recusaPorLimiteDeUsuarios(uso: UsoDoPlano | null, novas: number): string | null {
   // Sem o uso (banco fora, assinatura ausente), não bloqueia: o limite é
   // comercial, e um cadastro travado por falha de leitura pararia a operação.
-  if (!uso || novas <= 0) return null;
+  if (!uso || uso.ilimitado || novas <= 0) return null;
   if (uso.usuariosAtivos + novas <= uso.limiteDeUsuarios) return null;
   const vagas = Math.max(0, uso.limiteDeUsuarios - uso.usuariosAtivos);
   const quanto =
@@ -105,6 +108,7 @@ type LinhaDoUso = {
   inspections_limit: number;
   storage_bytes: number;
   storage_limit_bytes: number;
+  unlimited?: boolean | null;
 };
 
 export function usoDaLinha(linha: LinhaDoUso): UsoDoPlano {
@@ -121,6 +125,7 @@ export function usoDaLinha(linha: LinhaDoUso): UsoDoPlano {
     limiteDeVistorias: Number(linha.inspections_limit),
     armazenamentoBytes: Number(linha.storage_bytes),
     limiteDeArmazenamentoBytes: Number(linha.storage_limit_bytes),
+    ilimitado: linha.unlimited === true,
   };
 }
 
