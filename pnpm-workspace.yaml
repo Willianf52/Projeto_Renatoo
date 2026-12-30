@@ -32,9 +32,11 @@ overrides:
   # nao exige APK novo. Seletivo: o minimatch 3 (fora da faixa) fica.
   # GHSA-3924-r96c-gp9w (low, 07/12/2026): minimatch 11.0.6 a 11.0.9, cache
   # de padroes contornavel por chave de prototipo; o piso sobe para 11.0.10.
+  # GHSA-p9q2-3w37-w9wr (medium, 30/12/2026): minimatch 11.0.0 a 11.0.24 gasta
+  # CPU demais ao compilar padrao com chaves repetidas; o piso sobe para 11.0.25.
   glob@13: ^14.0.2
-  minimatch@10: ^11.0.10
-  minimatch@11: ^11.0.10
+  minimatch@10: ^11.0.25
+  minimatch@11: ^11.0.25
   # GHSA-ghv9-86vm-4v8m (critical, 01/12/2026): cross-spawn 7.0.x permite
   # injetar comando no Windows ao chamar arquivo .bat/.cmd. E ws < 8.23.0 e
   # < 7.5.14 (high, 01/12/2026) esgota a memoria respondendo pong sem limite.
