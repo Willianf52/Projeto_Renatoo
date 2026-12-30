@@ -61,7 +61,7 @@ const hrefsDo = (itens: typeof NAV_ITEMS) =>
     item.children.flatMap((child) => (isGroup(child) ? child.items : [child]).map((link) => link.href)),
   );
 
-const SEM_ACESSO = { ehGestor: false, veTodaAOperacao: false, veUsoDoPortal: false };
+const SEM_ACESSO = { ehGestor: false, veTodaAOperacao: false, veUsoDoPortal: false, vePlanoEUso: false };
 
 const DO_GESTOR = TELAS_DO_MENU.filter((tela) => tela.somenteGestor).map((tela) => tela.href);
 
@@ -90,7 +90,7 @@ describe("telas so do GESTOR (issue #209)", () => {
   });
 
   it("o GESTOR ve o menu inteiro", () => {
-    const gestor = { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: false };
+    const gestor = { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: false, vePlanoEUso: true };
     expect(hrefsDo(itensDoMenu(NAV_ITEMS, gestor))).toEqual(
       hrefsDo(NAV_ITEMS).filter((href) => href !== "/dashboard/cadastros/uso-do-portal"),
     );
@@ -137,15 +137,42 @@ describe("Uso do Portal so para quem acompanha o uso", () => {
   });
 
   it("aparece so para quem acompanha, seja ou nao GESTOR", () => {
-    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: false }))).not.toContain(USO);
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: false, vePlanoEUso: false }))).not.toContain(USO);
     expect(hrefsDo(itensDoMenu(NAV_ITEMS, SEM_ACESSO))).not.toContain(USO);
-    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: true }))).toContain(USO);
-    expect(telasDoMenu({ ehGestor: false, veTodaAOperacao: false, veUsoDoPortal: true }).map((tela) => tela.href)).toContain(USO);
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: true, vePlanoEUso: false }))).toContain(USO);
+    expect(telasDoMenu({ ehGestor: false, veTodaAOperacao: false, veUsoDoPortal: true, vePlanoEUso: false }).map((tela) => tela.href)).toContain(USO);
   });
 
   it("o layout tem o portao proprio", () => {
     const layout = fileURLToPath(new URL(`../../app${USO}/layout.tsx`, import.meta.url));
     expect(readFileSync(layout, "utf8")).toContain("<SomenteQuemAcompanhaOUso>");
+  });
+});
+
+// Pedido do dono (30/12/2026, 0136): na instalacao com o plano Ilimitado a tela
+// nao aparece para ninguem; nas empresas clientes, continua para o GESTOR.
+describe("Plano e Uso so onde o plano tem limite", () => {
+  const PLANO = "/dashboard/cadastros/plano-e-uso";
+  const gestor = { ehGestor: true, veTodaAOperacao: true, veUsoDoPortal: true };
+
+  it("e a unica tela com essa marca", () => {
+    expect(TELAS_DO_MENU.filter((tela) => tela.somenteComPlanoLimitado).map((tela) => tela.href)).toEqual([PLANO]);
+  });
+
+  it("some do menu e dos atalhos do GESTOR no Ilimitado, e so ela", () => {
+    const acessos = { ...gestor, vePlanoEUso: false };
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, acessos))).toEqual(hrefsDo(NAV_ITEMS).filter((href) => href !== PLANO));
+    expect(telasDoMenu(acessos).map((tela) => tela.href)).not.toContain(PLANO);
+  });
+
+  it("aparece para o GESTOR com plano limitado, e nunca para os demais", () => {
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ...gestor, vePlanoEUso: true }))).toContain(PLANO);
+    expect(hrefsDo(itensDoMenu(NAV_ITEMS, { ...SEM_ACESSO, vePlanoEUso: true }))).not.toContain(PLANO);
+  });
+
+  it("o layout tem o portao proprio", () => {
+    const layout = fileURLToPath(new URL(`../../app${PLANO}/layout.tsx`, import.meta.url));
+    expect(readFileSync(layout, "utf8")).toContain("<SomenteComPlanoLimitado>");
   });
 });
 
@@ -159,7 +186,7 @@ describe("Cumprimento de Metas de Visita so para a gestao", () => {
   });
 
   it("aparece para GESTOR e SUPERVISOR, e nao para os demais", () => {
-    const supervisor = { ehGestor: false, veTodaAOperacao: true, veUsoDoPortal: false };
+    const supervisor = { ehGestor: false, veTodaAOperacao: true, veUsoDoPortal: false, vePlanoEUso: false };
     expect(hrefsDo(itensDoMenu(NAV_ITEMS, supervisor))).toContain(METAS);
     expect(telasDoMenu(supervisor).map((tela) => tela.href)).toContain(METAS);
     expect(hrefsDo(itensDoMenu(NAV_ITEMS, SEM_ACESSO))).not.toContain(METAS);

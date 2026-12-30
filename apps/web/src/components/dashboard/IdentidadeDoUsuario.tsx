@@ -2,6 +2,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { linkDaFoto } from "@/lib/foto-do-usuario";
 import { podeVerUsoDoPortal } from "@/lib/permissoes";
+import { vePlanoEUso } from "@/lib/plano-da-instalacao";
 import { getPerfilAtual, getUsuarioAtual } from "@/lib/perfil-atual";
 import { InformarCargoDoMenu } from "./CargoDoMenu";
 import { UserIcon } from "./icons";
@@ -87,7 +88,11 @@ export function IdentidadeNavbarSkeleton() {
 }
 
 export async function SaudacaoSidebar() {
-  const [{ nome, cargo }, veUsoDoPortal] = await Promise.all([identidade(), podeVerUsoDoPortal()]);
+  const [{ nome, cargo }, veUsoDoPortal, vePlano] = await Promise.all([
+    identidade(),
+    podeVerUsoDoPortal(),
+    vePlanoEUso(),
+  ]);
 
   return (
     <>
@@ -95,11 +100,13 @@ export async function SaudacaoSidebar() {
         {nome}
       </span>
       {/* Entrega o cargo ao menu, que esconde os itens de GESTOR dos demais (e o
-          "Uso do Portal" de quem nao acompanha o uso, 0118). */}
+          "Uso do Portal" de quem nao acompanha o uso, 0118, e o "Plano e Uso" no
+          plano Ilimitado, 0136). */}
       <InformarCargoDoMenu
         ehGestor={cargo === "GESTOR"}
         veTodaAOperacao={cargo === "GESTOR" || cargo === "SUPERVISOR"}
         veUsoDoPortal={veUsoDoPortal}
+        vePlanoEUso={vePlano}
       />
     </>
   );
