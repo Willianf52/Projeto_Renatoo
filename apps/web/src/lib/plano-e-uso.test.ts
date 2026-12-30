@@ -25,6 +25,7 @@ const uso = (mudancas: Partial<UsoDoPlano> = {}): UsoDoPlano => ({
   limiteDeVistorias: 1200,
   armazenamentoBytes: 2 * GB,
   limiteDeArmazenamentoBytes: 30 * GB,
+  ilimitado: false,
   ...mudancas,
 });
 
@@ -63,6 +64,14 @@ describe("piorNivel", () => {
     expect(piorNivel(uso())).toBe("normal");
     expect(piorNivel(uso({ vistoriasNoMes: 1000 }))).toBe("alerta");
     expect(piorNivel(uso({ vistoriasNoMes: 1000, armazenamentoBytes: 30 * GB }))).toBe("limite");
+  });
+});
+
+describe("plano Ilimitado", () => {
+  it("nunca alerta nem bloqueia, mesmo passando dos números", () => {
+    const dono = uso({ ilimitado: true, usuariosAtivos: 99, vistoriasNoMes: 99999, armazenamentoBytes: 999 * GB });
+    expect(piorNivel(dono)).toBe("normal");
+    expect(recusaPorLimiteDeUsuarios(dono, 10)).toBeNull();
   });
 });
 

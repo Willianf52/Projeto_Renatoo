@@ -70,7 +70,7 @@ async function Conteudo() {
             <p className="mt-1 text-2xl font-semibold text-white">{uso.planoNome}</p>
             <dl className="mt-2 grid grid-cols-1 gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
               <Dado rotulo="Situação" valor={rotuloDaSituacao(uso.situacao)} />
-              <Dado rotulo="Renovação" valor={formatarData(uso.renovaEm)} />
+              <Dado rotulo="Renovação" valor={uso.ilimitado ? "Sem vencimento" : formatarData(uso.renovaEm)} />
               <Dado
                 rotulo="Adicionais"
                 valor={[
@@ -83,6 +83,19 @@ async function Conteudo() {
             </dl>
           </section>
 
+          {uso.ilimitado ? (
+            <section className="space-y-3">
+              <p className="text-sm text-brand-muted">
+                Instalação do dono do serviço: sem limite de contas, vistorias ou armazenamento. Os números abaixo
+                são só para acompanhar.
+              </p>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <Numero rotulo="Inspetores ativos" valor={uso.usuariosAtivos.toLocaleString("pt-BR")} />
+                <Numero rotulo="Vistorias no mês" valor={uso.vistoriasNoMes.toLocaleString("pt-BR")} />
+                <Numero rotulo="Armazenamento" valor={formatarGb(uso.armazenamentoBytes)} />
+              </div>
+            </section>
+          ) : (
           <section className="space-y-4">
             <Barra
               rotulo="Inspetores ativos"
@@ -106,6 +119,7 @@ async function Conteudo() {
               texto={`${formatarGb(uso.armazenamentoBytes)} / ${formatarGb(uso.limiteDeArmazenamentoBytes)}`}
             />
           </section>
+          )}
         </>
       ) : (
         <p role="alert" className="rounded-md border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm text-amber-200">
@@ -115,7 +129,16 @@ async function Conteudo() {
 
       {planos.length > 0 && <Comparativo planos={planos} atual={uso?.planoId ?? null} adicionais={adicionais} />}
 
-      <Upgrade />
+      {!uso?.ilimitado && <Upgrade />}
+    </div>
+  );
+}
+
+function Numero({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div className="rounded-md border border-slate-800 px-4 py-3">
+      <p className="text-xs uppercase tracking-wide text-brand-muted">{rotulo}</p>
+      <p className="mt-1 text-2xl font-semibold text-white">{valor}</p>
     </div>
   );
 }
