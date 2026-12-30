@@ -50,10 +50,21 @@ export type NavLink = {
    * `layout.tsx` (`SomenteGestao`).
    */
   somenteGestao?: boolean;
+  /**
+   * So onde o plano da instalacao tem limite (0136): "Plano e Uso" some no
+   * Ilimitado (30/12/2026). Vitrine; o portao e o `layout.tsx`
+   * (`SomenteComPlanoLimitado`).
+   */
+  somenteComPlanoLimitado?: boolean;
 };
 
 /** O que decide os itens do menu de quem esta logado. */
-export type AcessosDoMenu = { ehGestor: boolean; veTodaAOperacao: boolean; veUsoDoPortal: boolean };
+export type AcessosDoMenu = {
+  ehGestor: boolean;
+  veTodaAOperacao: boolean;
+  veUsoDoPortal: boolean;
+  vePlanoEUso: boolean;
+};
 
 /** Sub-secao dentro de um item do menu, como "Relatorios" dentro de
  * "Inspecoes" -- um segundo nivel de agrupamento, com seu proprio toggle. */
@@ -140,6 +151,7 @@ export const NAV_ITEMS: NavItem[] = [
         href: "/dashboard/cadastros/plano-e-uso",
         icon: BarChartIcon,
         somenteGestor: true,
+        somenteComPlanoLimitado: true,
       },
       { label: "Trocar Senha", href: "/dashboard/cadastros/trocar-senha", icon: KeyIcon },
     ],
@@ -405,7 +417,8 @@ export const TELAS_DO_MENU: TelaDoMenu[] = NAV_ITEMS.filter((item) => !item.exte
 const visivel = (link: NavLink, acessos: AcessosDoMenu) =>
   (acessos.ehGestor || !link.somenteGestor) &&
   (acessos.veTodaAOperacao || !link.somenteGestao) &&
-  (acessos.veUsoDoPortal || !link.somenteQuemAcompanhaOUso);
+  (acessos.veUsoDoPortal || !link.somenteQuemAcompanhaOUso) &&
+  (acessos.vePlanoEUso || !link.somenteComPlanoLimitado);
 
 /**
  * O menu de quem esta logado: sem os itens `somenteGestor` para quem nao e
@@ -414,7 +427,7 @@ const visivel = (link: NavLink, acessos: AcessosDoMenu) =>
  * itens de todos.
  */
 export function itensDoMenu(itens: NavItem[], acessos: AcessosDoMenu): NavItem[] {
-  if (acessos.ehGestor && acessos.veTodaAOperacao && acessos.veUsoDoPortal) return itens;
+  if (acessos.ehGestor && acessos.veTodaAOperacao && acessos.veUsoDoPortal && acessos.vePlanoEUso) return itens;
   return itens.map((item) => ({
     ...item,
     children: item.children.flatMap((child): NavChild[] => {

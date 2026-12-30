@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { podeAdministrarUsuarios } from "@/lib/permissoes";
-import { lerUsoDoPlano, piorNivel } from "@/lib/plano-e-uso";
-import { createClient } from "@/lib/supabase/server";
+import { usoDaInstalacao } from "@/lib/plano-da-instalacao";
+import { piorNivel } from "@/lib/plano-e-uso";
 
 export const ENDERECO_DO_PLANO = "/dashboard/cadastros/plano-e-uso";
 
@@ -12,9 +11,7 @@ export const ENDERECO_DO_PLANO = "/dashboard/cadastros/plano-e-uso";
  * segura a tela, e qualquer falha de leitura so esconde a faixa.
  */
 export async function AvisoDoPlano() {
-  if (!(await podeAdministrarUsuarios())) return null;
-
-  const uso = await lerUsoDoPlano(await createClient());
+  const uso = await usoDaInstalacao();
   if (!uso) return null;
 
   const nivel = piorNivel(uso);

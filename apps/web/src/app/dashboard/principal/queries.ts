@@ -1,6 +1,7 @@
 import { mesAnterior, montarGrade, type AtalhoFixado } from "@/lib/atalhos";
 import { createClient } from "@/lib/supabase/server";
 import { podeAdministrarUsuarios, podeVerTodaAOperacao, podeVerUsoDoPortal } from "@/lib/permissoes";
+import { vePlanoEUso } from "@/lib/plano-da-instalacao";
 import { telasDoMenu, type AcessosDoMenu } from "@/components/dashboard/telas-do-menu";
 import { STATUS_EM_ABERTO } from "@/app/dashboard/eventos/painel-de-eventos/status";
 import { FUSO_DO_PROJETO, periodoEntreDatas } from "@/lib/data-hora";
@@ -27,14 +28,15 @@ export async function lerAtalhos(): Promise<AtalhosDaPessoa> {
   // Date()` so pode rodar depois de a rota ja ser dinamica.
   const { inicio, fim } = mesAnterior(new Date());
 
-  const [fixadosLidos, usoLido, ehGestor, veTodaAOperacao, veUsoDoPortal] = await Promise.all([
+  const [fixadosLidos, usoLido, ehGestor, veTodaAOperacao, veUsoDoPortal, vePlano] = await Promise.all([
     supabase.from("atalhos_fixados").select("rota, posicao"),
     supabase.rpc("uso_das_minhas_telas", { p_desde: inicio.toISOString(), p_ate: fim.toISOString() }),
     podeAdministrarUsuarios(),
     podeVerTodaAOperacao(),
     podeVerUsoDoPortal(),
+    vePlanoEUso(),
   ]);
-  const acessos: AcessosDoMenu = { ehGestor, veTodaAOperacao, veUsoDoPortal };
+  const acessos: AcessosDoMenu = { ehGestor, veTodaAOperacao, veUsoDoPortal, vePlanoEUso: vePlano };
 
   // Fixado de tela que a pessoa nao ve (sobra de antes do recorte) sai da
   // grade, igual a fixado de tela removida do menu.
